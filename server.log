@@ -82,3 +82,28 @@ GET /assets/pdfjs/legacy/build/pdf.min.mjs 200
 GET /assets/pdfjs/legacy/build/pdf.worker.min.mjs 200
 No active pages or exit requested; stopping local service
 Local service stopped
+Portrait background tool ready at http://127.0.0.1:18765
+GET /api/health 200
+GET /api/health 200
+POST /api/launch 200
+GET /api/health 200
+GET /api/health 200
+POST /api/quit 202
+No active pages or exit requested; stopping local service
+Local service stopped
+Portrait background tool ready at http://127.0.0.1:18765
+GET /api/health 200
+GET /api/health 200
+POST /api/launch 200
+GET / 200
+GET /api/health 200
+No active pages or exit requested; stopping local service
+Local service stopped
+Portrait background tool ready at http://127.0.0.1:18765
+GET /api/health 200
+GET /api/health 200
+POST /api/launch 200
+GET / 200
+GET /api/health 200
+No active pages or exit requested; stopping local service
+Local service stopped

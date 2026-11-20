@@ -28,8 +28,8 @@
         <p id="stitchPreviewEmpty">添加图片后，长图会出现在这里。</p>
         <div id="stitchPreview" class="stitch-preview" hidden></div>
       </div>
-      <div class="stitch-export-row"><p id="stitchExportStatus" class="small-note" role="status" aria-live="polite">图片仅在本机拼接，不需要启动抠图模型。</p><button id="stitchExport" class="primary" type="button" disabled>拼接并导出</button></div>
-      <p class="small-note">PNG 无损保存；JPG 可自动压缩至 KB 上限。1 KB = 1000 字节。</p>
+      <div class="stitch-export-row"><p id="stitchExportStatus" class="small-note" role="status" aria-live="polite"></p><button id="stitchExport" class="primary" type="button" disabled>拼接并导出</button></div>
+      <p class="small-note">PNG 无损保存；JPG 支持指定文件大小上限。</p>
     </div>
   </div>
   <input id="stitchFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>

@@ -52,13 +52,13 @@
       ctx.clearRect(0, 0, icon.width, icon.height);
       ctx.save();
       ctx.translate(Math.round((icon.width - mini.width) / 2), Math.round((icon.height - mini.height) / 2));
-      ctx.fillStyle = '#f4efe6';
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, mini.width, mini.height);
       mini.cells.forEach((c, i) => {
         const photo = visiblePhotos[i];
         if (photo) paintPhoto(ctx, c, photo.preview, { w: photo.w, h: photo.h, ...defaultView });
         else {
-          ctx.fillStyle = ['#779386', '#c9a990', '#a8b9bd', '#adad96', '#9496a3'][i % 5];
+          ctx.fillStyle = ['#e9ecef', '#dee2e6', '#e2e6ea', '#ebedf0'][i % 4];
           traceCell(ctx, c);
           ctx.fill();
         }
@@ -188,7 +188,7 @@
     g.cells.forEach((c, i) => {
       if (photos[i]) paintPhoto(ctx, c, photos[i].preview, photos[i]);
       else {
-        ctx.fillStyle = ['#dbe2d8', '#e9ded1', '#d6dedc', '#e4dce4'][i % 4];
+        ctx.fillStyle = ['#f1f3f5', '#edf0f2', '#f4f6f8', '#ebedf0'][i % 4];
         traceCell(ctx, c);
         ctx.fill();
       }

@@ -1,7 +1,7 @@
-.tool-tabs{display:flex;gap:0;margin:0 0 20px;border-bottom:1px solid var(--line)}
-.tool-tabs button{border:0;background:transparent;border-radius:0;padding:10px 18px;color:var(--muted);font-size:13px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s}
-.tool-tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
-.tool-tabs button:hover:not([aria-selected=true]){color:var(--ink)}
+.tool-tabs{display:flex;gap:3px;margin:0;padding:2px;background:var(--page);border-radius:8px;border:1px solid var(--line)}
+.tool-tabs button{border:0;background:transparent;border-radius:6px;padding:6px 14px;color:var(--muted);font-size:13px;font-weight:500;transition:all .15s}
+.tool-tabs button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #00000010}
+.tool-tabs button:hover:not([aria-selected=true]){color:var(--ink);background:rgba(0,0,0,.03)}
 .stitch-workbench{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.4fr);gap:24px;align-items:start}
 .stitch-sources,.stitch-result{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
 .stitch-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
