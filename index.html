@@ -1,0 +1,2992 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="自动抠人像、手动修边、填充底色。本机离线处理，原尺寸导出。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>底色 · 图片与 PDF 工具</title>
+<style>
+:root{color-scheme:light;--page:#f5f5f2;--surface:#fff;--ink:#242a26;--muted:#69716b;--line:#e1e5df;--accent:#386349;--accent-hover:#294d37;--soft:#eaf0e9;--grid:#e8ebe6;--error:#a23930;--shadow:0 12px 40px #26352a08;--radius:20px;--picked:#ffffff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;color:var(--ink);background:var(--page)}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.4}button,input,select{outline-offset:4px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent)}button{transition:background .15s,transform .15s}button:not(:disabled):active{transform:translateY(1px)}[hidden]{display:none!important}p,h1,h2{margin:0;text-wrap:pretty}
+.app{max-width:1192px;margin:auto;padding:40px 36px 24px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:30px;height:30px;background:var(--accent);border-radius:9px;box-shadow:inset -9px -9px 0 #ffffff2e}.brand-name{font-size:21px;font-weight:650;letter-spacing:2px}.brand-sub{font-size:13px;color:var(--muted);border-left:1px solid var(--line);padding-left:16px;margin-left:4px}.local{font-size:12px;color:var(--accent);display:flex;gap:7px;align-items:center}.local::before{content:"";width:6px;height:6px;background:var(--accent);border-radius:50%}
+.intro{margin:43px 0 28px}.eyebrow{font-size:11px;color:var(--accent);letter-spacing:2px;margin-bottom:12px;font-weight:600}.intro h1{font-size:34px;letter-spacing:-1px;font-weight:600;line-height:1.4}.intro p{margin-top:10px;font-size:15px;color:var(--muted)}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) 300px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);overflow:hidden}.preview{min-width:0;padding:22px;display:flex;flex-direction:column}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;margin-bottom:18px}.toolbar-label{font-size:13px;font-weight:600}.segmented{display:flex;gap:3px;padding:3px;background:var(--page);border-radius:9px}.segmented button{border:0;background:transparent;font-size:12px;border-radius:6px;padding:7px 12px;color:var(--muted)}.segmented button[aria-pressed=true]{color:var(--ink);background:var(--surface);box-shadow:0 1px 4px #00000010}
+.stage{height:414px;position:relative;display:flex;align-items:center;justify-content:center;background:var(--page);border-radius:12px;overflow:hidden;border:1px dashed var(--line)}.stage.dragover{border:2px dashed var(--accent);background:var(--soft)}.stage.has-image{border:1px solid var(--line);background:var(--page)}.empty{text-align:center;padding:28px}.empty-art{width:90px;height:90px;border:1px solid var(--line);border-radius:19px;margin:0 auto 25px;position:relative;background-color:var(--surface);background-image:conic-gradient(var(--grid) 25%,transparent 0 50%,var(--grid) 0 75%,transparent 0);background-size:16px 16px;transform:rotate(-7deg)}.empty-art::after{content:"";position:absolute;inset:22px -12px -9px 22px;background:var(--soft);border:5px solid var(--surface);border-radius:13px;box-shadow:0 5px 12px #242a2610;transform:rotate(15deg)}.empty h2{font-size:19px;font-weight:600;margin-bottom:9px}.empty p{font-size:13px;color:var(--muted);line-height:1.8}.primary{border:1px solid var(--accent);background:var(--accent);color:var(--surface);border-radius:9px;padding:11px 24px;font-size:14px;font-weight:500}.primary:hover:not(:disabled){background:var(--accent-hover)}.empty .primary{margin:23px 0 14px}.shortcut{font-size:12px!important}.canvas-wrap{width:100%;height:100%;padding:22px;display:flex;align-items:center;justify-content:center}.canvas-wrap canvas{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;box-shadow:0 4px 16px #00000012;background-color:var(--surface);background-image:conic-gradient(var(--grid) 25%,transparent 0 50%,var(--grid) 0 75%,transparent 0);background-size:16px 16px}.preview-footer{min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:16px;font-size:12px;color:var(--muted)}#fileInfo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.text-btn{background:none;border:0;color:var(--accent);font-size:12px;white-space:nowrap;padding:6px}.text-btn:hover{background:var(--soft);border-radius:5px}
+.settings{padding:27px 25px;border-left:1px solid var(--line);display:flex;flex-direction:column}.section-label{font-size:14px;font-weight:600;display:flex;align-items:center;gap:9px;margin-bottom:20px}.step{font-size:10px;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:13px 10px;margin-bottom:23px}.swatch{border:0;background:transparent;padding:3px 0;color:var(--muted);font-size:11px;display:flex;align-items:center;flex-direction:column;gap:8px}.swatch-dot{width:36px;height:36px;border-radius:50%;background:var(--swatch);border:1px solid #242a261a;position:relative}.swatch[aria-pressed=true] .swatch-dot::after{content:"";position:absolute;inset:-5px;border:2px solid var(--accent);border-radius:50%}.swatch[aria-pressed=true]{color:var(--accent)}.swatch:hover .swatch-dot{box-shadow:0 2px 7px #0000001a}.field-label{display:block;font-size:12px;color:var(--muted);margin-bottom:10px}.color-field{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;padding:7px;gap:12px}.color-field input[type=color]{appearance:none;-webkit-appearance:none;width:32px;height:32px;padding:0;overflow:hidden;border:0;border-radius:5px;background:none;cursor:pointer;flex-shrink:0}.color-field input[type=color]::-webkit-color-swatch-wrapper{padding:0}.color-field input[type=color]::-webkit-color-swatch{border:1px solid var(--line);border-radius:5px}.color-field input[type=color]::-moz-color-swatch{border:1px solid var(--line);border-radius:5px}.color-field input[type=text]{width:100%;min-width:0;border:0;color:var(--ink);font:13px Menlo,monospace;background:transparent;padding:5px 0}.field-error{font-size:12px;line-height:1.5;color:var(--error);margin-top:8px}.color-name{font-size:12px;color:var(--muted);margin-top:11px}.export-section{margin-top:auto;padding-top:28px}.export-section .section-label{margin-bottom:16px}.format-options{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.format-options label{flex:1;position:relative;text-align:center;cursor:pointer}.format-options input{position:absolute;opacity:0;width:1px;height:1px}.format-options span{display:block;padding:11px;font-size:13px;color:var(--muted)}.format-options input:checked+span{background:var(--soft);color:var(--accent);font-weight:600}.format-options input:focus-visible+span{outline:2px solid var(--accent);outline-offset:-3px}.export-note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:11px;min-height:41px}.download{width:100%;margin-top:18px;padding:13px 12px}.status{font-size:12px;line-height:1.6;min-height:20px;color:var(--muted);padding:0 3px;margin-top:14px}.status.error{color:var(--error)}.bottom{display:flex;justify-content:space-between;gap:16px;padding-top:18px;font-size:11px;color:var(--muted);line-height:1.7}
+@media(min-width:1400px){.app{padding-top:60px}.intro{margin-top:58px}.stage{height:470px}}
+@media(max-width:760px){.app{padding:24px 18px}.brand-sub{display:none}.intro{margin:30px 0 22px}.intro h1{font-size:28px}.intro p{font-size:13px;line-height:1.8}.workbench{grid-template-columns:1fr}.preview{padding:16px}.stage{height:320px}.settings{border-left:0;border-top:1px solid var(--line);padding:23px}.swatches{grid-template-columns:repeat(8,1fr);gap:10px}.swatch-dot{width:30px;height:30px}.export-section{padding-top:24px}.bottom{flex-direction:column;gap:5px}.export-note{min-height:0}}
+@media(max-width:390px){.swatches{grid-template-columns:repeat(4,1fr)}.stage{height:280px}.intro h1{font-size:26px}.canvas-wrap{padding:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Portrait editor additions reuse the existing palette and spacing. */
+.app{max-width:1320px;padding-top:26px}.intro{margin:25px 0 24px}.workbench{grid-template-columns:minmax(0,1fr) 310px}.settings{padding:23px;gap:24px}.section-label{margin-bottom:16px}.cutout-section{border-bottom:1px solid var(--line);padding-bottom:20px}.auto-remove{width:100%}.small-note{font-size:11px;line-height:1.7;color:var(--muted);margin-top:10px}.feather-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:16px 0 7px}input[type=range]{accent-color:var(--accent);width:100%;cursor:pointer}.reset-row{display:flex;justify-content:space-between;margin-top:10px}.swatches{gap:10px;margin-bottom:20px}.swatch-dot{width:31px;height:31px}.export-section{margin-top:0;padding-top:0}.export-note{min-height:0}.download{margin-top:13px}.secondary{margin-top:9px;width:100%;padding:11px 8px;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:9px;font-size:13px}.secondary:hover:not(:disabled){background:var(--soft)}.preview{position:sticky;top:0;align-self:start}.stage{height:540px;display:block;overflow:auto}.canvas-wrap{padding:20px;display:flex;align-items:center;justify-content:center;min-width:100%;min-height:100%}.canvas-wrap canvas{max-width:none;max-height:none;flex-shrink:0;object-fit:fill}.stage .empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}.empty-art{flex-shrink:0}.empty .primary{flex-shrink:0}.edit-toolbar{display:flex;align-items:center;gap:7px;margin:-4px 0 14px;flex-wrap:wrap}.zoom-label{font-size:12px;margin-left:auto;color:var(--muted)}select{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:7px;color:var(--ink);background:var(--surface)}.brush-controls{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:center;gap:12px;background:var(--page);padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:11px}.brush-controls output{font-variant-numeric:tabular-nums;color:var(--accent)}.processing{display:flex;align-items:center;gap:12px;background:var(--soft);color:var(--accent);font-size:13px;padding:14px;border-radius:9px;margin-top:12px}.processing p{font-size:11px;color:var(--muted);margin-top:4px}.spinner{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}#openLocal{font-size:12px;color:var(--accent);line-height:1.7}@keyframes spin{to{transform:rotate(360deg)}}
+@media(min-width:1400px){.app{padding-top:32px}.intro{margin-top:30px}.stage{height:600px}}
+@media(max-width:900px) and (min-width:761px){.app{padding:22px 18px}.workbench{grid-template-columns:minmax(0,1fr) 270px}.settings{padding:18px}.preview{padding:16px}.toolbar{flex-wrap:wrap}.stage{height:460px}.brush-controls{grid-template-columns:auto 1fr}}
+@media(max-width:760px){.workbench{grid-template-columns:1fr}.preview{position:static}.stage{height:380px}.settings{padding:22px;gap:24px}.swatches{grid-template-columns:repeat(8,1fr)}.intro{margin:26px 0 22px}.toolbar{gap:6px}.toolbar .segmented button{padding:7px 8px}.toolbar-label{font-size:12px}.brush-controls{grid-template-columns:auto 1fr}.zoom-label{margin-left:0}}
+@media(max-width:390px){.swatches{grid-template-columns:repeat(4,1fr)}.stage{height:320px}.toolbar{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+.export-panel{margin-top:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow)}
+.export-heading{display:flex;align-items:baseline;gap:22px;margin-bottom:25px}.export-heading .section-label{margin:0;font-size:16px}.export-heading p{font-size:12px;color:var(--muted)}.export-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:50px}.export-fields{min-width:0}.export-fields fieldset{margin:0 0 22px;padding:0;border:0}.export-fields legend{font-size:12px;color:var(--muted);margin-bottom:10px}.dimension-heading,.fit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted)}.dimension-inputs{display:flex;align-items:center;gap:14px;margin:14px 0}.dimension-inputs>label{flex:1;min-width:0;font-size:12px;color:var(--muted)}.dimension-inputs label span{float:right;font-size:11px}.dimension-inputs input,.kb-input input{display:block;width:100%;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:10px 12px;font-size:15px;background:var(--surface);margin-top:7px}.dimension-inputs>span{margin-top:20px;color:var(--muted)}.export-fields [aria-invalid=true]{border-color:var(--error)}.checkbox-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);cursor:pointer}.checkbox-row input{accent-color:var(--accent);width:16px;height:16px;margin:0}.fit-row{margin-top:20px}.crop-position{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:14px}.crop-position label{font-size:11px;color:var(--muted)}.size-limit{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding-top:20px;margin-top:22px}.kb-input{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--muted);white-space:nowrap}.kb-input input{width:98px;margin:0}.kb-input input:disabled{background:var(--page);color:var(--muted)}.kb-presets{display:flex;gap:8px;margin-top:13px}.kb-presets button{flex:1;padding:7px 4px;border:1px solid var(--line);background:var(--surface);border-radius:6px;color:var(--muted);font-size:11px}.kb-presets button:hover,.kb-presets button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}.export-preview-title{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);margin-bottom:12px}.export-preview-stage{min-height:260px;height:310px;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--page);border-radius:12px;border:1px solid var(--line);overflow:hidden}.export-preview-stage p{font-size:12px;color:var(--muted);text-align:center}.export-preview-stage canvas{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;box-shadow:0 3px 14px #0000000e}.export-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}.export-actions .secondary{margin:0}.export-actions button{font-size:13px;padding:13px 10px}.export-preview-area #encodingStatus{min-height:20px}.export-panel input:disabled,.export-panel select:disabled{cursor:not-allowed}dialog{width:min(560px,calc(100vw - 28px));border:1px solid var(--line);border-radius:18px;padding:24px;color:var(--ink);background:var(--surface);box-shadow:0 20px 80px #00000030;max-height:calc(100dvh - 40px);overflow:auto}dialog::backdrop{background:#18221ccc;backdrop-filter:blur(4px)}.dialog-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}.dialog-heading h2{font-size:18px;font-weight:600}.encoded-image{height:280px;display:flex;align-items:center;justify-content:center;padding:16px;border-radius:10px;background-color:var(--surface);background-image:conic-gradient(var(--grid) 25%,transparent 0 50%,var(--grid) 0 75%,transparent 0);background-size:16px 16px}.encoded-image img{max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 4px 16px #00000010}.export-facts{display:grid;grid-template-columns:.8fr 1.2fr 1fr;gap:12px;margin:20px 0}.export-facts dt{font-size:11px;color:var(--muted);margin-bottom:8px}.export-facts dd{margin:0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}#exportVerdict{font-size:13px;color:var(--accent);line-height:1.8}#exportVerdict.error{color:var(--error)}.dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}.dialog-actions .secondary{margin:0}.export-fields input[type=number]{font-variant-numeric:tabular-nums}
+@media(max-width:900px){.export-grid{gap:26px}.export-panel{padding:22px}.export-preview-stage{height:300px}}
+@media(max-width:640px){.export-heading{display:block}.export-heading p{margin-top:10px}.export-grid{grid-template-columns:1fr;gap:26px}.export-panel{padding:20px}.export-actions{grid-template-columns:1fr}.export-preview-stage{height:270px}.size-limit{gap:10px}.kb-input input{width:80px}.encoded-image{height:230px}}
+
+.service-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}.quit-tool{border:1px solid var(--line);border-radius:7px;padding:7px 10px}.quit-tool:hover:not(:disabled){background:var(--soft)}@media(max-width:480px){.service-controls{gap:5px;flex-direction:column;align-items:flex-end}.service-controls .local{font-size:10px}}
+.tool-tabs{display:flex;gap:8px;margin:0 0 24px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.tool-tabs button{border:0;background:transparent;border-radius:8px;padding:12px 20px;color:var(--muted);font-size:14px;font-weight:500}
+.tool-tabs button[aria-selected=true]{background:var(--accent);color:var(--surface)}
+.tool-tabs button:hover:not([aria-selected=true]){background:var(--soft);color:var(--accent)}
+.stitch-workbench{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.stitch-sources,.stitch-result{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+.stitch-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.stitch-section-heading h2{font-size:16px;font-weight:600}.stitch-section-heading span{font-size:12px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}.stitch-section-heading h2 span{margin-left:8px}
+.stitch-drop{text-align:center;border:1px dashed var(--line);border-radius:12px;padding:24px 12px;background:var(--page);transition:background .15s,border-color .15s}
+.stitch-drop.dragover{background:var(--soft);border-color:var(--accent)}.stitch-drop p{font-size:13px;line-height:1.7}.stitch-drop button{margin:15px 0}.stitch-drop span{display:block;color:var(--muted);font-size:11px}
+.stitch-order-note{font-size:11px;color:var(--muted);margin:17px 0 7px;line-height:1.7}
+.stitch-list{list-style:none;margin:0;padding:0;max-height:630px;overflow:auto}
+.stitch-item{display:grid;grid-template-columns:20px 48px minmax(0,1fr);gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.stitch-index{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center}
+.stitch-thumb{width:48px;height:58px;object-fit:contain;border:1px solid var(--line);border-radius:5px;background:var(--page)}
+.stitch-file-name{display:block;font-size:12px;overflow-wrap:anywhere;line-height:1.5}.stitch-file-size{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+.stitch-item-actions{grid-column:3;display:flex;gap:5px;flex-wrap:wrap}.stitch-item-actions button{border:1px solid var(--line);border-radius:5px;padding:6px 9px;color:var(--muted);background:var(--surface);font-size:11px;min-height:30px}.stitch-item-actions button:hover:not(:disabled){color:var(--accent);background:var(--soft)}
+.stitch-import-errors{font-size:12px;line-height:1.7;color:var(--error);padding-left:18px;overflow-wrap:anywhere}.stitch-import-errors li+li{margin-top:5px}
+.stitch-options{display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr;gap:14px}.stitch-options label{min-width:0;font-size:12px;color:var(--muted)}.stitch-options label>span{float:right;font-size:11px}
+.stitch-options input,.stitch-options select{display:block;width:100%;height:40px;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}.stitch-options input[type=color]{padding:4px;cursor:pointer}
+.stitch-extra-options{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:17px}.stitch-extra-options .checkbox-row{font-size:11px}.stitch-kb{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}.stitch-kb input{width:82px;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font-size:12px}
+.stitch-kb input:disabled{background:var(--page)}.stitch-preview-stage{height:520px;overflow:auto;padding:20px;margin-top:18px;border:1px solid var(--line);border-radius:12px;background-color:var(--page);background-image:conic-gradient(var(--grid) 25%,transparent 0 50%,var(--grid) 0 75%,transparent 0);background-size:16px 16px}
+.stitch-preview-stage>p{display:flex;min-height:100%;align-items:center;justify-content:center;font-size:12px;text-align:center;color:var(--muted)}.stitch-preview{display:flex;flex-direction:column;width:100%;max-width:480px;margin:auto;box-shadow:0 3px 14px #00000010}.stitch-preview img{display:block;width:100%;height:auto;flex:none;object-fit:fill}
+.stitch-export-row{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:20px}.stitch-export-row p{margin:0}.stitch-export-row button{flex-shrink:0;font-size:13px;padding:13px 20px}
+.stitch-encoded{max-height:46vh;overflow:auto;background-color:var(--surface);background-image:conic-gradient(var(--grid) 25%,transparent 0 50%,var(--grid) 0 75%,transparent 0);background-size:16px 16px;border:1px solid var(--line);border-radius:8px}.stitch-encoded img{display:block;max-width:100%;height:auto;margin:auto}#stitchVerdict{font-size:13px;line-height:1.8;color:var(--accent)}#stitchVerdict.error{color:var(--error)}#stitchError{line-height:1.7}
+@media(max-width:980px){.stitch-workbench{grid-template-columns:minmax(270px,.8fr) minmax(0,1fr);gap:18px}.stitch-sources,.stitch-result{padding:20px}.stitch-options{grid-template-columns:1fr 1fr}.stitch-export-row{align-items:stretch;flex-direction:column;gap:12px}}
+@media(max-width:760px){.stitch-workbench{grid-template-columns:1fr}.stitch-list{max-height:370px}.stitch-preview-stage{height:430px;padding:14px}.tool-tabs button{flex:1;padding:12px 10px;font-size:13px}.stitch-item-actions button{min-height:40px;padding:8px 13px}.stitch-section-heading{flex-wrap:wrap}.stitch-export-row button{width:100%}.stitch-extra-options{gap:12px}}
+
+.pdf-workbench{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}
+.pdf-settings,.pdf-results{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+.pdf-settings{position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto}.pdf-file-info{font-size:12px;line-height:1.8;overflow-wrap:anywhere;padding:12px;background:var(--soft);border-radius:8px;margin-top:14px;color:var(--accent)}
+.pdf-settings-fields{display:grid;gap:18px;margin-top:22px}.pdf-settings-fields>label{font-size:12px;color:var(--muted)}.pdf-settings-fields select{width:100%;display:block;margin-top:8px;padding:10px;font-size:13px}.pdf-settings-fields>.small-note{margin-top:-8px}
+.pdf-settings-fields fieldset{border:0;border-top:1px solid var(--line);padding:18px 0 0;margin:0;min-width:0}.pdf-settings-fields legend{font-size:12px;color:var(--muted);padding-right:10px}.pdf-settings-fields fieldset .checkbox-row{display:inline-flex;margin:0 14px 12px 0}.pdf-settings-fields input[type=text],.pdf-password-label input{width:100%;padding:11px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font-size:13px}.pdf-settings-fields input:disabled{background:var(--page);color:var(--muted)}
+.pdf-convert-actions{display:flex;flex-direction:column;gap:10px;margin-top:20px}.pdf-convert-actions .secondary{margin:0}.pdf-convert-actions button{width:100%;font-size:13px;padding:13px}#pdfProgress{display:block;width:100%;height:7px;margin-top:18px;accent-color:var(--accent)}#pdfError{line-height:1.7;overflow-wrap:anywhere}
+.pdf-results{min-height:630px}.pdf-results-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}.pdf-results-heading h2{font-size:16px;font-weight:600}.pdf-results-heading p{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}.pdf-results-heading button{width:auto;margin:0;white-space:nowrap;padding:11px 15px;font-size:12px}
+.pdf-empty{display:flex;min-height:460px;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}.pdf-empty h3{font-size:16px;font-weight:500;margin:24px 0 12px}.pdf-empty p{font-size:12px;line-height:1.9;color:var(--muted)}.pdf-page-symbol{display:flex;align-items:center;justify-content:center;width:66px;height:85px;border:1px solid var(--line);border-radius:6px;background:var(--page);color:var(--accent);font-size:16px;letter-spacing:2px}
+.pdf-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:22px}.pdf-card{min-width:0}.pdf-card-image{display:flex;width:100%;height:190px;align-items:center;justify-content:center;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--page)}.pdf-card-image:hover{border-color:var(--accent);background:var(--soft)}.pdf-card-image img{display:block;max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 2px 10px #00000015}.pdf-card h3{font-size:13px;font-weight:500;margin:12px 0 5px}.pdf-card p{font-size:11px;color:var(--muted);line-height:1.7;font-variant-numeric:tabular-nums}.pdf-card .secondary{font-size:12px;margin-top:10px;padding:9px}
+.pdf-actual-preview{height:55vh;padding:12px;background:var(--page);border:1px solid var(--line);border-radius:9px;overflow:auto;text-align:center}.pdf-actual-preview img{display:block;max-width:100%;height:auto;margin:auto}.pdf-password-label{display:block;font-size:12px;color:var(--muted);margin-top:20px}.pdf-password-label input{display:block;margin-top:8px}
+.pdf-long-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pdf-long-fields label{font-size:12px;color:var(--muted);min-width:0}.pdf-long-fields label span{float:right;font-size:11px}.pdf-long-fields input{display:block;width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font-size:13px;margin-top:8px}.pdf-long-result-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 12px}.pdf-long-result-heading p{margin:0;overflow-wrap:anywhere}.pdf-long-result-heading button{flex-shrink:0}.pdf-long-preview{height:560px;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--page)}.pdf-long-preview img{display:block;width:100%;max-width:480px;height:auto;margin:auto;box-shadow:0 3px 14px #00000010}
+@media(max-width:1100px){.pdf-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.pdf-workbench{grid-template-columns:300px minmax(0,1fr);gap:18px}.pdf-results,.pdf-settings{padding:20px}.pdf-results-heading{flex-wrap:wrap}.pdf-results-heading button{white-space:normal}}
+@media(max-width:760px){.pdf-workbench{grid-template-columns:1fr}.pdf-settings{position:static;max-height:none;overflow:visible}.pdf-results{min-height:350px}.pdf-empty{min-height:300px;padding:20px 0}.pdf-card-image{height:180px}.pdf-gallery{gap:16px}.tool-tabs{gap:2px}.tool-tabs button{padding:12px 6px;font-size:12px}.pdf-card .secondary{min-height:42px}.pdf-results-heading button{min-height:42px}.pdf-long-preview{height:440px;padding:12px}.pdf-long-result-heading button{min-height:44px}}
+@media(max-width:390px){.pdf-card-image{height:155px;padding:8px}.pdf-gallery{gap:12px}}
+
+.file-drop-zone{position:relative}.file-drop-native{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;z-index:4;cursor:copy}.file-dragging .file-drop-native:not(:disabled){pointer-events:auto}
+.file-drop-overlay{position:fixed;inset:14px;z-index:9998;border:2px dashed var(--accent);border-radius:20px;background:#eaf0e9df;display:flex;align-items:center;justify-content:center;padding:24px;pointer-events:none}
+.file-drop-overlay>div{max-width:440px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px;text-align:center;box-shadow:var(--shadow)}.file-drop-overlay strong{display:block;font-size:23px;font-weight:600;color:var(--accent);line-height:1.5}.file-drop-overlay p{font-size:13px;line-height:1.8;color:var(--muted);margin-top:12px}
+.file-drop-feedback{position:fixed;z-index:10000;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 36px);padding:13px 18px;border:1px solid var(--accent);border-radius:10px;background:var(--surface);box-shadow:0 6px 30px #26352a20;color:var(--accent);font-size:13px;line-height:1.7;pointer-events:none;overflow-wrap:anywhere}.file-drop-feedback.error{border-color:var(--error);color:var(--error)}
+@media(max-width:480px){.file-drop-overlay{inset:8px;padding:14px}.file-drop-overlay strong{font-size:19px}.file-drop-feedback{bottom:14px;font-size:12px}}
+
+.coll-workbench {
+  display: grid;
+  grid-template-columns: 285px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.coll-controls,
+.coll-editor {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+.coll-workbench h2 {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.coll-workbench h3 {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  margin: 15px 0 8px;
+}
+.coll-controls section + section,
+.coll-library {
+  margin-top: 18px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.coll-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.coll-pick {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 7px 2px 5px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.coll-pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+}
+.coll-mini {
+  display: block;
+  width: 36px;
+  height: 29px;
+  margin: 0 auto 4px;
+}
+.coll-fields,
+.coll-save,
+.coll-heading,
+.coll-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.coll-fields {
+  margin: 10px 0 14px;
+}
+.coll-fields label,
+.coll-save label,
+.coll-caption {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.coll-fields label:first-child {
+  flex: 1;
+}
+.coll-fields input[type='color'] {
+  width: 52px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 2px;
+  background: var(--surface);
+}
+.coll-range {
+  display: grid;
+  grid-template-columns: 55px minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+  margin: 9px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.coll-range output {
+  text-align: right;
+}
+.coll-caption {
+  margin: 14px 0 0;
+}
+.coll-caption input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.coll-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.coll-heading span,
+.coll-tools,
+.coll-status,
+.coll-hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.coll-heading span {
+  font-weight: 400;
+}
+.coll-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  min-height: 300px;
+  margin: 12px 0;
+  background: #eaece8;
+  border-radius: 10px;
+}
+.coll-sheet {
+  position: relative;
+  max-width: 100%;
+  box-shadow: 0 3px 14px #32383122;
+}
+.coll-sheet canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.coll-slot {
+  position: absolute;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #45584e;
+  font-size: clamp(10px, 1.2vw, 14px);
+  touch-action: manipulation;
+}
+.coll-slot.filled {
+  touch-action: none;
+  cursor: grab;
+}
+.coll-slot.filled:active {
+  cursor: grabbing;
+}
+.coll-slot.filled[aria-pressed='true'],
+.coll-slot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.coll-slot.filled[aria-pressed='true']::before {
+  content: attr(data-number);
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  background: var(--accent);
+  color: white;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+.coll-empty-label {
+  display: inline-block;
+  background: #ffffffbd;
+  border-radius: 14px;
+  padding: 3px 8px;
+  pointer-events: none;
+}
+.coll-tools {
+  flex-wrap: wrap;
+  gap: 9px;
+  min-height: 34px;
+}
+.coll-tools input[type='range'] {
+  width: 110px;
+}
+.coll-tools output {
+  min-width: 34px;
+}
+.coll-tools .text-btn {
+  margin-left: auto;
+}
+.coll-library .secondary {
+  width: auto;
+  margin: 0;
+  padding: 6px 12px;
+}
+.coll-hint {
+  margin: 8px 0;
+}
+.coll-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-height: 146px;
+  overflow-y: auto;
+}
+.coll-thumb {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border: 2px solid transparent;
+  padding: 2px;
+  background: none;
+  border-radius: 6px;
+}
+.coll-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.coll-thumb[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.coll-thumb span {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  background: #263c30dc;
+  color: white;
+  line-height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  border-radius: 3px;
+}
+.coll-library .text-btn {
+  margin-top: 8px;
+}
+.coll-save {
+  justify-content: flex-end;
+  align-items: end;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.coll-save .primary {
+  padding: 8px 20px;
+  min-height: 34px;
+}
+.coll-status {
+  margin-top: 7px;
+}
+.coll-status.error {
+  color: var(--error);
+}
+@media (max-width: 800px) {
+  .coll-workbench {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .coll-controls,
+  .coll-editor {
+    padding: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .coll-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coll-stage {
+    padding: 10px;
+    min-height: 200px;
+  }
+  .coll-controls section + section {
+    margin-top: 12px;
+  }
+  .tool-tabs {
+    flex-wrap: wrap;
+  }
+  .coll-save {
+    gap: 10px;
+  }
+  .coll-heading {
+    gap: 6px;
+  }
+}
+.coll-looks {
+  display: flex;
+  gap: 5px;
+  margin: 10px 0;
+}
+.coll-looks button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  justify-content: center;
+  padding: 6px 2px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 11px;
+}
+.coll-looks button::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid #0002;
+  background: #f8f4ec;
+}
+.coll-looks [data-look='white']::before {
+  background: white;
+}
+.coll-looks [data-look='film']::before {
+  background: #252725;
+}
+.coll-looks [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.coll-adjust {
+  border: 1px solid var(--line);
+  background: var(--page);
+  padding: 8px 12px;
+  border-radius: 9px;
+}
+.coll-adjust .coll-tools {
+  gap: 8px;
+}
+.coll-adjust .coll-tools strong {
+  font-size: 13px;
+  color: var(--ink);
+  margin-right: auto;
+}
+.coll-adjust .coll-tools .text-btn {
+  margin-left: 0;
+}
+.coll-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+.coll-buttons button {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--accent);
+  padding: 4px 8px;
+  min-height: 29px;
+  font-size: 13px;
+}
+.coll-buttons button:disabled {
+  opacity: 0.45;
+}
+.coll-thumb[draggable='true'] {
+  cursor: grab;
+}
+.coll-slot.coll-drop-target {
+  box-shadow: inset 0 0 0 4px var(--accent);
+  background: #42705628;
+}
+.coll-slot.coll-drop-target::after {
+  content: attr(data-drop-label);
+  display: inline-block;
+  border-radius: 5px;
+  background: var(--accent);
+  color: white;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.coll-slot.coll-drop-target .coll-empty-label {
+  visibility: hidden;
+}
+.file-drop-overlay.coll-drop-compact {
+  inset: auto 12px 12px;
+  display: flex;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.file-drop-overlay.coll-drop-compact > div {
+  padding: 8px 15px;
+}
+.file-drop-overlay.coll-drop-compact strong {
+  font-size: 14px;
+}
+.file-drop-overlay.coll-drop-compact p {
+  display: none;
+}
+
+.coll-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+.coll-filters label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.coll-filters select { min-width: 0; width: 100%; }
+#collTemplates { max-height: 350px; overflow-y: auto; overscroll-behavior: contain; padding: 0 5px 3px 1px; }
+#collTemplates h3 { margin: 7px 0; }
+#collTemplates > div + div { margin-top: 12px; }
+.coll-pick small { display: block; color: var(--muted); font-size: 10px; }
+.coll-mini { width: 52px; height: 49px; max-width: 100%; }
+.coll-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#collNoTemplates { color: var(--muted); font-size: 12px; padding-block: 8px; }
+#collCurrentTemplate { margin-left: 4px; }
+.coll-slot.coll-slanted.filled[aria-pressed='true']::before { left: 50%; transform: translateX(-50%); top: 50%; }
+@media (max-width:640px) { #collTemplates { max-height: 245px; } }
+
+.coll-junction {
+  position: absolute; z-index: 2; transform: translate(-50%, -50%);
+  width: 34px; height: 34px; border: 0; padding: 0; background: transparent;
+  cursor: grab; touch-action: none; user-select: none;
+}
+.coll-junction span {
+  display: inline-grid; place-items: center; width: 24px; height: 24px;
+  border: 2px solid white; border-radius: 50%; background: var(--accent); color: white;
+  font: 17px/1 sans-serif; box-shadow: 0 1px 5px #0006;
+}
+.coll-junction:active { cursor: grabbing; }
+.coll-junction:focus-visible { border-radius: 50%; outline: 2px solid var(--accent); }
+.coll-junction-tools:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+.coll-junction-tools .text-btn { flex-shrink: 0; }
+.coll-slot.coll-triangle .coll-empty-label,
+.coll-slot.coll-triangle.filled[aria-pressed='true']::before,
+.coll-slot.coll-triangle.coll-drop-target::after {
+  position: absolute; left: var(--cross-label-x); top: var(--cross-label-y);
+  transform: translate(-50%, -50%); white-space: nowrap;
+}
+
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">底色</span><span class="brand-sub">图片与 PDF 工具</span></div><div class="service-controls"><span class="local" id="serviceLabel">本地处理 · 无需联网</span><button id="quitTool" class="text-btn quit-tool" type="button" title="停止本地服务；再次使用时双击桌面应用" disabled>退出工具</button></div></header>
+  <div class="intro"><div class="eyebrow" id="toolEyebrow">A LITTLE COLOR, A NEW BACKGROUND</div><h1 id="toolTitle">抠出人像，换个底色。</h1><p id="toolDescription">自动抠人像，细修边缘，再选一个喜欢的底色。</p></div>
+  <div id="toolTabs" class="tool-tabs" role="tablist" aria-label="图片工具">
+    <button id="portraitTab" type="button" role="tab" aria-selected="true" aria-controls="portraitPanel">人像与报名照片</button>
+    <button id="stitchTab" type="button" role="tab" aria-selected="false" aria-controls="stitchPanel" tabindex="-1">长图拼接</button>
+    <button id="collageTab" type="button" role="tab" aria-selected="false" aria-controls="collagePanel" tabindex="-1">自定义拼图</button>
+    <button id="pdfTab" type="button" role="tab" aria-selected="false" aria-controls="pdfPanel" tabindex="-1">PDF 转图片</button>
+  </div>
+  <div id="portraitPanel" role="tabpanel" aria-labelledby="portraitTab">
+  <section class="workbench" aria-label="图片底色编辑器">
+    <div class="preview">
+      <div class="toolbar"><span class="toolbar-label">画布预览</span><div class="segmented" aria-label="预览模式"><button id="resultView" type="button" aria-pressed="true" disabled>填色效果</button><button id="transparentView" type="button" aria-pressed="false" disabled>透明结果</button><button id="originalView" type="button" aria-pressed="false" disabled>原图</button></div></div>
+      <div id="editToolbar" class="edit-toolbar" hidden>
+  <div class="segmented" aria-label="修边工具"><button id="viewTool" aria-pressed="true" type="button">查看</button><button id="eraseTool" aria-pressed="false" type="button">擦除</button><button id="restoreTool" aria-pressed="false" type="button">恢复</button></div>
+  <button class="text-btn" id="undo" type="button" disabled title="⌘ Z，保留最近 8 步">撤销</button>
+  <label class="zoom-label">缩放 <select id="zoom"><option value="1">适应画布</option><option value="2">放大 2 倍</option><option value="4">放大 4 倍</option></select></label>
+</div>
+<div class="brush-controls" id="brushControls" hidden><label for="brushSize">笔刷大小 <output id="brushSizeValue">40</output></label><input type="range" id="brushSize" min="2" max="160" value="40"><label for="brushSoftness">软边 <output id="brushSoftnessValue">50%</output></label><input type="range" id="brushSoftness" min="0" max="100" value="50"></div>
+<div class="stage" id="dropZone">
+        <div class="empty" id="emptyState"><div class="empty-art" aria-hidden="true"></div><h2>把图片拖到这里</h2><p>导入人物照片，支持 JPG、PNG、WebP</p><button class="primary" id="chooseFile" type="button">选择图片</button><p class="shortcut">也可以直接按 ⌘ V 粘贴图片</p></div>
+        <div class="canvas-wrap" id="canvasWrap" hidden><canvas id="previewCanvas" role="img" aria-label="图片底色效果预览"></canvas></div>
+      </div>
+      <div id="processing" class="processing" role="status" hidden><span class="spinner" aria-hidden="true"></span><div>正在识别人像和发丝<p id="processTime">正在准备模型…</p></div></div><div class="preview-footer"><span id="fileInfo">保留原图尺寸与透明边缘</span><button class="text-btn" id="replaceFile" type="button" hidden>更换图片</button></div>
+    </div>
+    <aside class="settings" aria-label="抠图、底色与导出设置">
+<section class="cutout-section"><h2 class="section-label"><span class="step">1</span>人像抠图</h2>
+<button class="primary auto-remove" id="removeBackground" type="button" disabled>自动抠人像</button>
+<p id="modelStatus" class="small-note">正在连接本地人像模型…</p>
+<a id="openLocal" href="http://127.0.0.1:18765/" hidden>已启动？打开人像工具</a>
+<div class="feather-row"><label for="feather">边缘柔化</label><output id="featherValue">0</output></div><input id="feather" type="range" min="0" max="3" step="1" value="0" disabled>
+<p class="small-note">细发丝建议先保留 0，边缘生硬时再增加。</p>
+<div class="reset-row"><button id="resetMask" class="text-btn" type="button" disabled>重置修边</button><button id="resetOriginal" class="text-btn" type="button" disabled>恢复完整原图</button></div>
+</section>
+      <section><h2 class="section-label"><span class="step">2</span>选择底色</h2>
+      <div class="swatches" id="swatches">
+        <button class="swatch" type="button" data-color="#FFFFFF" data-name="纯白" aria-label="纯白底色" aria-pressed="true"><span class="swatch-dot" style="--swatch:#ffffff"></span>纯白</button>
+        <button class="swatch" type="button" data-color="#F4EBDD" data-name="奶油" aria-label="奶油底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#f4ebdd"></span>奶油</button>
+        <button class="swatch" type="button" data-color="#E4E7EB" data-name="浅灰" aria-label="浅灰底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#e4e7eb"></span>浅灰</button>
+        <button class="swatch" type="button" data-color="#242A26" data-name="深黑" aria-label="深黑底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#242a26"></span>深黑</button>
+        <button class="swatch" type="button" data-color="#438EDB" data-name="证件蓝" aria-label="证件蓝底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#438edb"></span>证件蓝</button>
+        <button class="swatch" type="button" data-color="#D94646" data-name="证件红" aria-label="证件红底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#d94646"></span>证件红</button>
+        <button class="swatch" type="button" data-color="#DCE7D8" data-name="鼠尾草" aria-label="鼠尾草底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#dce7d8"></span>鼠尾草</button>
+        <button class="swatch" type="button" data-color="#F3DDE1" data-name="浅粉" aria-label="浅粉底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#f3dde1"></span>浅粉</button>
+      </div>
+      <label class="field-label" for="hexColor">自定义颜色</label><div class="color-field"><input type="color" id="colorPicker" value="#ffffff" aria-label="打开颜色选择器"><input type="text" id="hexColor" value="#FFFFFF" maxlength="7" autocomplete="off" spellcheck="false" aria-label="十六进制颜色" aria-describedby="colorError"></div><p class="field-error" id="colorError" hidden>请输入 3 位或 6 位色号，例如 #FFFFFF。</p><p class="color-name" id="colorName">当前底色：纯白</p></section>
+      
+    </aside>
+  </section>
+  <section class="export-panel" aria-labelledby="exportHeading">
+  <div class="export-heading"><h2 id="exportHeading" class="section-label"><span class="step">3</span>报名照片导出</h2><p>把报名网站要求的像素和 KB 填在这里。</p></div>
+  <div class="export-grid">
+    <div class="export-fields">
+      <fieldset><legend>图片格式</legend><div class="format-options" role="group" aria-label="导出格式"><label><input type="radio" name="format" value="jpeg"><span>JPG · 适合控制大小</span></label><label><input type="radio" name="format" value="png" checked><span>PNG · 无损</span></label></div></fieldset>
+      <div class="dimension-heading"><label for="sizePreset">输出尺寸</label><select id="sizePreset"><option value="original">保持原图</option><option value="custom">自定义像素</option><option value="295x413">295 × 413 px</option><option value="413x579">413 × 579 px</option><option value="480x640">480 × 640 px</option></select></div>
+      <div class="dimension-inputs"><label for="exportWidth">宽度 <span>px</span><input id="exportWidth" type="number" min="1" max="16384" step="1" inputmode="numeric" placeholder="宽度"></label><span aria-hidden="true">×</span><label for="exportHeight">高度 <span>px</span><input id="exportHeight" type="number" min="1" max="16384" step="1" inputmode="numeric" placeholder="高度"></label></div>
+      <label class="checkbox-row"><input id="lockRatio" type="checkbox" checked>锁定当前宽高比例</label>
+      <div class="fit-row"><label for="exportFit">比例不一致时</label><select id="exportFit"><option value="contain">完整保留 · 留白补齐</option><option value="cover">裁剪填满 · 不拉伸</option></select></div>
+      <div class="crop-position" id="cropPosition" hidden><div><label for="cropX">左右位置</label><input id="cropX" type="range" min="0" max="100" value="50"></div><div><label for="cropY">上下位置</label><input id="cropY" type="range" min="0" max="100" value="50"></div></div>
+      <div class="size-limit"><label class="checkbox-row"><input id="limitFileSize" type="checkbox">限制文件大小</label><div class="kb-input"><input id="maxKB" type="number" min="1" max="100000" step="1" value="200" inputmode="numeric" aria-label="文件大小上限 KB" disabled><span>KB 以内</span></div></div>
+      <div class="kb-presets" aria-label="文件大小快捷值"><button type="button" data-kb="20">20 KB</button><button type="button" data-kb="50">50 KB</button><button type="button" data-kb="100">100 KB</button><button type="button" data-kb="200">200 KB</button></div>
+      <p class="small-note" id="exportNote">JPG 可自动压缩；PNG 超出上限时可改选 JPG。1 KB = 1000 字节。</p>
+      <p class="field-error" id="exportError" role="status" hidden></p>
+    </div>
+    <div class="export-preview-area"><div class="export-preview-title"><span>导出构图</span><span id="exportDimensions">等待导入图片</span></div><div class="export-preview-stage"><canvas id="exportPreview" width="320" height="240" role="img" aria-label="导出构图预览" hidden></canvas><p id="exportPreviewEmpty">导入图片后，在这里预览输出构图</p></div><p class="small-note" id="exportCompositionNote">尺寸以报名网站的具体要求为准。</p><div class="export-actions"><button class="primary" type="button" id="download" disabled>预览并导出</button><button class="secondary" type="button" id="downloadTransparent" disabled>导出透明 PNG</button></div><p class="small-note" id="encodingStatus" role="status" aria-live="polite">保存前会核对实际格式、像素和文件大小。</p></div>
+  </div>
+</section>
+<dialog id="exportDialog" aria-labelledby="exportDialogTitle"><div class="dialog-heading"><h2 id="exportDialogTitle">检查导出照片</h2><button id="closeExport" type="button" class="text-btn" aria-label="关闭导出预览">关闭</button></div><div class="encoded-image"><img id="encodedImage" alt="实际生成的导出照片"></div><dl class="export-facts"><div><dt>格式</dt><dd id="actualFormat"></dd></div><div><dt>像素</dt><dd id="actualDimensions"></dd></div><div><dt>文件大小</dt><dd id="actualSize"></dd></div></dl><p id="exportVerdict" role="status"></p><p class="small-note" id="qualityNote"></p><div class="dialog-actions"><button id="adjustExport" type="button" class="secondary">返回调整</button><button id="saveExport" type="button" class="primary" disabled>保存图片</button></div></dialog>
+
+<p class="status" id="status" role="status" aria-live="polite"></p>
+</div>
+<section id="stitchPanel" role="tabpanel" aria-labelledby="stitchTab" hidden>
+  <div class="stitch-workbench">
+    <div class="stitch-sources">
+      <div class="stitch-section-heading"><h2>待拼接图片 <span id="stitchCount">0 张</span></h2><button id="stitchClear" class="text-btn" type="button" disabled>清空</button></div>
+      <div class="stitch-drop" id="stitchDrop">
+        <p>从 Finder 拖入多张图片</p>
+        <button id="stitchAdd" class="primary" type="button">选择多张图片</button>
+        <span>拖入即可添加 · JPG / PNG / WebP</span>
+      </div>
+      <p class="stitch-order-note">从上到下拼接，可用上移、下移调整顺序。</p>
+      <ol id="stitchList" class="stitch-list" aria-label="图片拼接顺序"></ol>
+      <p id="stitchEmptyList" class="small-note">尚未添加图片。可分多次添加，最多 50 张。</p>
+      <p id="stitchImportStatus" class="small-note" role="status" aria-live="polite"></p>
+      <ul id="stitchImportErrors" class="stitch-import-errors" hidden></ul>
+    </div>
+    <div class="stitch-result">
+      <div class="stitch-section-heading"><h2>长图预览</h2><span id="stitchDimensions">等待添加图片</span></div>
+      <div class="stitch-options">
+        <label>输出宽度 <span>px</span><input id="stitchWidth" type="number" min="1" max="8192" step="1" value="1080" inputmode="numeric"></label>
+        <label>图片间距 <span>px</span><input id="stitchGap" type="number" min="0" max="500" step="1" value="0" inputmode="numeric"></label>
+        <label>导出格式<select id="stitchFormat"><option value="png">PNG · 无损</option><option value="jpeg">JPG · 更小</option></select></label>
+        <label>背景颜色<input id="stitchColor" type="color" value="#ffffff"></label>
+      </div>
+      <div class="stitch-extra-options"><label class="checkbox-row"><input id="stitchTransparent" type="checkbox">保留透明（PNG）</label><label class="checkbox-row"><input id="stitchLimit" type="checkbox">限制文件大小</label><label class="stitch-kb"><input id="stitchKB" type="number" min="1" max="100000" step="1" value="2000" inputmode="numeric" aria-label="长图文件大小上限 KB" disabled><span>KB 以内</span></label></div>
+      <p id="stitchHint" class="small-note">统一宽度，等比例缩放，完整保留每张图片。</p>
+      <p id="stitchError" class="field-error" role="status" hidden></p>
+      <div id="stitchPreviewStage" class="stitch-preview-stage" tabindex="0" role="region" aria-label="长图预览，可上下滚动">
+        <p id="stitchPreviewEmpty">添加图片后，长图会出现在这里。</p>
+        <div id="stitchPreview" class="stitch-preview" hidden></div>
+      </div>
+      <div class="stitch-export-row"><p id="stitchExportStatus" class="small-note" role="status" aria-live="polite">图片仅在本机拼接，不需要启动抠图模型。</p><button id="stitchExport" class="primary" type="button" disabled>拼接并导出</button></div>
+      <p class="small-note">PNG 无损保存；JPG 可自动压缩至 KB 上限。1 KB = 1000 字节。</p>
+    </div>
+  </div>
+  <input id="stitchFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+</section>
+<dialog id="stitchDialog" aria-labelledby="stitchDialogTitle">
+  <div class="dialog-heading"><h2 id="stitchDialogTitle">检查拼接长图</h2><button id="stitchClose" type="button" class="text-btn">关闭</button></div>
+  <div class="stitch-encoded"><img id="stitchEncoded" alt="实际生成的拼接长图"></div>
+  <dl class="export-facts"><div><dt>格式</dt><dd id="stitchActualFormat"></dd></div><div><dt>像素</dt><dd id="stitchActualDimensions"></dd></div><div><dt>文件大小</dt><dd id="stitchActualSize"></dd></div></dl>
+  <p id="stitchVerdict" role="status"></p>
+  <div class="dialog-actions"><button id="stitchAdjust" type="button" class="secondary">返回调整</button><button id="stitchSave" type="button" class="primary" disabled>保存长图</button></div>
+</dialog>
+
+<div id="collagePanel" role="tabpanel" aria-labelledby="collageTab" hidden>
+  <div class="coll-workbench">
+    <aside class="coll-controls" aria-label="拼图设置">
+      <section>
+        <div class="coll-heading"><h2>选择模板</h2><span id="collTemplateCount" aria-live="polite"></span></div>
+        <div class="coll-filters">
+          <label>风格<select id="collGroup"><option value="">全部风格</option></select></label>
+          <label>照片张数<select id="collQuantity"><option value="">不限张数</option></select></label>
+        </div>
+        <div id="collTemplates" aria-label="可选模板"></div>
+        <div id="collNoTemplates" hidden>没有符合条件的模板。<button type="button" class="text-btn" id="collShowAll">查看全部</button></div>
+      </section>
+      <section>
+        <h2>相纸设置</h2>
+        <div id="collLooks" class="coll-looks" role="group" aria-label="相纸风格">
+          <button type="button" data-look="warm" aria-pressed="true">暖相纸</button
+          ><button type="button" data-look="white" aria-pressed="false">写真白</button
+          ><button type="button" data-look="film" aria-pressed="false">黑胶片</button>
+        </div>
+        <div class="coll-fields">
+          <label
+            >画幅<select id="collRatio">
+              <option value="template">跟随模板</option>
+              <option value="1">1:1 方形</option>
+              <option value="0.75">3:4 竖版</option>
+              <option value="1.3333333333333333">4:3 横版</option>
+              <option value="0.5625">9:16 竖屏</option>
+            </select></label
+          ><label>底色<input type="color" id="collPaper" value="#f8f4ec" /></label>
+        </div>
+        <label class="coll-range"
+          >外边距 <input type="range" id="collMargin" min="0" max="12" value="4" /><output for="collMargin"
+            >4%</output
+          ></label
+        >
+        <label class="coll-range"
+          >照片间距 <input type="range" id="collGap" min="0" max="6" value="1.5" step="0.5" /><output
+            for="collGap"
+            >1.5%</output
+          ></label
+        >
+        <label class="coll-caption"
+          >底部题字<input type="text" id="collCaption" maxlength="50" placeholder="可选，例如：我们的周末"
+        /></label>
+      </section>
+    </aside>
+    <section class="coll-editor" aria-label="拼图预览和照片">
+      <div class="coll-heading">
+        <h2>拼图预览 <span id="collCurrentTemplate"></span></h2>
+        <span id="collDimensions"></span>
+      </div>
+      <div class="coll-stage" id="collDrop">
+        <div class="coll-sheet" id="collSheet">
+          <canvas id="collCanvas" aria-hidden="true"></canvas>
+          <div id="collSlots" role="group" aria-label="照片位置"></div>
+          <button type="button" id="collJunction" class="coll-junction" hidden aria-label="移动 X 形交点" aria-describedby="collJunctionHint" title="拖动交点，或用方向键微调"><span aria-hidden="true">✥</span></button>
+        </div>
+      </div>
+      <div id="collJunctionTools" class="coll-junction-tools" hidden>
+        <span id="collJunctionHint">拖动交点调整四格大小，也可用方向键微调。</span>
+        <button type="button" class="text-btn" id="collResetJunction">交点居中</button>
+      </div>
+      <div class="coll-adjust" role="group" aria-labelledby="collSlotLabel">
+        <div class="coll-tools">
+          <strong id="collSlotLabel">选中照片</strong>
+          <button type="button" class="text-btn" id="collReplace">替换照片</button>
+          <button type="button" class="text-btn" id="collCenter">重置取景</button>
+        </div>
+        <div class="coll-tools">
+          <span>移动</span>
+          <div id="collNudge" class="coll-buttons" role="group" aria-label="移动选中照片">
+            <button type="button" data-dir="ArrowLeft" aria-label="向左移动">←</button
+            ><button type="button" data-dir="ArrowRight" aria-label="向右移动">→</button>
+            <button type="button" data-dir="ArrowUp" aria-label="向上移动">↑</button
+            ><button type="button" data-dir="ArrowDown" aria-label="向下移动">↓</button>
+          </div>
+          <label for="collZoom">缩放</label
+          ><input type="range" id="collZoom" min="100" max="300" step="1" value="100" /><output
+            for="collZoom"
+            id="collZoomValue"
+            >100%</output
+          >
+        </div>
+        <div class="coll-tools">
+          <label for="collAngle">旋转</label>
+          <div class="coll-buttons">
+            <button type="button" id="collTurnLeft" aria-label="向左旋转 90 度">↶ 90°</button
+            ><button type="button" id="collTurnRight" aria-label="向右旋转 90 度">↷ 90°</button>
+          </div>
+          <input type="range" id="collAngle" min="-180" max="180" step="1" value="0" /><output
+            for="collAngle"
+            id="collAngleValue"
+            >0°</output
+          >
+        </div>
+      </div>
+      <div class="coll-library">
+        <div class="coll-heading">
+          <h2>照片 <span id="collCount"></span></h2>
+          <button type="button" class="secondary" id="collAdd">添加照片</button>
+        </div>
+        <p class="coll-hint" id="collHint">从 Finder 拖入照片，或点击画布中的空位。支持 JPG、PNG、WebP。</p>
+        <div id="collTray" class="coll-tray" role="group" aria-label="选照片放入当前格"></div>
+        <button type="button" class="text-btn" id="collRemove" hidden>从素材中移除选中照片</button>
+      </div>
+      <div class="coll-save">
+        <label
+          >格式<select id="collFormat">
+            <option value="jpeg">JPG</option>
+            <option value="png">PNG</option>
+          </select></label
+        ><label
+          >长边<select id="collSize">
+            <option>1080</option>
+            <option selected>2160</option>
+            <option>3240</option>
+          </select></label
+        ><button class="primary" id="collSave" type="button" disabled>保存拼图</button>
+      </div>
+      <p id="collStatus" class="coll-status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+  <input id="collInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+</div>
+
+<section id="pdfPanel" role="tabpanel" aria-labelledby="pdfTab" hidden>
+  <div class="pdf-workbench">
+    <aside class="pdf-settings" aria-label="PDF 文件与图片设置">
+      <div class="stitch-section-heading"><h2>PDF 文件</h2><button id="pdfClear" type="button" class="text-btn" disabled>清空</button></div>
+      <div class="stitch-drop" id="pdfDrop"><p>从 Finder 拖入 PDF</p><button id="pdfChoose" type="button" class="primary">选择 PDF</button><span>拖到框内或页面空白处均可 · 最多 80 MB</span></div>
+      <p id="pdfFileInfo" class="pdf-file-info" hidden></p>
+      <p id="pdfLocalHint" class="small-note" hidden>此功能请双击桌面「人像抠图与换底色」应用使用。</p>
+      <div class="pdf-settings-fields">
+        <label for="pdfOutput">导出方式<select id="pdfOutput"><option value="pages">每页一张图片</option><option value="long">合并为一张长图</option></select></label>
+        <label for="pdfFormat">图片格式<select id="pdfFormat"><option value="png">PNG · 无损清晰</option><option value="jpeg">JPG · 文件较小</option></select></label>
+        <label id="pdfDpiLabel" for="pdfDpi">清晰度<select id="pdfDpi"><option value="150">标准 · 150 DPI</option><option value="200" selected>清晰 · 200 DPI</option><option value="300">高清 · 300 DPI</option></select></label>
+        <p id="pdfDpiHint" class="small-note">清晰度越高，图片尺寸和文件体积越大。每页按原比例完整输出。</p>
+        <div id="pdfLongOptions" hidden><div class="pdf-long-fields"><label for="pdfLongWidth">长图宽度 <span>px</span><input id="pdfLongWidth" type="number" min="1" max="8192" step="1" value="1200" inputmode="numeric"></label><label for="pdfLongGap">页间距 <span>px</span><input id="pdfLongGap" type="number" min="0" max="500" step="1" value="0" inputmode="numeric"></label></div><p class="small-note">按所选页码从上到下拼接，等比例统一宽度，完整保留各页。宽度越大，文字越清晰，文件也越大。</p></div>
+        <fieldset><legend>转换页码</legend><label class="checkbox-row"><input type="radio" name="pdfPages" id="pdfAllPages" value="all" checked>全部页面</label><label class="checkbox-row"><input type="radio" name="pdfPages" id="pdfCustomPages" value="custom">指定页码</label><input id="pdfRange" type="text" placeholder="例如：1-3, 5, 8-10" aria-label="要转换的 PDF 页码" disabled><p class="small-note">按原页码顺序输出，重复页码只保留一次。每次最多 200 页。</p></fieldset>
+      </div>
+      <p id="pdfSelection" class="small-note">请选择一个 PDF 文件。</p>
+      <p id="pdfError" class="field-error" role="alert" hidden></p>
+      <div class="pdf-convert-actions"><button id="pdfConvert" type="button" class="primary" disabled>转换为图片</button><button id="pdfCancel" type="button" class="secondary" hidden>取消转换</button></div>
+      <progress id="pdfProgress" max="1" value="0" hidden aria-label="PDF 转换进度"></progress>
+      <p id="pdfStatus" class="small-note" role="status" aria-live="polite">PDF 仅在本机处理，不上传，不需要抠图模型。</p>
+    </aside>
+    <div class="pdf-results">
+      <div class="pdf-results-heading"><div><h2 id="pdfResultsTitle">整页图片</h2><p id="pdfResultCount">转换后可查看每一页</p></div><button id="pdfDownloadAll" type="button" class="secondary" disabled>打包下载 ZIP</button></div>
+      <div id="pdfEmpty" class="pdf-empty"><span class="pdf-page-symbol" aria-hidden="true">PDF</span><h3 id="pdfEmptyTitle">一页 PDF，一张完整图片</h3><p id="pdfEmptyDescription">保留文字、表格和图片的原有排版。<br>转换后可单页保存，也可打包下载全部图片。</p></div>
+      <div id="pdfLongResult" hidden><div class="pdf-long-result-heading"><p id="pdfLongPages" class="small-note"></p><button id="pdfLongOpen" class="text-btn" type="button">放大查看</button></div><div class="pdf-long-preview" tabindex="0" role="region" aria-label="PDF 拼接长图预览，可上下滚动"><img id="pdfLongImage" alt="由所选 PDF 页面拼接而成的完整长图"></div><p class="small-note">可上下滚动检查全部页面，点击「保存长图」下载一张图片。</p></div>
+      <div id="pdfGallery" class="pdf-gallery" aria-label="转换完成的页面"></div>
+    </div>
+  </div>
+  <input id="pdfInput" type="file" accept="application/pdf,.pdf" hidden>
+</section>
+<dialog id="pdfPasswordDialog" aria-labelledby="pdfPasswordTitle">
+  <form id="pdfPasswordForm"><div class="dialog-heading"><h2 id="pdfPasswordTitle">这个 PDF 需要密码</h2></div><p id="pdfPasswordMessage" class="small-note">请输入打开文档的密码，仅在本机解锁。</p><label class="pdf-password-label" for="pdfPassword">文档密码<input id="pdfPassword" type="password" autocomplete="off" required></label><div class="dialog-actions"><button id="pdfPasswordCancel" type="button" class="secondary">取消</button><button type="submit" class="primary">解锁 PDF</button></div></form>
+</dialog>
+<dialog id="pdfPreviewDialog" aria-labelledby="pdfPreviewTitle"><div class="dialog-heading"><h2 id="pdfPreviewTitle">查看整页图片</h2><button id="pdfPreviewClose" type="button" class="text-btn">关闭</button></div><div class="pdf-actual-preview"><img id="pdfPreviewImage" alt="完整的 PDF 页面图片"></div><p id="pdfPreviewInfo" class="small-note"></p><div class="dialog-actions"><button id="pdfPreviewBack" type="button" class="secondary">返回页面列表</button><button id="pdfPreviewSave" type="button" class="primary">保存这一页</button></div></dialog>
+
+  <footer class="bottom"><span>文件只在你的 Mac 上处理，不会上传到外部服务器。</span><span>人像抠图 · 长图拼接 · 自定义拼图 · PDF 转图片</span></footer>
+  <input id="fileInput" type="file" accept="image/png,image/webp,image/jpeg,image/gif,image/avif,image/bmp" hidden>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const modes = [
+    { id: 'portrait', title: '抠出人像，换个底色。', description: '自动抠人像，细修边缘，再选一个喜欢的底色。', eyebrow: 'A LITTLE COLOR, A NEW BACKGROUND' },
+    { id: 'stitch', title: '多张图片，拼成一张。', description: '选好图片、排好顺序，一次导出完整长图。', eyebrow: 'PIECE BY PIECE, ONE LONG IMAGE' },
+    { id: 'collage', title: '自定义拼图', description: '挑一个模板，把喜欢的照片排在同一张相纸上。', eyebrow: '' },
+    { id: 'pdf', title: 'PDF 页面，随心导出。', description: '按页保存，或选几页直接合成长图，完整保留原有排版。', eyebrow: 'EVERY PAGE, A COMPLETE IMAGE' }
+  ];
+  let selected = 0;
+  function select(index) {
+    selected = index;
+    modes.forEach((mode, i) => {
+      $(mode.id + 'Panel').hidden = index !== i;
+      $(mode.id + 'Tab').setAttribute('aria-selected', String(index === i));
+      $(mode.id + 'Tab').tabIndex = index === i ? 0 : -1;
+    });
+    const mode = modes[index];
+    $('toolTitle').textContent = mode.title; $('toolDescription').textContent = mode.description; $('toolEyebrow').textContent = mode.eyebrow; $('toolEyebrow').hidden = !mode.eyebrow;
+    for (const id of ['dropZone', 'stitchDrop', 'pdfDrop']) $(id).classList.remove('dragover');
+    document.dispatchEvent(new CustomEvent('toolmodechange', { detail: mode.id }));
+  }
+  modes.forEach((mode, index) => $(mode.id + 'Tab').addEventListener('click', () => select(index)));
+  $('toolTabs').addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? modes.length - 1 : (selected + (event.key === 'ArrowLeft' ? -1 : 1) + modes.length) % modes.length;
+    select(index); $(modes[index].id + 'Tab').focus();
+  });
+})();
+
+window.PhotoFileDrop = (() => {
+  'use strict';
+  const tools = new Map();
+  let dragging = false, idleTimer = null, noticeTimer = null, nativeTimer = null, nativeInput = null, nativeSlot = null;
+  const overlay = document.createElement('div'); overlay.id = 'fileDropOverlay'; overlay.className = 'file-drop-overlay'; overlay.hidden = true;
+  const card = document.createElement('div'), title = document.createElement('strong'), hint = document.createElement('p');
+  card.append(title, hint); overlay.append(card); document.body.append(overlay);
+  const feedback = document.createElement('p'); feedback.id = 'fileDropFeedback'; feedback.className = 'file-drop-feedback'; feedback.hidden = true; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite'); document.body.append(feedback);
+  const active = () => [...tools.values()].find(tool => !document.getElementById(tool.id + 'Panel').hidden);
+  const kind = file => /\.pdf$/i.test(file.name || '') || file.type === 'application/pdf' ? 'pdf'
+    : /^image\//i.test(file.type || '') || /\.(png|jpe?g|webp|gif|avif|bmp|heic|heif)$/i.test(file.name || '') ? 'image' : 'other';
+  function notice(message, failed = false) {
+    clearTimeout(noticeTimer); (document.querySelector('dialog[open]') || document.body).append(feedback);
+    feedback.textContent = message; feedback.classList.toggle('error', failed); feedback.hidden = false;
+    noticeTimer = setTimeout(() => { feedback.hidden = true; }, failed ? 8000 : 4500);
+  }
+  function reset() {
+    clearTimeout(idleTimer); dragging = false; overlay.hidden = true; document.body.classList.remove('file-dragging');
+    overlay.classList.remove('coll-drop-compact');
+    tools.forEach(tool => {tool.zone.classList.remove('dragover'); tool.highlight?.(null);});
+  }
+  function fileDrag(transfer) {
+    if (!transfer) return false;
+    return Array.from(transfer.types || []).some(type => ['Files', 'application/x-moz-file', 'public.file-url'].includes(type))
+      || Array.from(transfer.items || []).some(item => item.kind === 'file') || !!transfer.files?.length;
+  }
+  function filesFrom(transfer) {
+    const files = Array.from(transfer?.files || []);
+    if (files.length) return files;
+    // Some browser drag sources expose items without populating the FileList.
+    return Array.from(transfer?.items || []).filter(item => item.kind === 'file').map(item => item.getAsFile?.()).filter(Boolean);
+  }
+  function destination(files) {
+    const kinds = files.map(kind);
+    if (kinds.every(type => type === 'pdf')) {
+      if (files.length !== 1) throw new Error('请一次拖入一个 PDF，再选择其中需要的页面。');
+      return tools.get('pdf');
+    }
+    if (kinds.every(type => type === 'image')) {
+      const current = active()?.id;
+      if (current === 'collage' || current === 'stitch') return tools.get(current);
+      return tools.get(files.length > 1 ? 'stitch' : 'portrait');
+    }
+    throw new Error(kinds.includes('pdf') ? '请将 PDF 和图片分开拖入。' : '请从 Finder 拖入实际的图片或 PDF 文件；不支持文件夹和网址。');
+  }
+  async function importFiles(files, slot = null) {
+    try {
+      if (!files.length) throw new Error('没有读取到文件，请拖到虚线框内，或点击「选择文件」按钮。');
+      if (document.querySelector('dialog[open]')) throw new Error('请先关闭当前预览或密码窗口，再拖入文件。');
+      const tool = destination(files), reason = tool.blocked?.();
+      if (reason) throw new Error(reason);
+      if (document.getElementById(tool.id + 'Panel').hidden) document.getElementById(tool.id + 'Tab').click();
+      notice(tool.id === 'pdf' ? '已接收 PDF，正在读取…' : '已接收 ' + files.length + ' 张图片，正在读取…');
+      await tool.onFiles(files, slot && tool.zone.contains(slot) ? slot : null);
+    } catch (error) { notice(error.message || '文件导入失败，请重新拖入或使用选择按钮。', true); }
+  }
+  function show(event) {
+    if (!fileDrag(event.dataTransfer)) return;
+    event.preventDefault();
+    const tool = active(); if (!tool) return;
+    const blocked = document.querySelector('dialog[open]');
+    dragging = true; overlay.hidden = false; document.body.classList.add('file-dragging');
+    tools.forEach(entry => entry.zone.classList.toggle('dragover', entry === tool && !blocked));
+    const items = Array.from(event.dataTransfer.items || []).filter(item => item.kind === 'file');
+    const types = items.map(item => item.type || '');
+    title.textContent = blocked ? '请先关闭当前窗口' : types.length && types.every(type => type === 'application/pdf') ? '松开，导入 PDF'
+      : tool.id === 'collage' && types.length && types.every(type => type.startsWith('image/')) ? '松开，添加到自定义拼图'
+      : items.length > 1 && types.every(type => type.startsWith('image/')) ? '松开，添加到长图拼接' : '松开鼠标，导入文件';
+    hint.textContent = blocked ? '关闭预览或密码窗口后，再拖入文件。' : tool.id === 'collage' ? '图片将加入当前拼图，PDF 将打开 PDF 工具。' : 'PDF 自动进入 PDF 工具，多张图片自动进入长图拼接。';
+    if (tool.hitTest) {
+      const canPlace = !blocked && !types.some(type => type && !type.startsWith('image/'));
+      const slot = canPlace ? tool.hitTest(event) : null;
+      tool.highlight(slot);
+      overlay.classList.toggle('coll-drop-compact', canPlace);
+      if (slot) title.textContent = '松开，' + slot.dataset.dropLabel + '（第 ' + slot.dataset.number + ' 格）';
+      else if (canPlace) title.textContent = '拖到格子填入或替换，拖到空白处批量添加';
+    }
+    try { event.dataTransfer.dropEffect = blocked ? 'none' : 'copy'; } catch (_) { /* Older drag sources may expose a read-only effect. */ }
+    clearTimeout(idleTimer); idleTimer = setTimeout(reset, 1800);
+  }
+  // Capture file drops before inputs, previews or browser defaults can consume them.
+  window.addEventListener('dragenter', show, { capture: true, passive: false });
+  window.addEventListener('dragover', show, { capture: true, passive: false });
+  window.addEventListener('dragleave', event => {
+    if (dragging && !event.relatedTarget && (event.target === document.documentElement || event.target === document || event.clientX <= 0 || event.clientY <= 0 || event.clientX >= innerWidth || event.clientY >= innerHeight)) reset();
+  }, true);
+  window.addEventListener('drop', event => {
+    if (!dragging && !fileDrag(event.dataTransfer)) return;
+    const slot = active()?.hitTest?.(event) || null;
+    reset(); clearTimeout(nativeTimer); nativeInput = nativeSlot = null;
+    const items = Array.from(event.dataTransfer?.items || []);
+    if (items.some(item => { try { return item.webkitGetAsEntry?.()?.isDirectory; } catch (_) { return false; } })) {
+      event.preventDefault(); event.stopImmediatePropagation(); notice('请拖入文件夹里的图片或 PDF，暂不支持整个文件夹。', true); return;
+    }
+    const files = filesFrom(event.dataTransfer);
+    if (!files.length && event.target instanceof HTMLInputElement && event.target.classList.contains('file-drop-native') && !event.target.disabled && !document.querySelector('dialog[open]')) {
+      // Let the native file input receive OS file drops when DataTransfer is unavailable.
+      nativeInput = event.target; nativeSlot = slot;
+      nativeTimer = setTimeout(() => { nativeInput = nativeSlot = null; notice('没有读取到文件，请从 Finder 重新拖入，或点击选择按钮。', true); }, 1200);
+      return;
+    }
+    event.preventDefault(); event.stopImmediatePropagation(); importFiles(files, slot);
+  }, { capture: true, passive: false });
+  for (const name of ['dragend', 'blur', 'pagehide']) window.addEventListener(name, reset);
+  document.addEventListener('toolmodechange', reset);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') reset(); });
+  function register({ id, zone, input, onFiles, blocked, hitTest, highlight }) {
+    const entry = { id, zone: document.getElementById(zone), input: document.getElementById(input), onFiles, blocked, hitTest, highlight };
+    tools.set(id, entry); entry.zone.classList.add('file-drop-zone');
+    // The same input remains usable by the existing chooser button and its change handler.
+    entry.input.hidden = false; entry.input.classList.add('file-drop-native'); entry.input.tabIndex = -1; entry.input.setAttribute('aria-hidden', 'true'); entry.zone.append(entry.input);
+    entry.input.addEventListener('change', event => {
+      if (nativeInput !== entry.input) return;
+      const slot = nativeSlot; clearTimeout(nativeTimer); nativeInput = nativeSlot = null; event.stopImmediatePropagation();
+      const files = Array.from(entry.input.files || []); entry.input.value = ''; importFiles(files, slot);
+    }, true);
+  }
+  return { register };
+})();
+
+window.PhotoPageConnection = (() => {
+  'use strict';
+  function create({ onStopped, onConnected }) {
+    let token = null, pageId = null, stream = null, errorTimer = null, stopped = false, pageGone = false;
+    const headers = () => ({ 'Content-Type': 'application/json', 'X-Tool-Token': token });
+    function stop(message) {
+      stopped = true; clearTimeout(errorTimer); stream?.close(); stream = null;
+      onStopped(message);
+    }
+    function start(newToken) {
+      if (pageGone || stopped || location.protocol === 'file:') return;
+      token = newToken;
+      if (stream) return;
+      pageId = crypto.randomUUID();
+      const current = new EventSource('/api/session?' + new URLSearchParams({ token, page: pageId }));
+      stream = current;
+      current.addEventListener('stopping', () => {
+        if (stream === current) stop('本地服务正在退出。再次使用时请双击桌面应用。');
+      });
+      current.addEventListener('ready', () => { if (stream === current) clearTimeout(errorTimer); });
+      current.onerror = () => {
+        if (stream !== current || pageGone || stopped) return;
+        clearTimeout(errorTimer);
+        errorTimer = setTimeout(async () => {
+          try {
+            const response = await fetch('/api/health', { signal: AbortSignal.timeout(2500) });
+            const data = await response.json();
+            if (!response.ok || data.stopping || data.token !== token) throw new Error('stopped');
+            // EventSource reconnects automatically; keep its connection identity until then.
+          } catch (_) {
+            if (stream === current && !pageGone && !stopped) stop('本地服务已停止。再次使用时请双击桌面应用。');
+          }
+        }, 400);
+      };
+    }
+    function leave() {
+      pageGone = true; clearTimeout(errorTimer);
+      const closingPage = pageId;
+      pageId = null; stream?.close(); stream = null;
+      if (!token || !closingPage || stopped) return;
+      // keepalive sends the close notice even while the document is being destroyed.
+      // The server also detects broken streams if this request cannot be delivered.
+      fetch('/api/page-close', { method: 'POST', headers: headers(), body: JSON.stringify({ page: closingPage }), keepalive: true }).catch(() => {});
+    }
+    window.addEventListener('pagehide', leave);
+    window.addEventListener('pageshow', async event => {
+      if (!event.persisted || stopped) return;
+      pageGone = false;
+      try {
+        const response = await fetch('/api/health', { signal: AbortSignal.timeout(3000) });
+        const data = await response.json();
+        if (!response.ok || data.stopping || data.lifecycleVersion !== 1) throw new Error('stopped');
+        onConnected(data.token); start(data.token);
+      } catch (_) { stop('本地服务已停止。再次使用时请双击桌面应用。'); }
+    });
+    async function quit() {
+      if (!token || stopped) return;
+      const response = await fetch('/api/quit', { method: 'POST', headers: headers(), signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error('退出请求未成功，请稍后重试。');
+      const data = await response.json();
+      stop(data.waitingForTask ? '正在完成当前抠图，完成后自动退出。' : '本地服务已退出。再次使用时请双击桌面应用。');
+    }
+    return { start, quit };
+  }
+  return { create };
+})();
+
+window.PhotoExport = (() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const kb = bytes => (Math.ceil(bytes / 100) / 10).toFixed(1);
+  function geometry(sw, sh, tw, th, fit, x = .5, y = .5) {
+    if (fit === 'cover') {
+      const scale = Math.max(tw / sw, th / sh), cw = tw / scale, ch = th / scale;
+      return { sx: (sw - cw) * x, sy: (sh - ch) * y, sw: cw, sh: ch, dx: 0, dy: 0, dw: tw, dh: th };
+    }
+    const scale = Math.min(tw / sw, th / sh), dw = sw * scale, dh = sh * scale;
+    return { sx: 0, sy: 0, sw, sh, dx: (tw - dw) / 2, dy: (th - dh) / 2, dw, dh };
+  }
+  function draw(output, source, settings, transparent) {
+    const ctx = output.getContext('2d');
+    if (!ctx) throw new Error('图片内存不足，请减少输出像素。');
+    const image = source.image, mask = source.mask;
+    const g = geometry(image.naturalWidth, image.naturalHeight, output.width, output.height, settings.fit, settings.x, settings.y);
+    ctx.clearRect(0, 0, output.width, output.height); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(image, g.sx, g.sy, g.sw, g.sh, g.dx, g.dy, g.dw, g.dh);
+    const mx = mask.width / image.naturalWidth, my = mask.height / image.naturalHeight;
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(mask, g.sx * mx, g.sy * my, g.sw * mx, g.sh * my, g.dx, g.dy, g.dw, g.dh);
+    if (!transparent) { ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = source.color; ctx.fillRect(0, 0, output.width, output.height); }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  async function encode(canvas, format, limit, progress) {
+    const mime = 'image/' + format;
+    async function attempt(quality) {
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, quality));
+      if (!blob) throw new Error('无法生成图片，请降低输出尺寸。');
+      if (blob.type !== mime) throw new Error('当前浏览器无法导出所选格式，请尝试 Safari 或 Chrome。');
+      return { blob, quality: format === 'jpeg' ? quality : null };
+    }
+    const full = await attempt(.98);
+    if (!limit || full.blob.size <= limit || format !== 'jpeg') return full;
+    let best = await attempt(.10);
+    if (best.blob.size > limit) return best;
+    let lo = .10, hi = .98;
+    for (let i = 0; i < 10; i++) {
+      progress('正在寻找符合大小上限的较高画质… ' + (i + 1) + '/10');
+      const q = (lo + hi) / 2, candidate = await attempt(q);
+      if (candidate.blob.size <= limit) { best = candidate; lo = q; } else hi = q;
+    }
+    return best;
+  }
+  function create({ getSource, isBusy, validColor, setBusy, status }) {
+    let ratio = 1, revision = 0, result = null, url = null, generating = false, frame = 0;
+    const ids = ['sizePreset', 'exportWidth', 'exportHeight', 'lockRatio', 'exportFit', 'cropX', 'cropY', 'limitFileSize', 'maxKB'];
+    function settings() {
+      const width = Number($('exportWidth').value), height = Number($('exportHeight').value);
+      if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 16384 || height > 16384 || width * height > 32000000) throw new Error('宽高须为 1–16384 的整数，总像素不超过 3200 万。');
+      const maxKB = Number($('maxKB').value), limited = $('limitFileSize').checked;
+      if (limited && (!Number.isInteger(maxKB) || maxKB < 1 || maxKB > 100000)) throw new Error('文件大小上限须为 1–100000 的整数 KB。');
+      return { width, height, fit: $('exportFit').value, x: Number($('cropX').value) / 100, y: Number($('cropY').value) / 100,
+        limit: limited ? maxKB * 1000 : null, format: document.querySelector('input[name=format]:checked').value };
+    }
+    function update() {
+      const source = getSource(), unavailable = !source.image || isBusy();
+      let error = '';
+      try { settings(); } catch (e) { if (source.image) error = e.message; }
+      $('exportError').textContent = error; $('exportError').hidden = !error;
+      $('download').disabled = unavailable || !!error || !validColor();
+      $('downloadTransparent').disabled = unavailable || !!error;
+      $('download').textContent = generating ? '正在生成…' : '预览并导出';
+      for (const id of ids) $(id).disabled = unavailable || (id === 'maxKB' && !$('limitFileSize').checked);
+      document.querySelectorAll('input[name=format],button[data-kb]').forEach(e => e.disabled = unavailable);
+      document.querySelectorAll('button[data-kb]').forEach(e => e.setAttribute('aria-pressed', String($('limitFileSize').checked && e.dataset.kb === $('maxKB').value)));
+      $('exportNote').textContent = document.querySelector('input[name=format]:checked').value === 'jpeg'
+        ? 'JPG 自动调整画质，保留指定像素。1 KB = 1000 字节。'
+        : 'PNG 保持无损；若超出上限，可改选 JPG 或减少像素。1 KB = 1000 字节。';
+    }
+    function preview() {
+      const source = getSource(), canvas = $('exportPreview');
+      if (!source.image) return;
+      try {
+        const options = settings(), scale = Math.min(1, 440 / options.width, 280 / options.height);
+        canvas.width = Math.max(1, Math.round(options.width * scale)); canvas.height = Math.max(1, Math.round(options.height * scale));
+        draw(canvas, source, options, false);
+        canvas.hidden = false; $('exportPreviewEmpty').hidden = true;
+        $('exportDimensions').textContent = options.width + ' × ' + options.height + ' px';
+        const mismatch = Math.abs(source.image.naturalWidth / source.image.naturalHeight - options.width / options.height) > .001;
+        $('cropPosition').hidden = options.fit !== 'cover' || !mismatch;
+        $('exportCompositionNote').textContent = mismatch ? options.fit === 'cover' ? '已裁剪填满。调整左右／上下位置，检查头顶和肩部是否完整。' : '完整保留照片，多余区域填底色；透明 PNG 则保留透明。' : '照片比例匹配，按指定像素输出。';
+      } catch (_) { canvas.hidden = true; $('exportPreviewEmpty').hidden = false; $('exportPreviewEmpty').textContent = '请填写有效的尺寸和大小要求'; $('exportDimensions').textContent = '请检查设置'; }
+    }
+    function invalidate() {
+      revision++; result = null; $('saveExport').disabled = true;
+      if (url) { URL.revokeObjectURL(url); url = null; }
+      if ($('exportDialog').open) $('exportDialog').close();
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; preview(); });
+      update();
+    }
+    function imageLoaded() {
+      const image = getSource().image;
+      if ($('sizePreset').value === 'original' || !$('exportWidth').value || !$('exportHeight').value) {
+        $('exportWidth').value = image.naturalWidth; $('exportHeight').value = image.naturalHeight;
+      }
+      ratio = Number($('exportWidth').value) / Number($('exportHeight').value);
+      $('cropX').value = $('cropY').value = '50'; invalidate();
+    }
+    $('sizePreset').addEventListener('change', () => {
+      const value = $('sizePreset').value, image = getSource().image;
+      if (value === 'original') { $('exportWidth').value = image.naturalWidth; $('exportHeight').value = image.naturalHeight; }
+      else if (value !== 'custom') { const [w, h] = value.split('x'); $('exportWidth').value = w; $('exportHeight').value = h; }
+      ratio = Number($('exportWidth').value) / Number($('exportHeight').value); invalidate();
+    });
+    for (const id of ['exportWidth', 'exportHeight']) $(id).addEventListener('input', () => {
+      $('sizePreset').value = 'custom';
+      const value = Number($(id).value);
+      if ($('lockRatio').checked && value > 0 && Number.isFinite(ratio) && ratio > 0) {
+        $(id === 'exportWidth' ? 'exportHeight' : 'exportWidth').value = Math.max(1, Math.round(id === 'exportWidth' ? value / ratio : value * ratio));
+      }
+      invalidate();
+    });
+    $('lockRatio').addEventListener('change', () => { ratio = Number($('exportWidth').value) / Number($('exportHeight').value); invalidate(); });
+    for (const id of ['exportFit', 'cropX', 'cropY', 'limitFileSize', 'maxKB']) $(id).addEventListener('input', invalidate);
+    document.querySelectorAll('input[name=format]').forEach(e => e.addEventListener('change', invalidate));
+    document.querySelectorAll('button[data-kb]').forEach(e => e.addEventListener('click', () => { $('limitFileSize').checked = true; $('maxKB').value = e.dataset.kb; invalidate(); }));
+    async function generate(transparent) {
+      if (!getSource().image || isBusy() || (!transparent && !validColor())) return;
+      let options;
+      try { options = settings(); } catch (error) { status(error.message, true); return; }
+      if (transparent) options.format = 'png';
+      const source = getSource(), version = revision;
+      generating = true; setBusy(true); update();
+      const output = Object.assign(document.createElement('canvas'), { width: options.width, height: options.height });
+      $('encodingStatus').textContent = '正在生成并核对真实文件…';
+      try {
+        draw(output, source, options, transparent);
+        const encoded = await encode(output, options.format, options.limit, message => $('encodingStatus').textContent = message);
+        if (version !== revision || source.loadId !== getSource().loadId) { $('encodingStatus').textContent = '图片或设置已变化，请重新生成。'; return; }
+        const passes = !options.limit || encoded.blob.size <= options.limit;
+        const extension = options.format === 'jpeg' ? 'jpg' : 'png';
+        result = { ...encoded, passes, version, filename: source.filename.replace(/\.[^.]+$/, '') + (transparent ? '-透明' : '-底色' + source.color.slice(1)) + '-' + options.width + 'x' + options.height + '.' + extension };
+        if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(encoded.blob);
+        $('encodedImage').src = url; $('actualFormat').textContent = transparent ? '透明 PNG' : extension.toUpperCase();
+        $('actualDimensions').textContent = options.width + ' × ' + options.height;
+        $('actualSize').textContent = kb(encoded.blob.size) + ' KB'; $('actualSize').title = encoded.blob.size + ' 字节';
+        $('exportVerdict').classList.toggle('error', !passes);
+        $('exportVerdict').textContent = passes ? options.limit ? '符合要求：文件不超过 ' + (options.limit / 1000) + ' KB，像素尺寸保持不变。' : '已生成，可确认构图和实际大小后保存。'
+          : options.format === 'png' ? '超出 ' + options.limit / 1000 + ' KB 上限。PNG 无损文件无法满足此要求，请返回改选 JPG 或减小像素尺寸。'
+          : '在指定像素下压缩后仍超过 ' + options.limit / 1000 + ' KB。请返回减小像素尺寸或提高大小上限。';
+        $('qualityNote').textContent = encoded.quality === null ? 'PNG 无损编码。' : 'JPG 编码画质约 ' + Math.round(encoded.quality * 100) + '%。' + (encoded.quality < .4 ? '压缩较强，请放大检查面部清晰度。' : '');
+        $('saveExport').disabled = !passes;
+        $('encodingStatus').textContent = (passes ? '已生成：' : '未满足大小要求：') + options.width + ' × ' + options.height + ' px · ' + kb(encoded.blob.size) + ' KB';
+        $('exportDialog').showModal();
+      } catch (error) { status(error.message || '导出失败，请重试。', true); $('encodingStatus').textContent = '生成失败，请检查设置后重试。'; }
+      finally { output.width = output.height = 0; generating = false; setBusy(false); update(); }
+    }
+    $('download').addEventListener('click', () => generate(false)); $('downloadTransparent').addEventListener('click', () => generate(true));
+    for (const id of ['closeExport', 'adjustExport']) $(id).addEventListener('click', () => $('exportDialog').close());
+    $('saveExport').addEventListener('click', () => {
+      if (!result?.passes || result.version !== revision || !url) return;
+      const link = document.createElement('a'); link.href = url; link.download = result.filename; document.body.appendChild(link); link.click(); link.remove();
+      status('已保存 ' + result.filename + '（' + kb(result.blob.size) + ' KB）。');
+    });
+    update();
+    return { invalidate, imageLoaded, update };
+  }
+  return { create, encode };
+})();
+
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const makeCanvas = (w = 1, h = 1) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const context = c => c.getContext('2d', { willReadFrequently: true });
+  const canvas = $('previewCanvas'), ctx = context(canvas);
+  const mask = makeCanvas(), mx = context(mask), effective = makeCanvas(), ex = context(effective);
+  const composite = makeCanvas(), cx = context(composite);
+  const state = { image: null, file: null, filename: '', color: '#FFFFFF', view: 'result', loading: false, processing: false,
+    exporting: false, loadId: 0, validColor: true, token: null, tool: 'view', zoom: 1, history: [], baseline: null, stroke: null };
+  let exporter;
+  const pageConnection = window.PhotoPageConnection.create({
+    onStopped: message => { state.token = null; $('modelStatus').textContent = message; $('serviceLabel').textContent = message.includes('正在') ? '本地服务正在退出' : '本地服务已停止'; status(message); updateButtons(); },
+    onConnected: token => { state.token = token; $('serviceLabel').textContent = '本地处理 · 无需联网'; updateButtons(); }
+  });
+  const presets = [...document.querySelectorAll('.swatch')];
+  const busy = () => state.loading || state.processing || state.exporting;
+  function status(message, error = false) { $('status').textContent = message; $('status').classList.toggle('error', error); }
+  function updateButtons() {
+    const unavailable = !state.image || busy();
+    $('removeBackground').disabled = unavailable || !state.token;
+    $('quitTool').disabled = busy() || !state.token;
+    $('removeBackground').textContent = state.processing ? '正在抠图…' : '自动抠人像';
+    for (const id of ['resultView', 'originalView', 'transparentView', 'eraseTool', 'restoreTool', 'viewTool', 'resetMask', 'resetOriginal', 'zoom', 'feather', 'brushSize', 'brushSoftness']) $(id).disabled = unavailable;
+    $('undo').disabled = unavailable || !state.history.length;
+    $('processing').hidden = !state.processing;
+    exporter?.update();
+  }
+  async function connect() {
+    if (location.protocol === 'file:') {
+      $('modelStatus').textContent = '自动抠图请双击桌面「人像抠图与换底色」应用。';
+      $('openLocal').hidden = false; return;
+    }
+    try {
+      const response = await fetch('/api/health', { signal: AbortSignal.timeout(5000) });
+      const data = await response.json();
+      if (data.app !== 'portrait-background-tool' || !data.model) throw new Error('模型尚未安装完成');
+      state.token = data.token;
+      if (data.lifecycleVersion === 1 && !data.stopping) pageConnection.start(data.token);
+      $('modelStatus').textContent = '人像模型已就绪 · 全程本机处理';
+    } catch (error) { state.token = null; $('modelStatus').textContent = '服务未就绪，请重新打开桌面应用。'; }
+    updateButtons();
+  }
+  function remember() {
+    state.history.push({ pixels: mx.getImageData(0, 0, mask.width, mask.height), feather: $('feather').value });
+    if (state.history.length > 8) state.history.shift();
+    updateButtons();
+  }
+  function fitCanvas() {
+    if (!state.image || $('portraitPanel')?.hidden) return;
+    const stage = $('dropZone'), padding = 40;
+    const ratio = Math.min((stage.clientWidth - padding) / state.image.naturalWidth, (stage.clientHeight - padding) / state.image.naturalHeight);
+    const w = Math.max(1, Math.round(state.image.naturalWidth * ratio * state.zoom));
+    const h = Math.max(1, Math.round(state.image.naturalHeight * ratio * state.zoom));
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    $('canvasWrap').style.width = Math.max(w + padding, stage.clientWidth) + 'px';
+    $('canvasWrap').style.height = Math.max(h + padding, stage.clientHeight) + 'px';
+  }
+  // Separable box filter gives consistent feathering in Safari and Chromium.
+  function soften(alpha, w, h, radius) {
+    const temp = new Float32Array(alpha.length), out = new Float32Array(alpha.length), count = radius * 2 + 1;
+    for (let y = 0; y < h; y++) {
+      const row = y * w; let sum = 0;
+      for (let i = -radius; i <= radius; i++) sum += alpha[row + Math.max(0, Math.min(w - 1, i))];
+      for (let x = 0; x < w; x++) {
+        temp[row + x] = sum / count;
+        sum += alpha[row + Math.min(w - 1, x + radius + 1)] - alpha[row + Math.max(0, x - radius)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let i = -radius; i <= radius; i++) sum += temp[Math.max(0, Math.min(h - 1, i)) * w + x];
+      for (let y = 0; y < h; y++) {
+        out[y * w + x] = sum / count;
+        sum += temp[Math.min(h - 1, y + radius + 1) * w + x] - temp[Math.max(0, y - radius) * w + x];
+      }
+    }
+    return out;
+  }
+  function refreshMask() {
+    effective.width = mask.width; effective.height = mask.height;
+    const radius = Number($('feather').value);
+    if (!radius) { ex.drawImage(mask, 0, 0); return; }
+    const image = mx.getImageData(0, 0, mask.width, mask.height);
+    let alpha = new Float32Array(mask.width * mask.height);
+    for (let i = 0; i < alpha.length; i++) alpha[i] = image.data[i * 4 + 3];
+    alpha = soften(alpha, mask.width, mask.height, radius);
+    for (let i = 0; i < alpha.length; i++) image.data[i * 4 + 3] = Math.round(alpha[i]);
+    ex.putImageData(image, 0, 0);
+  }
+  function render() {
+    if (!state.image) return;
+    const ratio = Math.min(1, 1600 / Math.max(state.image.naturalWidth, state.image.naturalHeight));
+    const w = Math.max(1, Math.round(state.image.naturalWidth * ratio)), h = Math.max(1, Math.round(state.image.naturalHeight * ratio));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (composite.width !== w || composite.height !== h) { composite.width = w; composite.height = h; }
+    ctx.clearRect(0, 0, w, h);
+    if (state.view === 'original') { ctx.drawImage(state.image, 0, 0, w, h); }
+    else {
+      if (state.view === 'result') { ctx.fillStyle = state.color; ctx.fillRect(0, 0, w, h); }
+      cx.clearRect(0, 0, w, h); cx.globalCompositeOperation = 'source-over'; cx.drawImage(state.image, 0, 0, w, h);
+      cx.globalCompositeOperation = 'destination-in'; cx.drawImage(effective, 0, 0, w, h); cx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(composite, 0, 0);
+    }
+    for (const [id, view] of [['originalView', 'original'], ['resultView', 'result'], ['transparentView', 'transparent']]) $(id).setAttribute('aria-pressed', String(state.view === view));
+    canvas.setAttribute('aria-label', state.view === 'original' ? '未经处理的原图' : state.view === 'transparent' ? '透明抠图结果' : '已填充 ' + state.color + ' 底色的图片');
+    fitCanvas();
+    exporter?.invalidate();
+  }
+  function setTool(tool) {
+    state.tool = tool;
+    for (const name of ['view', 'erase', 'restore']) $(name + 'Tool').setAttribute('aria-pressed', String(name === tool));
+    canvas.style.cursor = tool === 'view' ? 'default' : 'crosshair';
+    canvas.style.touchAction = tool === 'view' ? 'auto' : 'none';
+    $('brushControls').hidden = tool === 'view';
+    if (tool !== 'view' && state.view === 'original') state.view = 'transparent';
+    render();
+  }
+  function setColor(value, rewrite = true) {
+    let color = value.trim().replace(/^#/, '');
+    if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) {
+      state.validColor = false; $('hexColor').setAttribute('aria-invalid', 'true'); $('colorError').hidden = false; updateButtons(); return;
+    }
+    if (color.length === 3) color = color.split('').map(c => c + c).join('');
+    state.color = '#' + color.toUpperCase(); state.validColor = true; state.view = 'result';
+    $('colorPicker').value = state.color; if (rewrite) $('hexColor').value = state.color;
+    $('hexColor').removeAttribute('aria-invalid'); $('colorError').hidden = true;
+    let name = state.color;
+    presets.forEach(button => { const selected = button.dataset.color === state.color; button.setAttribute('aria-pressed', String(selected)); if (selected) name = button.dataset.name; });
+    $('colorName').textContent = '当前底色：' + name; updateButtons(); render();
+  }
+  async function imageFrom(blob) {
+    const url = URL.createObjectURL(blob), image = new Image();
+    try { image.src = url; await image.decode(); return image; } finally { URL.revokeObjectURL(url); }
+  }
+  function whiteMask() { mx.clearRect(0, 0, mask.width, mask.height); mx.globalCompositeOperation = 'source-over'; mx.fillStyle = 'white'; mx.fillRect(0, 0, mask.width, mask.height); }
+  async function loadFile(file) {
+    if (!file) return;
+    const id = ++state.loadId;
+    exporter?.invalidate();
+    state.loading = true; state.processing = false; state.stroke = null; updateButtons(); status('正在读取图片…');
+    try {
+      if (!/\.(png|webp|jpe?g|gif|avif|bmp)$/i.test(file.name) && !/^image\/(png|webp|jpeg|gif|avif|bmp)$/.test(file.type)) throw new Error('请选择 PNG、WebP、JPG 等图片；HEIC 请先导出为 PNG。');
+      if (file.size > 80 * 1024 * 1024) throw new Error('图片超过 80 MB，请缩小后重试。');
+      const image = await imageFrom(file);
+      if (id !== state.loadId) return;
+      const w = image.naturalWidth, h = image.naturalHeight;
+      if (!w || !h || w * h > 32000000 || Math.max(w, h) > 16384) throw new Error('请使用 3200 万像素以内、单边不超过 16384 像素的图片。');
+      // Freeze animated formats, and send a normalized still image to the model.
+      let still = image;
+      if (/\.(gif|webp|avif)$/i.test(file.name) || /image\/(gif|webp|avif)/.test(file.type)) {
+        const frozen = makeCanvas(w, h); context(frozen).drawImage(image, 0, 0);
+        still = await imageFrom(await new Promise(resolve => frozen.toBlob(resolve))); frozen.width = frozen.height = 0;
+      }
+      if (id !== state.loadId) return;
+      state.image = still; state.file = file; state.filename = file.name || '图片'; state.view = 'result'; state.zoom = 1; state.history = [];
+      $('zoom').value = '1'; $('feather').value = '0'; $('featherValue').textContent = '0';
+      const scale = Math.min(1, 2048 / Math.max(w, h)); mask.width = Math.max(1, Math.round(w * scale)); mask.height = Math.max(1, Math.round(h * scale));
+      whiteMask(); state.baseline = mx.getImageData(0, 0, mask.width, mask.height); refreshMask();
+      $('emptyState').hidden = true; $('canvasWrap').hidden = false; $('replaceFile').hidden = false; $('editToolbar').hidden = false; $('dropZone').classList.add('has-image');
+      $('fileInfo').textContent = state.filename + ' · ' + w + ' × ' + h + ' px'; $('fileInfo').title = $('fileInfo').textContent;
+      exporter.imageLoaded(); setTool('view'); render();
+      status('图片已就绪。点击「自动抠人像」，也可以直接手动修边或换底色。');
+    } catch (error) { if (id === state.loadId) status(error.message || '无法读取图片，请重试。', true); }
+    finally { if (id === state.loadId) { state.loading = false; updateButtons(); } }
+  }
+  $('removeBackground').addEventListener('click', async () => {
+    if (!state.image || busy() || !state.token) return;
+    const id = state.loadId; state.processing = true; updateButtons(); setTool('view');
+    status('正在本机识别人像和发丝，首次运行需要加载模型，请稍候…');
+    let elapsed = 0;
+    const timer = setInterval(() => { if (id === state.loadId) $('processTime').textContent = '已用时 ' + (++elapsed) + ' 秒 · 首次运行稍慢'; }, 1000);
+    $('processTime').textContent = '正在准备模型…';
+    try {
+      // Browser-decoded pixels ensure EXIF orientation and animated images match the preview.
+      const source = makeCanvas(state.image.naturalWidth, state.image.naturalHeight); context(source).drawImage(state.image, 0, 0);
+      const blob = await new Promise(resolve => source.toBlob(resolve, 'image/png')); source.width = source.height = 0;
+      if (!blob) throw new Error('图片内存不足，请缩小后重试。');
+      const response = await fetch('/api/remove-background', { method: 'POST', headers: { 'Content-Type': 'image/png', 'X-Tool-Token': state.token }, body: blob, signal: AbortSignal.timeout(300000) });
+      if (!response.ok) { const data = await response.json(); throw new Error(data.error || '抠图失败，请重试。'); }
+      const result = await imageFrom(await response.blob());
+      if (id !== state.loadId) return;
+      remember(); mx.clearRect(0, 0, mask.width, mask.height); mx.drawImage(result, 0, 0, mask.width, mask.height);
+      const pixels = mx.getImageData(0, 0, mask.width, mask.height);
+      for (let i = 0; i < pixels.data.length; i += 4) { const alpha = pixels.data[i]; pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = 255; pixels.data[i + 3] = alpha; }
+      mx.putImageData(pixels, 0, 0); state.baseline = mx.getImageData(0, 0, mask.width, mask.height);
+      $('feather').value = '0'; $('featherValue').textContent = '0'; state.view = 'result'; refreshMask(); render();
+      status('抠图完成。可切换透明结果检查边缘；用「擦除／恢复」修补，再选底色导出。');
+    } catch (error) {
+      if (id === state.loadId) status(error.name === 'TimeoutError' ? '处理超时，请稍后重试或使用更小的图片。' : error.message === 'Failed to fetch' ? '本地服务连接中断，请重新打开桌面应用。' : error.message, true);
+    } finally { clearInterval(timer); if (id === state.loadId) { state.processing = false; updateButtons(); } }
+  });
+  function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) * mask.width / rect.width, y: (event.clientY - rect.top) * mask.height / rect.height };
+  }
+  function dab(p) {
+    const radius = Number($('brushSize').value) / 2, softness = Number($('brushSoftness').value) / 100;
+    mx.globalCompositeOperation = state.tool === 'erase' ? 'destination-out' : 'source-over';
+    const gradient = mx.createRadialGradient(p.x, p.y, radius * (1 - softness), p.x, p.y, radius);
+    gradient.addColorStop(0, 'rgba(255,255,255,1)'); gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    mx.fillStyle = softness ? gradient : 'white'; mx.beginPath(); mx.arc(p.x, p.y, radius, 0, Math.PI * 2); mx.fill(); mx.globalCompositeOperation = 'source-over';
+  }
+  let paintFrame = 0;
+  function painted() { if (!paintFrame) paintFrame = requestAnimationFrame(() => { paintFrame = 0; refreshMask(); render(); }); }
+  canvas.addEventListener('pointerdown', event => {
+    if (state.tool === 'view' || !state.image || busy() || event.button !== 0) return;
+    event.preventDefault(); remember(); canvas.setPointerCapture(event.pointerId); state.stroke = point(event); dab(state.stroke); painted();
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!state.stroke) return;
+    const p = point(event), last = state.stroke, distance = Math.hypot(p.x - last.x, p.y - last.y);
+    const steps = Math.max(1, Math.ceil(distance / Math.max(1, Number($('brushSize').value) / 8)));
+    for (let i = 1; i <= steps; i++) dab({ x: last.x + (p.x - last.x) * i / steps, y: last.y + (p.y - last.y) * i / steps });
+    state.stroke = p; painted();
+  });
+  function endStroke(event) {
+    if (!state.stroke) return; state.stroke = null;
+    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    refreshMask(); render(); updateButtons();
+  }
+  canvas.addEventListener('pointerup', endStroke); canvas.addEventListener('pointercancel', endStroke);
+  function undo() {
+    if (!state.history.length || busy()) return;
+    const prior = state.history.pop(); mx.putImageData(prior.pixels, 0, 0); $('feather').value = prior.feather; $('featherValue').textContent = prior.feather;
+    refreshMask(); render(); updateButtons(); status('已撤销上一步。');
+  }
+  $('undo').addEventListener('click', undo);
+  $('resetMask').addEventListener('click', () => {
+    remember(); mx.putImageData(state.baseline, 0, 0); $('feather').value = '0'; $('featherValue').textContent = '0'; refreshMask(); render(); status('已恢复到最近一次自动抠图结果。');
+  });
+  $('resetOriginal').addEventListener('click', () => {
+    remember(); whiteMask(); $('feather').value = '0'; $('featherValue').textContent = '0'; refreshMask(); render(); status('已恢复完整原图，可重新抠图。');
+  });
+  for (const tool of ['view', 'erase', 'restore']) $(tool + 'Tool').addEventListener('click', () => setTool(tool));
+  $('brushSize').addEventListener('input', event => $('brushSizeValue').textContent = event.target.value);
+  $('brushSoftness').addEventListener('input', event => $('brushSoftnessValue').textContent = event.target.value + '%');
+  let featherStart = '0';
+  $('feather').addEventListener('pointerdown', () => { featherStart = $('feather').value; });
+  $('feather').addEventListener('keydown', () => { featherStart = $('feather').value; });
+  $('feather').addEventListener('input', event => { $('featherValue').textContent = event.target.value; refreshMask(); render(); });
+  $('feather').addEventListener('change', () => { const value = $('feather').value; $('feather').value = featherStart; remember(); $('feather').value = value; });
+  $('zoom').addEventListener('change', event => { state.zoom = Number(event.target.value); fitCanvas(); const stage = $('dropZone'); stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2; stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2; });
+  new ResizeObserver(fitCanvas).observe($('dropZone'));
+  $('chooseFile').addEventListener('click', () => $('fileInput').click()); $('replaceFile').addEventListener('click', () => $('fileInput').click());
+  $('fileInput').addEventListener('change', event => { loadFile(event.target.files[0]); event.target.value = ''; });
+  presets.forEach(button => button.addEventListener('click', () => setColor(button.dataset.color)));
+  $('colorPicker').addEventListener('input', event => setColor(event.target.value));
+  $('hexColor').addEventListener('input', event => setColor(event.target.value, false)); $('hexColor').addEventListener('change', event => setColor(event.target.value));
+  for (const [id, view] of [['originalView', 'original'], ['resultView', 'result'], ['transparentView', 'transparent']]) $(id).addEventListener('click', () => { state.view = view; if (view === 'original') setTool('view'); render(); });
+  window.PhotoFileDrop.register({ id: 'portrait', zone: 'dropZone', input: 'fileInput', onFiles: files => loadFile(files[0]),
+    blocked: () => state.exporting ? '图片正在导出，请完成后再拖入。' : '' });
+  document.addEventListener('paste', event => {
+    if ($('portraitPanel')?.hidden) return;
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable) return;
+    const item = [...(event.clipboardData?.items || [])].find(entry => entry.type.startsWith('image/'));
+    if (item) { event.preventDefault(); loadFile(item.getAsFile()); }
+  });
+  document.addEventListener('keydown', event => {
+    if ($('portraitPanel')?.hidden) return;
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable) return;
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(); }
+  });
+  exporter = window.PhotoExport.create({
+    getSource: () => ({ image: state.image, mask: effective, color: state.color, filename: state.filename, loadId: state.loadId }),
+    isBusy: busy, validColor: () => state.validColor,
+    setBusy: value => { state.exporting = value; updateButtons(); }, status
+  });
+  $('quitTool').addEventListener('click', async () => {
+    $('quitTool').disabled = true;
+    try { await pageConnection.quit(); }
+    catch (error) { status(error.message || '退出失败，请稍后重试。', true); }
+    finally { updateButtons(); }
+  });
+  connect(); updateButtons();
+})();
+
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const MAX_PIXELS = 32000000, MAX_HEIGHT = 32760, MAX_BYTES = 300 * 1024 * 1024;
+  const items = [];
+  let loading = false, generating = false, revision = 0, result = null, resultURL = null;
+  const controls = ['stitchWidth', 'stitchGap', 'stitchFormat', 'stitchColor', 'stitchTransparent', 'stitchLimit', 'stitchKB'];
+  const busy = () => loading || generating;
+  const active = () => !$('stitchPanel').hidden;
+  const kb = bytes => (Math.ceil(bytes / 100) / 10).toFixed(1);
+  const canvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
+
+  document.addEventListener('toolmodechange', () => { if (active()) resizePreviewGap(); });
+
+  async function decode(file) {
+    const url = URL.createObjectURL(file), image = new Image();
+    const release = () => { image.src = ''; URL.revokeObjectURL(url); };
+    try { image.src = url; await image.decode(); return { image, release }; }
+    catch (_) { release(); throw new Error('无法读取，请在「预览」中重新导出为 JPG 或 PNG。'); }
+  }
+  async function pngBlob(source) {
+    const blob = await new Promise(resolve => source.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('图片内存不足，请减少图片尺寸。');
+    return blob;
+  }
+  function options() {
+    const width = Number($('stitchWidth').value), gap = Number($('stitchGap').value);
+    if (!Number.isInteger(width) || width < 1 || width > 8192) throw new Error('输出宽度须为 1–8192 的整数像素。');
+    if ($('stitchGap').value === '' || !Number.isInteger(gap) || gap < 0 || gap > 500) throw new Error('图片间距须为 0–500 的整数像素。');
+    const heights = items.map(item => Math.max(1, Math.round(item.height * width / item.width)));
+    const height = heights.reduce((sum, h) => sum + h, 0) + Math.max(0, items.length - 1) * gap;
+    if (height > MAX_HEIGHT || width * height > MAX_PIXELS) throw new Error('长图超过可导出尺寸（高度 32760 px、总计 3200 万像素）。请减小输出宽度或间距，或移除部分图片。');
+    const maxKB = Number($('stitchKB').value), limited = $('stitchLimit').checked;
+    if (limited && (!Number.isInteger(maxKB) || maxKB < 1 || maxKB > 100000)) throw new Error('文件上限须为 1–100000 的整数 KB。');
+    const format = $('stitchFormat').value;
+    return { width, height, heights, gap, format, color: $('stitchColor').value,
+      transparent: format === 'png' && $('stitchTransparent').checked, limit: limited ? maxKB * 1000 : null };
+  }
+  function invalidate() {
+    revision++; result = null; $('stitchSave').disabled = true;
+    if ($('stitchDialog').open) $('stitchDialog').close();
+    $('stitchEncoded').removeAttribute('src');
+    if (resultURL) { URL.revokeObjectURL(resultURL); resultURL = null; }
+    $('stitchExportStatus').textContent = '图片仅在本机拼接，不需要启动抠图模型。';
+  }
+  function update() {
+    let error = '';
+    try { options(); } catch (e) { error = e.message; }
+    $('stitchError').textContent = error; $('stitchError').hidden = !error;
+    $('stitchCount').textContent = items.length + ' 张';
+    $('stitchEmptyList').hidden = !!items.length;
+    $('stitchAdd').disabled = busy() || items.length >= 50;
+    $('stitchAdd').textContent = loading ? '正在读取图片…' : items.length ? '继续添加图片' : '选择多张图片';
+    $('stitchClear').disabled = busy() || !items.length;
+    $('stitchFiles').disabled = busy();
+    $('stitchExport').disabled = busy() || !items.length || !!error;
+    $('stitchExport').textContent = generating ? '正在生成长图…' : '拼接并导出';
+    for (const id of controls) $(id).disabled = busy();
+    $('stitchTransparent').disabled = busy() || $('stitchFormat').value !== 'png';
+    $('stitchColor').disabled = busy() || ($('stitchFormat').value === 'png' && $('stitchTransparent').checked);
+    $('stitchKB').disabled = busy() || !$('stitchLimit').checked;
+    $('stitchList').querySelectorAll('button').forEach(button => {
+      const index = Number(button.dataset.index);
+      button.disabled = busy() || (button.dataset.action === 'up' && index === 0) || (button.dataset.action === 'down' && index === items.length - 1);
+    });
+  }
+  function renderList() {
+    const fragment = document.createDocumentFragment();
+    items.forEach((item, index) => {
+      const row = document.createElement('li'); row.className = 'stitch-item';
+      const number = document.createElement('span'); number.className = 'stitch-index'; number.textContent = index + 1;
+      const thumbnail = new Image(); thumbnail.className = 'stitch-thumb'; thumbnail.alt = ''; thumbnail.src = item.previewURL;
+      const text = document.createElement('div'), name = document.createElement('span'), dimensions = document.createElement('span');
+      name.className = 'stitch-file-name'; name.textContent = item.name;
+      dimensions.className = 'stitch-file-size'; dimensions.textContent = item.width + ' × ' + item.height + ' px';
+      text.append(name, dimensions);
+      const actions = document.createElement('div'); actions.className = 'stitch-item-actions';
+      for (const [action, label] of [['up', '上移'], ['down', '下移'], ['remove', '移除']]) {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
+        button.dataset.index = index; button.dataset.action = action; button.setAttribute('aria-label', label + '第 ' + (index + 1) + ' 张：' + item.name);
+        actions.append(button);
+      }
+      row.append(number, thumbnail, text, actions); fragment.append(row);
+    });
+    $('stitchList').replaceChildren(fragment); update();
+  }
+  function resizePreviewGap() {
+    if (!items.length || !active()) return;
+    try { const value = options(); $('stitchPreview').style.gap = value.gap * $('stitchPreview').clientWidth / value.width + 'px'; } catch (_) { /* Invalid inputs are explained next to the fields. */ }
+  }
+  function renderPreview() {
+    const preview = $('stitchPreview'), empty = $('stitchPreviewEmpty');
+    preview.replaceChildren();
+    if (!items.length) {
+      preview.hidden = true; empty.hidden = false; empty.textContent = '添加图片后，长图会出现在这里。';
+      $('stitchDimensions').textContent = '等待添加图片'; return;
+    }
+    try {
+      const value = options();
+      preview.hidden = false; empty.hidden = true;
+      preview.style.backgroundColor = value.transparent ? 'transparent' : value.color;
+      items.forEach((item, index) => {
+        const image = new Image(); image.src = item.previewURL; image.alt = '第 ' + (index + 1) + ' 张：' + item.name;
+        image.style.aspectRatio = value.width + ' / ' + value.heights[index];
+        preview.append(image);
+      });
+      $('stitchDimensions').textContent = value.width + ' × ' + value.height + ' px';
+      $('stitchHint').textContent = items.length + ' 张图片 · 等比例统一宽度 · 可上下滚动检查完整长图';
+      resizePreviewGap();
+    } catch (_) {
+      preview.hidden = true; empty.hidden = false; empty.textContent = '请调整上方设置后继续。';
+      $('stitchDimensions').textContent = '请检查设置';
+    }
+  }
+  function changed(rebuild = false) { invalidate(); if (rebuild) renderList(); update(); renderPreview(); }
+
+  async function addFiles(files) {
+    if (busy() || !files.length) return;
+    loading = true; invalidate(); update();
+    const failures = [], wasEmpty = !items.length;
+    let added = 0, bytes = items.reduce((sum, item) => sum + item.file.size, 0);
+    $('stitchImportErrors').hidden = true;
+    // Decode one source at a time; retain only the file and a small static preview.
+    try {
+      for (const [index, file] of [...files].entries()) {
+        let decoded = null, small = null, frozen = null;
+        $('stitchImportStatus').textContent = '正在读取 ' + (index + 1) + ' / ' + files.length + '…';
+        if (items.length >= 50) { failures.push('最多保留 50 张图片，其余 ' + (files.length - index) + ' 个文件未添加。'); break; }
+        try {
+          if (!/\.(png|jpe?g|webp)$/i.test(file.name) && !/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('请选择 JPG、PNG 或 WebP；HEIC 请先在「预览」中导出为 JPG。');
+          if (file.size > 80 * 1024 * 1024) throw new Error('单张文件超过 80 MB，请先缩小。');
+          if (bytes + file.size > MAX_BYTES) throw new Error('已达到 300 MB 总文件上限，请移除部分图片后重试。');
+          decoded = await decode(file);
+          const image = decoded.image, width = image.naturalWidth, height = image.naturalHeight;
+          if (!width || !height || width * height > MAX_PIXELS || Math.max(width, height) > MAX_HEIGHT) throw new Error('单张图片须在 3200 万像素以内，单边不超过 32760 px。');
+          let stored = file;
+          if (file.type === 'image/webp' || /\.webp$/i.test(file.name)) {
+            // Animated WebP must use the same frame for both preview and export.
+            frozen = canvas(width, height); const ctx = frozen.getContext('2d');
+            if (!ctx) throw new Error('图片内存不足，请缩小后重试。');
+            ctx.drawImage(image, 0, 0); stored = await pngBlob(frozen);
+          }
+          if (bytes + stored.size > MAX_BYTES) throw new Error('保留静态图片后超过 300 MB 总文件上限，请减少图片。');
+          const scale = Math.min(1, 480 / width, 1440 / height);
+          small = canvas(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+          const ctx = small.getContext('2d'); if (!ctx) throw new Error('图片内存不足，请减少图片。');
+          ctx.drawImage(frozen || image, 0, 0, small.width, small.height);
+          const preview = await pngBlob(small);
+          items.push({ file: stored, name: file.name || '图片', width, height, previewURL: URL.createObjectURL(preview) });
+          bytes += stored.size; added++;
+        } catch (error) { failures.push(file.name + '：' + (error.message || '读取失败，请尝试其他图片。')); }
+        finally { decoded?.release(); if (small) small.width = small.height = 0; if (frozen) frozen.width = frozen.height = 0; }
+      }
+    } finally {
+      if (wasEmpty && items.length) $('stitchWidth').value = Math.min(8192, Math.max(...items.map(item => item.width)));
+      loading = false; changed(true);
+      $('stitchImportStatus').textContent = '已添加 ' + added + ' 张，共 ' + items.length + ' 张。' + (failures.length ? '部分文件未添加，原因见下方。' : '');
+      $('stitchImportErrors').replaceChildren(...failures.map(message => { const li = document.createElement('li'); li.textContent = message; return li; }));
+      $('stitchImportErrors').hidden = !failures.length;
+    }
+  }
+
+  $('stitchList').addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]'); if (!button || button.disabled || busy()) return;
+    const index = Number(button.dataset.index), action = button.dataset.action;
+    if (action === 'remove') { URL.revokeObjectURL(items[index].previewURL); items.splice(index, 1); }
+    else { const target = index + (action === 'up' ? -1 : 1); [items[index], items[target]] = [items[target], items[index]]; }
+    changed(true);
+    const focusIndex = Math.min(items.length - 1, action === 'up' ? index - 1 : action === 'down' ? index + 1 : index);
+    const next = $('stitchList').querySelector('button[data-index="' + focusIndex + '"][data-action="' + action + '"]');
+    if (next && !next.disabled) next.focus(); else $('stitchAdd').focus();
+  });
+  $('stitchClear').addEventListener('click', () => {
+    if (busy()) return;
+    items.forEach(item => URL.revokeObjectURL(item.previewURL)); items.length = 0;
+    $('stitchImportStatus').textContent = ''; $('stitchImportErrors').hidden = true; $('stitchImportErrors').replaceChildren();
+    changed(true);
+  });
+  $('stitchAdd').addEventListener('click', () => $('stitchFiles').click());
+  $('stitchFiles').addEventListener('change', event => { addFiles([...event.target.files]); event.target.value = ''; });
+  for (const id of controls) $(id).addEventListener('input', () => changed());
+  new ResizeObserver(resizePreviewGap).observe($('stitchPreview'));
+  window.PhotoFileDrop.register({ id: 'stitch', zone: 'stitchDrop', input: 'stitchFiles', onFiles: addFiles,
+    blocked: () => busy() ? '长图正在读取或导出，请完成后再添加图片。' : '' });
+  document.addEventListener('paste', event => {
+    if (!active() || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable) return;
+    const files = [...(event.clipboardData?.files || [])].filter(file => file.type.startsWith('image/'));
+    if (files.length) { event.preventDefault(); addFiles(files); }
+  });
+
+  $('stitchExport').addEventListener('click', async () => {
+    if (busy() || !items.length) return;
+    let value;
+    try { value = options(); } catch (_) { update(); return; }
+    invalidate(); const version = revision;
+    generating = true; update();
+    let output = null;
+    try {
+      output = canvas(value.width, value.height); const ctx = output.getContext('2d');
+      if (!ctx) throw new Error('无法创建长图，请减少输出宽度。');
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      if (!value.transparent) { ctx.fillStyle = value.color; ctx.fillRect(0, 0, value.width, value.height); }
+      let top = 0;
+      for (const [index, item] of items.entries()) {
+        $('stitchExportStatus').textContent = '正在拼接 ' + (index + 1) + ' / ' + items.length + '…';
+        const decoded = await decode(item.file);
+        try { ctx.drawImage(decoded.image, 0, top, value.width, value.heights[index]); }
+        finally { decoded.release(); }
+        top += value.heights[index] + value.gap;
+      }
+      $('stitchExportStatus').textContent = '正在生成文件并检查大小…';
+      const encoded = await window.PhotoExport.encode(output, value.format, value.limit, message => $('stitchExportStatus').textContent = message);
+      output.width = output.height = 0;
+      if (version !== revision) return;
+      resultURL = URL.createObjectURL(encoded.blob); $('stitchEncoded').src = resultURL;
+      await $('stitchEncoded').decode();
+      if ($('stitchEncoded').naturalWidth !== value.width || $('stitchEncoded').naturalHeight !== value.height) throw new Error('生成文件的尺寸不符，请减少宽度后重试。');
+      const passes = !value.limit || encoded.blob.size <= value.limit, extension = value.format === 'jpeg' ? 'jpg' : 'png';
+      result = { version, passes, filename: '拼接长图-' + items.length + '张-' + value.width + 'x' + value.height + '.' + extension };
+      $('stitchActualFormat').textContent = value.transparent ? '透明 PNG' : extension.toUpperCase();
+      $('stitchActualDimensions').textContent = value.width + ' × ' + value.height;
+      $('stitchActualSize').textContent = kb(encoded.blob.size) + ' KB'; $('stitchActualSize').title = encoded.blob.size + ' 字节';
+      $('stitchVerdict').classList.toggle('error', !passes);
+      $('stitchVerdict').textContent = passes
+        ? '已拼接 ' + items.length + ' 张图片。' + (value.limit ? '符合 ' + value.limit / 1000 + ' KB 上限。' : '可上下滚动检查，确认后保存。')
+        : value.format === 'png' ? 'PNG 超出 KB 上限，请返回改选 JPG、减小宽度或提高上限。' : '压缩后仍超过 KB 上限，请减小输出宽度或提高上限。';
+      $('stitchSave').disabled = !passes;
+      $('stitchExportStatus').textContent = (passes ? '已生成：' : '超出大小上限：') + value.width + ' × ' + value.height + ' px · ' + kb(encoded.blob.size) + ' KB';
+      $('stitchDialog').showModal(); $('stitchEncoded').parentElement.scrollTop = 0;
+    } catch (error) {
+      invalidate(); $('stitchExportStatus').textContent = error.message || '生成失败，请减少宽度或图片数量后重试。';
+    } finally { if (output) output.width = output.height = 0; generating = false; update(); }
+  });
+  for (const id of ['stitchClose', 'stitchAdjust']) $(id).addEventListener('click', () => $('stitchDialog').close());
+  $('stitchSave').addEventListener('click', () => {
+    if (!result?.passes || result.version !== revision || !resultURL) return;
+    const link = document.createElement('a'); link.href = resultURL; link.download = result.filename;
+    document.body.append(link); link.click(); link.remove();
+    $('stitchExportStatus').textContent = '已生成下载：' + result.filename;
+  });
+  update();
+})();
+
+window.CollageLayout = (() => {
+  'use strict';
+  // Repeated letters describe one spanning photo. The first occurrence fixes its slot order.
+  // Slanted layouts describe the horizontal position of each divider at the top and bottom.
+  const groups = {
+    '朋友圈': [
+      { id: 'auto', name: '按张数排版', ratio: 1 },
+      { id: 'grid4', name: '方形四宫格', ratio: 1, rows: [2, 2] },
+      { id: 'grid9', name: '经典九宫格', ratio: 1, rows: [3, 3, 3] },
+      { id: 'stack', name: '上下两幕', ratio: 3 / 4, rows: [1, 1] },
+      { id: 'weekend', name: '周末三格', ratio: 1, map: ['AA', 'BC'], heights: [3, 2] },
+      { id: 'diary', name: '五格手记', ratio: 1, rows: [2, 3] },
+      { id: 'timeline', name: '一周小记', ratio: 3 / 4, rows: [3, 1, 3] }
+    ],
+    '影棚写真': [
+      { id: 'instant', name: '拍立得留白', ratio: 4 / 5, rows: [1], footer: 0.16 },
+      { id: 'duo', name: '双联肖像', ratio: 4 / 3, rows: [2] },
+      { id: 'cover', name: '主角三联', ratio: 4 / 3, map: ['AB', 'AC'], widths: [62, 38] },
+      { id: 'strip', name: '四连拍', ratio: 1 / 3, rows: [1, 1, 1, 1] },
+      { id: 'expressions', name: '表情三连', ratio: 3 / 2, rows: [3] },
+      { id: 'portrait-notes', name: '肖像与花絮', ratio: 4 / 3, map: ['AB', 'AC', 'AD'], widths: [7, 3] },
+      { id: 'six-proofs', name: '双条六连拍', ratio: 2 / 3, rows: [2, 2, 2] },
+      { id: 'contact', name: '八格样片', ratio: 4 / 3, rows: [4, 4] }
+    ],
+    '旅行画报': [
+      { id: 'postcard', name: '风景明信片', ratio: 3 / 2, map: ['A', 'B'], heights: [7, 3], footer: 0.09 },
+      { id: 'horizon', name: '风景与细节', ratio: 3 / 4, map: ['AAA', 'BCD'], heights: [2, 1] },
+      { id: 'spread', name: '跨页五联', ratio: 3 / 2, map: ['ABB', 'ACC', 'ADE'], widths: [3, 1, 1] },
+      { id: 'journal', name: '旅行扉页', ratio: 3 / 4, map: ['AAB', 'AAC', 'DEF'] },
+      { id: 'street', name: '街景七格', ratio: 4 / 3, map: ['AABC', 'AADE', 'FFGG'] },
+      { id: 'panorama', name: '全景八联', ratio: 4 / 3, map: ['AAAA', 'BBCD', 'EFGH'], heights: [3, 2, 2] },
+      { id: 'album', name: '横幅九联', ratio: 3 / 4, rows: [4, 1, 4] }
+    ],
+    '创意拼贴': [
+      { id: 'x-split', name: 'X 形交叉四分格', ratio: 1, cross: true },
+      { id: 'slant-duo', name: '斜切双联', ratio: 1, cuts: [[0.64, 0.36]] },
+      { id: 'slant-trio', name: '倾斜三重奏', ratio: 4 / 3, cuts: [[0.40, 0.23], [0.77, 0.60]] },
+      { id: 'accordion', name: '折页四联', ratio: 3 / 2, cuts: [[0.29, 0.18], [0.45, 0.56], [0.82, 0.71]] },
+      { id: 'pinwheel', name: '风车五格', ratio: 1, map: ['AAB', 'DEB', 'DCC'] },
+      { id: 'steps', name: '阶梯六格', ratio: 1, map: ['AABC', 'DDBC', 'EEFF'] },
+      { id: 'patchwork', name: '错落七格', ratio: 1, map: ['ABBC', 'ADDC', 'EFFG'] },
+      { id: 'tiles', name: '八格拼布', ratio: 1, map: ['AABC', 'DDBC', 'EFGH'] },
+      { id: 'quilt', name: '九格织片', ratio: 1, map: ['AABC', 'DDEC', 'FFEG', 'HHIG'] }
+    ]
+  };
+  const templates = Object.entries(groups).flatMap(([group, entries]) => entries.map(t => {
+    if (t.map) {
+      const areas = new Map();
+      t.map.forEach((row, y) => [...row].forEach((letter, x) => {
+        if (!areas.has(letter)) areas.set(letter, { left: x, top: y, right: x, bottom: y });
+        const rect = areas.get(letter);
+        rect.right = Math.max(rect.right, x);
+        rect.bottom = y;
+      }));
+      t.areas = Array.from(areas.values());
+    }
+    return { ...t, group };
+  }));
+  const autoRows = [[1], [2], [1, 2], [2, 2], [2, 3], [3, 3], [3, 2, 2], [3, 2, 3], [3, 3, 3]];
+  function count(t, n) {
+    if (t.id === 'auto') return Math.max(1, Math.min(n, 9));
+    if (t.cross) return 4;
+    if (t.cuts) return t.cuts.length + 1;
+    return t.areas ? t.areas.length : t.rows.reduce((sum, cols) => sum + cols, 0);
+  }
+  function tracks(length, gap, size, weights = Array(size).fill(1)) {
+    const room = length - gap * (size - 1);
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    let used = 0;
+    return weights.map((weight, i) => {
+      const start = gap * i + room * used / total;
+      used += weight;
+      return { start, end: gap * i + room * used / total };
+    });
+  }
+  function traceCell(ctx, cell) {
+    ctx.beginPath();
+    if (!cell.points) ctx.rect(cell.x, cell.y, cell.w, cell.h);
+    else {
+      const [first, ...rest] = cell.points;
+      ctx.moveTo(...first);
+      for (const point of rest) ctx.lineTo(...point);
+      ctx.closePath();
+    }
+  }
+  // Each triangular slot keeps its base on the paper edge. Move its two diagonal
+  // sides inward by half the gutter, creating an even gap at any junction position.
+  function crossCell(a, b, tip, gap) {
+    const vx = b[0] - a[0], vy = b[1] - a[1];
+    const base = Math.hypot(vx, vy);
+    const altitude = Math.abs(vx * (tip[1] - a[1]) - vy * (tip[0] - a[0])) / base;
+    const inset = point => gap / 2 * Math.hypot(tip[0] - point[0], tip[1] - point[1]) / altitude;
+    const left = inset(a), right = inset(b), scale = 1 - (left + right) / base;
+    const start = [a[0] + vx * left / base, a[1] + vy * left / base];
+    const end = [b[0] - vx * right / base, b[1] - vy * right / base];
+    const apex = [start[0] + (tip[0] - a[0]) * scale, start[1] + (tip[1] - a[1]) * scale];
+    const points = [start, end, apex];
+    const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+    const x = Math.min(...xs), y = Math.min(...ys);
+    return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y, points };
+  }
+  const clampJunction = value => Math.max(0.15, Math.min(0.85, value));
+  // Coordinates are expressed in final-image pixels. The preview applies one canvas transform.
+  function layout(t, n, { longEdge, ratio, margin, gap, caption, junction = { x: 0.5, y: 0.5 } }) {
+    const aspect = ratio === 'template' ? t.ratio : Number(ratio);
+    const width = Math.round(longEdge * Math.min(1, aspect)),
+      height = Math.round(longEdge / Math.max(1, aspect));
+    const unit = Math.min(width, height),
+      pad = Math.round((unit * margin) / 100),
+      space = Math.round((unit * gap) / 100);
+    const footer = Math.round(unit * Math.max(t.footer || 0, caption ? 0.115 : 0));
+    const w = width - 2 * pad,
+      h = height - 2 * pad - footer;
+    const cells = [];
+    // Round common edges, rather than each tile's size, to avoid one-pixel seams.
+    function cell(left, top, right, bottom) {
+      const x = Math.round(left) + pad,
+        y = Math.round(top) + pad;
+      cells.push({ x, y, w: Math.round(right) + pad - x, h: Math.round(bottom) + pad - y });
+    }
+    let cross;
+    if (t.cross) {
+      const x = pad + clampJunction(junction.x) * w, y = pad + clampJunction(junction.y) * h;
+      cross = { x, y, width: w, height: h };
+      const corners = [[pad, pad], [pad + w, pad], [pad + w, pad + h], [pad, pad + h]];
+      for (let i = 0; i < 4; i++) cells.push(crossCell(corners[i], corners[(i + 1) % 4], [x, y], space));
+    } else if (t.areas) {
+      const cols = tracks(w, space, t.map[0].length, t.widths);
+      const rows = tracks(h, space, t.map.length, t.heights);
+      for (const r of t.areas) cell(cols[r.left].start, rows[r.top].start, cols[r.right].end, rows[r.bottom].end);
+    } else if (t.cuts) {
+      // Offset both sides of each shared divider by half the gap, measured perpendicular to it.
+      const boundaries = [[0, 0], ...t.cuts, [1, 1]].map(([top, bottom], i) => ({
+        top: top * w, bottom: bottom * w,
+        inset: i === 0 || i > t.cuts.length ? 0 : space / 2 * Math.hypot(1, w * (bottom - top) / h)
+      }));
+      boundaries.slice(1).forEach((right, i) => {
+        const left = boundaries[i];
+        const points = [[left.top + left.inset, 0], [right.top - right.inset, 0],
+          [right.bottom - right.inset, h], [left.bottom + left.inset, h]]
+          .map(([x, y]) => [pad + Math.round(x), pad + Math.round(y)]);
+        const xs = points.map(([x]) => x), start = Math.min(...xs);
+        cells.push({ x: start, y: pad, w: Math.max(...xs) - start, h, points });
+      });
+    } else {
+      const rows = t.id === 'auto' ? autoRows[count(t, n) - 1] : t.rows;
+      const rowHeight = (h - (rows.length - 1) * space) / rows.length;
+      rows.forEach((cols, row) => {
+        const y = row * (rowHeight + space),
+          colWidth = (w - (cols - 1) * space) / cols;
+        for (let col = 0; col < cols; col++) {
+          const x = col * (colWidth + space);
+          cell(x, y, x + colWidth, y + rowHeight);
+        }
+      });
+    }
+    return { width, height, unit, pad, footer, cells, cross };
+  }
+  // Work in output pixels. The same transform places the thumbnail and the original at export.
+  function placement(photo, cell, offsetX = photo.offsetX, offsetY = photo.offsetY) {
+    const radians = (photo.angle * Math.PI) / 180;
+    const cos = Math.cos(radians),
+      sin = Math.sin(radians);
+    const cover = Math.max(
+      (Math.abs(cos) * cell.w + Math.abs(sin) * cell.h) / photo.w,
+      (Math.abs(sin) * cell.w + Math.abs(cos) * cell.h) / photo.h
+    );
+    const width = photo.w * cover * photo.zoom,
+      height = photo.h * cover * photo.zoom;
+    // Allow paper to show on every side, even at 100%. Keep the cell center over the photo
+    // so a large drag cannot lose it. Clamp in the photo's rotated coordinate system.
+    const dx = offsetX * cell.w,
+      dy = offsetY * cell.h;
+    const clamp = (value, bound) => Math.max(-bound, Math.min(bound, value));
+    const localX = clamp(cos * dx + sin * dy, width * 0.49);
+    const localY = clamp(-sin * dx + cos * dy, height * 0.49);
+    return { radians, width, height, dx: cos * localX - sin * localY, dy: sin * localX + cos * localY };
+  }
+  return { templates, count, layout, placement, traceCell, clampJunction };
+})();
+
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const { templates, count, layout, placement, traceCell, clampJunction } = window.CollageLayout;
+  const photos = []; // Slot order first, then photos waiting in the tray; empty slots can be sparse.
+  const available = () => photos.filter(Boolean);
+  const maxPhotos = 24,
+    maxBytes = 240 * 1024 * 1024;
+  let template = templates.find((t) => t.id === 'auto'),
+    selected = 0,
+    busy = false;
+  const junction = { x: 0.5, y: 0.5 };
+  let junctionDrag = null;
+  let look = 'warm';
+  const papers = { warm: '#f8f4ec', white: '#ffffff', film: '#252725' };
+  let pickerTarget = null,
+    gesture = null,
+    sheet = null,
+    frame = 0;
+  const defaultView = { offsetX: 0, offsetY: 0, zoom: 1, angle: 0 };
+  const trayDragType = 'application/x-collage-photo';
+  let draggedPhoto = null;
+  function settings() {
+    return {
+      junction,
+      longEdge: Number($('collSize').value),
+      ratio: $('collRatio').value,
+      margin: Number($('collMargin').value),
+      gap: Number($('collGap').value),
+      caption: $('collCaption').value.trim(),
+      look,
+      paper: $('collPaper').value
+    };
+  }
+  function status(text, error = false) {
+    $('collStatus').textContent = text;
+    $('collStatus').classList.toggle('error', error);
+  }
+  function makeCanvas(w, h) {
+    return Object.assign(document.createElement('canvas'), { width: w, height: h });
+  }
+  const newButton = () => Object.assign(document.createElement('button'), { type: 'button' });
+  const templateCards = new Map();
+  let lastMiniPhotos = null;
+  function drawTemplateCards(ordered) {
+    const visiblePhotos = ordered.slice(0, 9);
+    if (lastMiniPhotos?.length === visiblePhotos.length && visiblePhotos.every((p, i) => lastMiniPhotos[i] === p)) return;
+    lastMiniPhotos = visiblePhotos;
+    for (const [t, { icon }] of templateCards) {
+      const ctx = icon.getContext('2d');
+      const mini = layout(t, visiblePhotos.length || 5, { longEdge: 132, ratio: 'template', margin: 4, gap: 3, caption: '' });
+      ctx.clearRect(0, 0, icon.width, icon.height);
+      ctx.save();
+      ctx.translate(Math.round((icon.width - mini.width) / 2), Math.round((icon.height - mini.height) / 2));
+      ctx.fillStyle = '#f4efe6';
+      ctx.fillRect(0, 0, mini.width, mini.height);
+      mini.cells.forEach((c, i) => {
+        const photo = visiblePhotos[i];
+        if (photo) paintPhoto(ctx, c, photo.preview, { w: photo.w, h: photo.h, ...defaultView });
+        else {
+          ctx.fillStyle = ['#779386', '#c9a990', '#a8b9bd', '#adad96', '#9496a3'][i % 5];
+          traceCell(ctx, c);
+          ctx.fill();
+        }
+      });
+      ctx.restore();
+    }
+  }
+  function filterTemplates() {
+    const group = $('collGroup').value, quantity = Number($('collQuantity').value);
+    let matches = 0;
+    for (const [t, { button }] of templateCards) {
+      button.hidden = Boolean((group && t.group !== group) || (quantity && t.id !== 'auto' && count(t, 0) !== quantity));
+      if (!button.hidden) matches++;
+    }
+    for (const section of $('collTemplates').children) section.hidden = !section.querySelector('button:not([hidden])');
+    $('collTemplates').scrollTop = 0;
+    $('collTemplateCount').textContent = matches + ' 款';
+    $('collNoTemplates').hidden = matches !== 0;
+  }
+  function buildTemplates() {
+    for (let n = 1; n <= 9; n++) $('collQuantity').add(new Option(n + ' 张', String(n)));
+    for (const group of new Set(templates.map((t) => t.group))) {
+      $('collGroup').add(new Option(group, group));
+      const section = document.createElement('div'), title = document.createElement('h3'), choices = document.createElement('div');
+      title.textContent = group;
+      choices.className = 'coll-picks';
+      section.append(title, choices);
+      $('collTemplates').append(section);
+      for (const t of templates.filter(item => item.group === group)) {
+        const button = newButton(), icon = makeCanvas(144, 136), amount = document.createElement('small');
+        icon.className = 'coll-mini';
+        icon.setAttribute('aria-hidden', 'true');
+        button.className = 'coll-pick';
+        button.dataset.template = t.id;
+        amount.textContent = t.id === 'auto' ? '1–9 张' : count(t, 0) + ' 张';
+        button.append(icon, t.name, amount);
+        button.title = t.name + ' · ' + amount.textContent;
+        button.setAttribute('aria-label', button.title);
+        button.onclick = () => {
+          if (busy || t === template) return;
+          const ordered = available();
+          photos.length = 0;
+          photos.push(...ordered);
+          template = t;
+          selected = 0;
+          status('');
+          update();
+        };
+        choices.append(button);
+        templateCards.set(t, { icon, button });
+      }
+    }
+    $('collGroup').onchange = $('collQuantity').onchange = filterTemplates;
+    $('collShowAll').onclick = () => {
+      $('collGroup').value = $('collQuantity').value = '';
+      filterTemplates();
+      $('collGroup').focus();
+    };
+    filterTemplates();
+  }
+  function inkOn(hex) {
+    const rgb = [1, 3, 5].map((start) => {
+      const v = parseInt(hex.slice(start, start + 2), 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.18 ? '#222720' : '#ffffff';
+  }
+  function paintPaper(ctx, g, s) {
+    ctx.fillStyle = s.paper;
+    ctx.fillRect(0, 0, g.width, g.height);
+    if (s.look === 'film' && g.pad >= g.unit * 0.02) {
+      const holeWidth = Math.min(g.pad * 0.42, g.unit * 0.019),
+        holeHeight = holeWidth * 1.6;
+      const steps = Math.max(2, Math.floor((g.height - 2 * g.pad) / (g.unit * 0.09)));
+      ctx.fillStyle = '#e5e2d9';
+      for (let i = 0; i < steps; i++) {
+        const y = g.pad + ((i + 0.5) * (g.height - 2 * g.pad)) / steps - holeHeight / 2;
+        const x = (g.pad - holeWidth) / 2;
+        ctx.fillRect(x, y, holeWidth, holeHeight);
+        ctx.fillRect(g.width - x - holeWidth, y, holeWidth, holeHeight);
+      }
+    }
+    if (s.caption) {
+      ctx.fillStyle = inkOn(s.paper);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const maxWidth = g.width - 2 * Math.max(g.pad, g.unit * 0.025);
+      let fontSize = g.unit * 0.045;
+      const setFont = () => {
+        ctx.font = '500 ' + fontSize + 'px "Songti SC", "STSong", Georgia, serif';
+      };
+      setFont();
+      const measured = ctx.measureText(s.caption).width;
+      if (measured > maxWidth) {
+        fontSize *= maxWidth / measured;
+        setFont();
+      }
+      ctx.fillText(s.caption, g.width / 2, g.height - g.pad - g.footer / 2);
+    }
+  }
+  function paintPhoto(ctx, c, image, photo) {
+    const view = placement(photo, c);
+    ctx.save();
+    traceCell(ctx, c);
+    ctx.clip();
+    ctx.translate(c.x + c.w / 2 + view.dx, c.y + c.h / 2 + view.dy);
+    ctx.rotate(view.radians);
+    ctx.drawImage(image, -view.width / 2, -view.height / 2, view.width, view.height);
+    ctx.restore();
+  }
+  function drawPreview() {
+    frame = 0;
+    const canvas = $('collCanvas'),
+      s = settings(),
+      g = sheet;
+    const scale = Math.min(1, 1200 / Math.max(g.width, g.height));
+    const w = Math.round(g.width * scale),
+      h = Math.round(g.height * scale);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(w / g.width, 0, 0, h / g.height, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
+    paintPaper(ctx, g, s);
+    g.cells.forEach((c, i) => {
+      if (photos[i]) paintPhoto(ctx, c, photos[i].preview, photos[i]);
+      else {
+        ctx.fillStyle = ['#dbe2d8', '#e9ded1', '#d6dedc', '#e4dce4'][i % 4];
+        traceCell(ctx, c);
+        ctx.fill();
+      }
+    });
+  }
+  function scheduleDraw() {
+    if (!frame) frame = requestAnimationFrame(drawPreview);
+  }
+  function updateSelection() {
+    const photo = photos[selected];
+    $('collSlotLabel').textContent = '第 ' + (selected + 1) + ' 格';
+    $('collZoom').value = photo ? Math.round(photo.zoom * 100) : 100;
+    $('collZoomValue').textContent = $('collZoom').value + '%';
+    $('collAngle').value = photo?.angle ?? 0;
+    $('collAngleValue').textContent = $('collAngle').value + '°';
+    for (const control of $('collagePanel').querySelectorAll('.coll-adjust button, .coll-adjust input')) {
+      control.disabled = busy || !photo;
+    }
+    $('collRemove').hidden = !photo;
+    $('collRemove').disabled = busy;
+    for (const button of $('collSlots').children)
+      button.setAttribute('aria-pressed', String(Number(button.dataset.index) === selected));
+    for (const button of $('collTray').children)
+      button.setAttribute('aria-pressed', String(Number(button.dataset.index) === selected));
+  }
+  function positionSlot(button, c) {
+    Object.assign(button.style, {
+      left: (c.x / sheet.width) * 100 + '%',
+      top: (c.y / sheet.height) * 100 + '%',
+      width: (c.w / sheet.width) * 100 + '%',
+      height: (c.h / sheet.height) * 100 + '%'
+    });
+    if (c.points) {
+      const points = c.points.map(([x, y]) => ((x - c.x) / c.w * 100) + '% ' + ((y - c.y) / c.h * 100) + '%');
+      button.style.clipPath = 'polygon(' + points.join(', ') + ')';
+      button.classList.add('coll-slanted');
+    }
+    if (sheet.cross) {
+      // The center of a triangle's bounding box can be outside its visible area.
+      const [cx, cy] = c.points.reduce(([x, y], p) => [x + p[0] / 3, y + p[1] / 3], [0, 0]);
+      button.style.setProperty('--cross-label-x', (cx - c.x) / c.w * 100 + '%');
+      button.style.setProperty('--cross-label-y', (cy - c.y) / c.h * 100 + '%');
+      button.classList.add('coll-triangle');
+    }
+  }
+  function buildSlots() {
+    const host = $('collSlots');
+    host.replaceChildren();
+    sheet.cells.forEach((c, i) => {
+      const photo = photos[i],
+        button = newButton();
+      button.className = 'coll-slot' + (photo ? ' filled' : '');
+      button.dataset.index = i;
+      button.dataset.number = i + 1;
+      button.disabled = busy;
+      positionSlot(button, c);
+      button.setAttribute(
+        'aria-label',
+        '第 ' + (i + 1) + ' 格，' + (photo ? photo.file.name + '，可拖动或用方向键调整取景' : '添加照片')
+      );
+      if (!photo) {
+        const label = document.createElement('span');
+        label.className = 'coll-empty-label';
+        label.textContent = '＋ 照片';
+        button.append(label);
+      }
+      button.onclick = () => {
+        if (busy) return;
+        selected = i;
+        updateSelection();
+        if (!photo) {
+          pickerTarget = i;
+          $('collInput').click();
+        }
+      };
+      host.append(button);
+    });
+  }
+  function buildTray() {
+    const tray = $('collTray');
+    tray.replaceChildren();
+    photos.forEach((photo, i) => {
+      if (!photo) return;
+      const button = newButton(),
+        img = new Image(),
+        tag = document.createElement('span');
+      button.className = 'coll-thumb';
+      button.dataset.index = i;
+      button.disabled = busy;
+      img.src = photo.thumb;
+      img.alt = '';
+      img.draggable = false;
+      button.draggable = !busy;
+      button.title = photo.file.name + ' · 放入选中位置';
+      button.setAttribute('aria-label', '使用 ' + photo.file.name);
+      tag.textContent = i < sheet.cells.length ? String(i + 1) : '备选';
+      button.append(img, tag);
+      button.onclick = () => {
+        if (busy || selected === i) return;
+        swapInto(i, selected);
+      };
+      tray.append(button);
+    });
+  }
+  function update() {
+    gesture = null;
+    const s = settings(),
+      total = available().length;
+    sheet = layout(template, total, s);
+    const slots = sheet.cells.length;
+    selected = Math.min(selected, slots - 1);
+    $('collSheet').style.width = Math.min(720, (470 * sheet.width) / sheet.height) + 'px';
+    drawTemplateCards(available());
+    $('collCurrentTemplate').textContent = template.name;
+    $('collDimensions').textContent = sheet.width + ' × ' + sheet.height + ' px';
+    $('collCount').textContent = total + ' 张';
+    const used = photos.slice(0, slots).filter(Boolean).length,
+      spare = total - used;
+    $('collHint').textContent = total
+      ? '已排入 ' +
+        used +
+        ' / ' +
+        slots +
+        ' 格' +
+        (spare ? '，另有 ' + spare + ' 张备选' : '') +
+        '。' +
+        (used < slots ? '还差 ' + (slots - used) + ' 张即可保存。' : '') +
+        '拖动画布中的照片可移动，拖入新照片可替换，也可从下方拖照片换位。'
+      : '从 Finder 拖入照片，或点击画布中的空位。支持 JPG、PNG、WebP。';
+    for (const button of $('collTemplates').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.template === template.id));
+      button.disabled = busy;
+    }
+    for (const button of $('collLooks').children) {
+      button.disabled = busy;
+      button.setAttribute('aria-pressed', String(button.dataset.look === look));
+    }
+    for (const id of [
+      'collAdd',
+      'collInput',
+      'collRatio',
+      'collPaper',
+      'collMargin',
+      'collGap',
+      'collCaption',
+      'collSize',
+      'collFormat'
+    ])
+      $(id).disabled = busy;
+    for (const id of ['collMargin', 'collGap'])
+      $(id).parentNode.querySelector('output').textContent = $(id).value + '%';
+    $('collSave').disabled = busy || used !== slots;
+    $('collSave').title = used < slots ? '再添加 ' + (slots - used) + ' 张照片即可保存' : '';
+    buildSlots();
+    syncJunction();
+    buildTray();
+    updateSelection();
+    scheduleDraw();
+  }
+  async function withSource(file, use) {
+    if (window.createImageBitmap) {
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file);
+      } catch (_) {
+        /* Try the image element decoder below. */
+      }
+      if (bitmap) {
+        try {
+          return await use(bitmap);
+        } finally {
+          bitmap.close();
+        }
+      }
+    }
+    const url = URL.createObjectURL(file),
+      image = new Image();
+    try {
+      image.src = url;
+      await image.decode();
+      return await use(image);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  async function prepare(file) {
+    if (
+      !/^(image\/(jpeg|png|webp))$/i.test(file.type) &&
+      !(/\.(jpe?g|png|webp)$/i.test(file.name) && !file.type)
+    )
+      throw new Error('请选择 JPG、PNG 或 WebP');
+    if (file.size > 80 * 1024 * 1024) throw new Error('单张照片超过 80 MB');
+    return withSource(file, (image) => {
+      const w = image.width,
+        h = image.height;
+      if (!w || !h || w * h > 32000000 || Math.max(w, h) > 16384)
+        throw new Error('请缩小到 3200 万像素以内且单边不超过 16384 px');
+      const scale = Math.min(1, 900 / Math.max(w, h)),
+        preview = makeCanvas(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
+      preview.getContext('2d').drawImage(image, 0, 0, preview.width, preview.height);
+      const thumb = makeCanvas(100, 100),
+        ctx = thumb.getContext('2d');
+      const side = Math.min(w, h);
+      ctx.drawImage(image, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 100, 100);
+      return { file, w, h, preview, thumb: thumb.toDataURL('image/png'), ...defaultView };
+    });
+  }
+  async function addFiles(files, target = null) {
+    if (busy || !files.length) return;
+    busy = true;
+    update();
+    let total = available().length,
+      bytes = available().reduce((sum, p) => sum + p.file.size, 0),
+      imported = 0;
+    const issues = [];
+    let replaced = false;
+    try {
+      for (const [position, file] of files.entries()) {
+        const slot = position === 0 ? target : null;
+        const previous = slot === null ? null : photos[slot];
+        if (!previous && total >= maxPhotos) {
+          issues.push('素材栏最多 24 张');
+          break;
+        }
+        const nextBytes = bytes - (previous?.file.size || 0) + file.size;
+        if (nextBytes > maxBytes) {
+          issues.push(file.name + ' 超出素材总量 240 MB');
+          continue;
+        }
+        status('正在读取 ' + file.name + '…');
+        try {
+          const photo = await prepare(file);
+          let index = slot ?? photos.findIndex((p) => !p);
+          if (index < 0) index = photos.length;
+          photos[index] = photo;
+          bytes = nextBytes;
+          if (slot !== null) selected = slot;
+          if (previous) replaced = true;
+          else {
+            total++;
+            imported++;
+          }
+        } catch (error) {
+          issues.push(file.name + '：' + (error.name === 'EncodingError' ? '无法读取图片' : error.message));
+        }
+      }
+    } finally {
+      busy = false;
+      update();
+      const messages = [];
+      if (replaced) messages.push('已替换第 ' + (target + 1) + ' 格');
+      if (imported) messages.push('已添加 ' + imported + ' 张照片');
+      status([...messages, ...issues].join('。'), issues.length > 0);
+    }
+  }
+  buildTemplates();
+  $('collLooks').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-look]');
+    if (!button || busy) return;
+    look = button.dataset.look;
+    $('collPaper').value = papers[look];
+    status('');
+    update();
+  });
+  $('collPaper').addEventListener('input', () => {
+    look = 'custom';
+  });
+  $('collAdd').onclick = () => {
+    pickerTarget = null;
+    $('collInput').click();
+  };
+  $('collReplace').onclick = () => {
+    if (busy || !photos[selected]) return;
+    pickerTarget = selected;
+    $('collInput').click();
+  };
+  $('collInput').addEventListener('cancel', () => {
+    pickerTarget = null;
+  });
+  $('collInput').onchange = (event) => {
+    const files = Array.from(event.target.files),
+      target = pickerTarget;
+    event.target.value = '';
+    pickerTarget = null;
+    addFiles(files, target);
+  };
+  $('collRemove').onclick = () => {
+    if (busy || !photos[selected]) return;
+    photos.splice(selected, 1);
+    status('');
+    update();
+  };
+  $('collZoom').oninput = () => {
+    const p = photos[selected];
+    if (p && !busy) {
+      p.zoom = Number($('collZoom').value) / 100;
+      updateSelection();
+      scheduleDraw();
+    }
+  };
+  $('collCenter').onclick = () => {
+    const p = photos[selected];
+    if (p && !busy) {
+      Object.assign(p, defaultView);
+      updateSelection();
+      scheduleDraw();
+    }
+  };
+  for (const id of [
+    'collRatio',
+    'collPaper',
+    'collMargin',
+    'collGap',
+    'collCaption',
+    'collSize',
+    'collFormat'
+  ])
+    $(id).addEventListener('input', () => {
+      status('');
+      update();
+    });
+  const handle = $('collJunction');
+  function syncJunction() {
+    const cross = sheet.cross;
+    handle.hidden = $('collJunctionTools').hidden = !cross;
+    handle.disabled = $('collResetJunction').disabled = busy;
+    if (!cross) return;
+    handle.style.left = cross.x / sheet.width * 100 + '%';
+    handle.style.top = cross.y / sheet.height * 100 + '%';
+  }
+  function setJunction(x, y) {
+    if (busy || !sheet.cross) return;
+    junction.x = clampJunction(x);
+    junction.y = clampJunction(y);
+    sheet = layout(template, photos.length, settings());
+    sheet.cells.forEach((cell, i) => positionSlot(slots.children[i], cell));
+    syncJunction();
+    scheduleDraw();
+  }
+  handle.addEventListener('pointerdown', e => {
+    if (busy || !sheet.cross || e.button !== 0 || !e.isPrimary) return;
+    const bounds = $('collSheet').getBoundingClientRect();
+    junctionDrag = { id: e.pointerId, x: junction.x, y: junction.y, px: e.clientX, py: e.clientY,
+      width: bounds.width * sheet.cross.width / sheet.width, height: bounds.height * sheet.cross.height / sheet.height };
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove', e => {
+    const d = junctionDrag;
+    if (d && e.pointerId === d.id) setJunction(d.x + (e.clientX - d.px) / d.width, d.y + (e.clientY - d.py) / d.height);
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    handle.addEventListener(event, () => { junctionDrag = null; });
+  }
+  handle.addEventListener('keydown', e => {
+    const delta = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    const step = e.shiftKey ? 0.05 : 0.01;
+    setJunction(junction.x + step * delta[0], junction.y + step * delta[1]);
+  });
+  $('collResetJunction').onclick = () => setJunction(0.5, 0.5);
+  const slots = $('collSlots');
+  slots.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.coll-slot.filled');
+    if (!b || busy || e.button !== 0 || !e.isPrimary) return;
+    selected = Number(b.dataset.index);
+    updateSelection();
+    const p = photos[selected],
+      c = sheet.cells[selected];
+    const view = placement(p, c),
+      bounds = b.getBoundingClientRect();
+    gesture = {
+      id: e.pointerId,
+      px: e.clientX,
+      py: e.clientY,
+      x: view.dx / c.w,
+      y: view.dy / c.h,
+      width: bounds.width,
+      height: bounds.height
+    };
+    b.setPointerCapture(e.pointerId);
+  });
+  slots.addEventListener('pointermove', (e) => {
+    const g = gesture;
+    if (!g || g.id !== e.pointerId) return;
+    moveTo(g.x + (e.clientX - g.px) / g.width, g.y + (e.clientY - g.py) / g.height);
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    slots.addEventListener(event, () => {
+      gesture = null;
+    });
+  slots.addEventListener('keydown', (e) => {
+    const b = e.target.closest('.coll-slot.filled');
+    if (!b || busy || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    selected = Number(b.dataset.index);
+    nudge(e.key, e.shiftKey);
+    updateSelection();
+  });
+  function moveTo(x, y) {
+    const photo = photos[selected],
+      cell = sheet.cells[selected];
+    const view = placement(photo, cell, x, y);
+    photo.offsetX = view.dx / cell.w;
+    photo.offsetY = view.dy / cell.h;
+    scheduleDraw();
+  }
+  function nudge(direction, largeStep) {
+    if (!photos[selected] || busy) return;
+    const cell = sheet.cells[selected],
+      current = placement(photos[selected], cell);
+    const step = largeStep ? 0.1 : 0.025;
+    const vector = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[direction];
+    moveTo(current.dx / cell.w + vector[0] * step, current.dy / cell.h + vector[1] * step);
+  }
+  $('collNudge').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-dir]');
+    if (button) nudge(button.dataset.dir, e.shiftKey);
+  });
+  function rotate(angle) {
+    if (!photos[selected] || busy) return;
+    photos[selected].angle = angle > 180 ? angle - 360 : angle < -180 ? angle + 360 : angle;
+    updateSelection();
+    scheduleDraw();
+  }
+  $('collAngle').oninput = () => rotate(Number($('collAngle').value));
+  $('collTurnLeft').onclick = () => rotate(photos[selected].angle - 90);
+  $('collTurnRight').onclick = () => rotate(photos[selected].angle + 90);
+
+  function slotAt(event) {
+    const direct = event.target.closest?.('.coll-slot');
+    if (direct) return direct;
+    // During OS drags the transparent native file input can cover the underlying slot.
+    if (!$('collDrop').contains(event.target)) return null;
+    return document.elementsFromPoint(event.clientX, event.clientY)
+      .map(el => el.closest('.coll-slot')).find(button => button && slots.contains(button)) || null;
+  }
+  function highlight(slot, internal = false) {
+    const old = slots.querySelector('.coll-drop-target');
+    if (old && old !== slot) old.classList.remove('coll-drop-target');
+    if (!slot) return;
+    const occupied = Boolean(photos[Number(slot.dataset.index)]);
+    slot.dataset.dropLabel = occupied ? (internal ? '交换照片' : '替换照片') : '放入照片';
+    slot.classList.add('coll-drop-target');
+  }
+  function swapInto(source, target) {
+    if (busy || source === target || !photos[source]) return;
+    [photos[target], photos[source]] = [photos[source], photos[target]];
+    selected = target;
+    status('');
+    update();
+  }
+  $('collTray').addEventListener('dragstart', (e) => {
+    const button = e.target.closest('.coll-thumb');
+    if (!button || busy) return;
+    draggedPhoto = photos[Number(button.dataset.index)];
+    e.dataTransfer.setData(trayDragType, button.dataset.index);
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  $('collTray').addEventListener('dragend', () => {
+    draggedPhoto = null;
+    highlight(null);
+  });
+  slots.addEventListener('dragover', (e) => {
+    if (!draggedPhoto || busy) return;
+    const slot = slotAt(e);
+    if (slot) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+    }
+    highlight(slot, true);
+  });
+  slots.addEventListener('dragleave', (e) => {
+    if (draggedPhoto && !slots.contains(e.relatedTarget)) highlight(null);
+  });
+  slots.addEventListener('drop', (e) => {
+    if (!draggedPhoto || !Array.from(e.dataTransfer.types).includes(trayDragType)) return;
+    e.preventDefault();
+    const slot = slotAt(e),
+      source = photos.indexOf(draggedPhoto);
+    draggedPhoto = null;
+    highlight(null);
+    if (slot && source >= 0) swapInto(source, Number(slot.dataset.index));
+  });
+  $('collSave').onclick = async () => {
+    if ($('collSave').disabled) return;
+    busy = true;
+    update();
+    const s = settings(),
+      g = sheet,
+      format = $('collFormat').value,
+      output = makeCanvas(g.width, g.height);
+    try {
+      const ctx = output.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      paintPaper(ctx, g, s);
+      for (const [i, c] of g.cells.entries()) {
+        status('正在合成第 ' + (i + 1) + ' / ' + g.cells.length + ' 张…');
+        const p = photos[i];
+        await withSource(p.file, (image) => paintPhoto(ctx, c, image, p));
+      }
+      const { blob } = await window.PhotoExport.encode(output, format, 0);
+      const url = URL.createObjectURL(blob),
+        a = document.createElement('a');
+      a.download = template.name + '-' + g.width + 'x' + g.height + '.' + (format === 'jpeg' ? 'jpg' : 'png');
+      a.href = url;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      status('已生成 ' + a.download + ' · ' + (blob.size / 1000).toFixed(1) + ' KB');
+    } catch (error) {
+      status('保存失败：' + error.message, true);
+    } finally {
+      output.width = output.height = 0;
+      busy = false;
+      update();
+    }
+  };
+  window.PhotoFileDrop.register({
+    id: 'collage',
+    zone: 'collDrop',
+    input: 'collInput',
+    hitTest: slotAt,
+    highlight,
+    onFiles: (files, slot) => addFiles(files, slot ? Number(slot.dataset.index) : null),
+    blocked: () => (busy ? '拼图正在读取或导出，请稍候。' : '')
+  });
+  update();
+})();
+
+window.PhotoZip = (() => {
+  'use strict';
+  const table = Uint32Array.from({ length: 256 }, (_, value) => {
+    for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+    return value >>> 0;
+  });
+  const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+  async function checksum(bytes, cancelled) {
+    let crc = 0xffffffff;
+    for (let start = 0; start < bytes.length; start += 1048576) {
+      if (cancelled()) throw new Error('已取消打包。');
+      const end = Math.min(start + 1048576, bytes.length);
+      for (let i = start; i < end; i++) crc = table[(crc ^ bytes[i]) & 255] ^ (crc >>> 8);
+      await pause();
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  // Store images without recompression; UTF-8 names and CRC32 work with macOS Archive Utility.
+  async function create(entries, progress, cancelled) {
+    const parts = [], directory = [], encoder = new TextEncoder(), now = new Date();
+    const date = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    let offset = 0, directorySize = 0;
+    for (const [index, entry] of entries.entries()) {
+      progress(index + 1, entries.length);
+      const name = encoder.encode(entry.filename), size = entry.blob.size;
+      const crc = await checksum(new Uint8Array(await entry.blob.arrayBuffer()), cancelled);
+      const local = new Uint8Array(30 + name.length), l = new DataView(local.buffer);
+      l.setUint32(0, 0x04034b50, true); l.setUint16(4, 20, true); l.setUint16(6, 0x800, true);
+      l.setUint16(10, time, true); l.setUint16(12, date, true); l.setUint32(14, crc, true);
+      l.setUint32(18, size, true); l.setUint32(22, size, true); l.setUint16(26, name.length, true); local.set(name, 30);
+      const central = new Uint8Array(46 + name.length), c = new DataView(central.buffer);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true);
+      c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true);
+      c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, name.length, true); c.setUint32(42, offset, true); central.set(name, 46);
+      parts.push(local, entry.blob); directory.push(central); directorySize += central.length; offset += local.length + size;
+    }
+    if (cancelled()) throw new Error('已取消打包。');
+    const end = new Uint8Array(22), e = new DataView(end.buffer);
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, entries.length, true); e.setUint16(10, entries.length, true);
+    e.setUint32(12, directorySize, true); e.setUint32(16, offset, true);
+    return new Blob([...parts, ...directory, end], { type: 'application/zip' });
+  }
+  return { create };
+})();
+
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const results = [], isLocalFile = location.protocol === 'file:';
+  const MAX_RESULTS = 160 * 1024 * 1024;
+  let libraryPromise = null, loadingTask = null, pdf = null, renderTask = null;
+  let phase = 'idle', cancelled = false, filename = '', targetCount = 0, previewIndex = -1, passwordReply = null;
+  let archiveURL = null, longResult = null;
+  const busy = () => phase !== 'idle';
+  const isLong = () => $('pdfOutput').value === 'long';
+  const sizeText = bytes => bytes >= 1000000 ? (bytes / 1000000).toFixed(2) + ' MB' : (Math.ceil(bytes / 100) / 10).toFixed(1) + ' KB';
+  const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+  function error(message = '') { $('pdfError').textContent = message; $('pdfError').hidden = !message; }
+  function status(message) { $('pdfStatus').textContent = message; }
+  function safeBase() { return filename.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 70) || 'PDF'; }
+  async function library() {
+    if (!libraryPromise) libraryPromise = import('/assets/pdfjs/legacy/build/pdf.min.mjs').then(module => {
+      module.GlobalWorkerOptions.workerSrc = '/assets/pdfjs/legacy/build/pdf.worker.min.mjs'; return module;
+    }).catch(() => { libraryPromise = null; throw new Error('PDF 组件未能加载，请重新打开桌面应用。'); });
+    return libraryPromise;
+  }
+  function selectedPages() {
+    if (!pdf) return [];
+    if ($('pdfAllPages').checked) {
+      if (pdf.numPages > 200) throw new Error('此文档超过 200 页，请选「指定页码」分批转换。');
+      return Array.from({ length: pdf.numPages }, (_, i) => i + 1);
+    }
+    const text = $('pdfRange').value.trim();
+    if (!text || text.length > 2000) throw new Error('请填写页码，例如 1-3, 5。');
+    const pages = new Set();
+    for (const part of text.split(/[,，]/)) {
+      if (!/^\s*\d+\s*(?:-\s*\d+\s*)?$/.test(part)) throw new Error('页码格式不正确，请使用 1-3, 5 这样的写法。');
+      const [start, end = start] = part.trim().split('-').map(Number);
+      if (start < 1 || end < start || end > pdf.numPages) throw new Error('页码须在 1–' + pdf.numPages + ' 之间，范围须从小到大。');
+      if (end - start + 1 > 200) throw new Error('每次最多转换 200 页，请缩小页码范围。');
+      for (let page = start; page <= end; page++) pages.add(page);
+      if (pages.size > 200) throw new Error('每次最多转换 200 页，请缩小页码范围。');
+    }
+    return [...pages].sort((a, b) => a - b);
+  }
+  function longOptions() {
+    const width = Number($('pdfLongWidth').value), gap = Number($('pdfLongGap').value);
+    if (!Number.isInteger(width) || width < 1 || width > 8192) throw new Error('长图宽度须为 1–8192 的整数像素。');
+    if ($('pdfLongGap').value === '' || !Number.isInteger(gap) || gap < 0 || gap > 500) throw new Error('页间距须为 0–500 的整数像素。');
+    return { width, gap };
+  }
+  function pageSummary(pages) {
+    const ranges = [];
+    for (let i = 0; i < pages.length; i++) {
+      const first = pages[i]; let last = first;
+      while (pages[i + 1] === last + 1) last = pages[++i];
+      ranges.push(first === last ? String(first) : first + '–' + last);
+    }
+    return ranges.join('、');
+  }
+  function update() {
+    let selectionError = '', pages = [], optionsError = '';
+    const merged = isLong();
+    try { pages = selectedPages(); } catch (e) { selectionError = e.message; }
+    if (merged) { try { longOptions(); } catch (e) { optionsError = e.message; } }
+    $('pdfChoose').disabled = busy() || isLocalFile; $('pdfInput').disabled = busy() || isLocalFile;
+    $('pdfChoose').textContent = pdf ? '更换 PDF' : '选择 PDF';
+    $('pdfClear').disabled = busy() || !pdf;
+    for (const id of ['pdfOutput', 'pdfFormat', 'pdfDpi', 'pdfAllPages', 'pdfCustomPages', 'pdfLongWidth', 'pdfLongGap']) $(id).disabled = busy() || isLocalFile;
+    $('pdfDpi').disabled = busy() || isLocalFile || merged;
+    $('pdfDpiLabel').hidden = $('pdfDpiHint').hidden = merged; $('pdfLongOptions').hidden = !merged;
+    $('pdfRange').disabled = busy() || isLocalFile || $('pdfAllPages').checked;
+    $('pdfConvert').disabled = busy() || !pdf || !!selectionError || !!optionsError;
+    $('pdfConvert').textContent = merged ? phase === 'merging' ? '正在生成长图…' : '生成长图' : phase === 'rendering' ? '正在转换…' : '转换为图片';
+    $('pdfCancel').hidden = !busy(); $('pdfCancel').textContent = phase === 'archiving' ? '取消打包' : '取消转换'; $('pdfCancel').disabled = cancelled;
+    $('pdfSelection').textContent = pdf ? selectionError || optionsError || '共 ' + pdf.numPages + ' 页，将' + (merged ? '合并 ' + pages.length + ' 页为一张长图。' : '转换 ' + pages.length + ' 页。') : '请选择一个 PDF 文件。';
+    $('pdfRange').setAttribute('aria-invalid', String(!!selectionError));
+    $('pdfDownloadAll').disabled = busy() || (merged ? !longResult : !results.length);
+    $('pdfDownloadAll').textContent = merged ? '保存长图' : phase === 'archiving' ? '正在打包…' : !results.length ? '打包下载 ZIP' : (results.length === targetCount ? '打包下载全部' : '打包下载已完成') + '（' + results.length + ' 页）';
+    $('pdfResultCount').textContent = merged ? longResult ? longResult.pages.length + ' 页 → 1 张 · ' + longResult.width + ' × ' + longResult.height + ' px · ' + sizeText(longResult.blob.size) : '所选页面将合并为一张图片'
+      : results.length ? '已完成 ' + results.length + ' / ' + targetCount + ' 页 · ' + sizeText(results.reduce((sum, item) => sum + item.blob.size, 0)) : '转换后可查看每一页';
+    $('pdfResultsTitle').textContent = merged ? '拼接长图' : '整页图片';
+    $('pdfEmptyTitle').textContent = merged ? '选几页，直接拼成一张长图' : '一页 PDF，一张完整图片';
+    $('pdfEmptyDescription').textContent = merged ? '选择页码和宽度，即可完成转换与拼接。每一页都会完整保留。' : '保留文字、表格和图片的原有排版。转换后可单页保存，也可打包下载全部图片。';
+    $('pdfGallery').hidden = merged; $('pdfLongResult').hidden = !merged || !longResult;
+    $('pdfEmpty').hidden = merged ? !!longResult : !!results.length;
+  }
+  function closePreview() {
+    $('pdfPreviewDialog').close(); $('pdfPreviewImage').removeAttribute('src'); previewIndex = -1;
+  }
+  function clearResults() {
+    closePreview(); results.forEach(item => { URL.revokeObjectURL(item.url); URL.revokeObjectURL(item.thumbnail); }); results.length = 0;
+    $('pdfLongImage').removeAttribute('src'); $('pdfLongPages').textContent = '';
+    if (longResult) { URL.revokeObjectURL(longResult.url); URL.revokeObjectURL(longResult.thumbnail); longResult = null; }
+    $('pdfGallery').replaceChildren(); targetCount = 0;
+    if (archiveURL) { URL.revokeObjectURL(archiveURL); archiveURL = null; }
+    $('pdfProgress').hidden = true; $('pdfProgress').value = 0; update();
+  }
+  async function destroyDocument() {
+    const old = loadingTask; loadingTask = null; pdf = null;
+    if (old) await old.destroy().catch(() => {});
+  }
+  function cancel() {
+    if (!busy()) return;
+    cancelled = true; renderTask?.cancel();
+    passwordReply = null; $('pdfPassword').value = '';
+    if ($('pdfPasswordDialog').open) $('pdfPasswordDialog').close();
+    if (phase === 'loading') loadingTask?.destroy().catch(() => {});
+    status(phase === 'archiving' ? '正在取消打包…' : phase === 'merging' ? '正在取消长图生成…' : '正在取消，已完成页面会保留。'); update();
+  }
+  async function openPDF(files) {
+    if (busy() || !files.length) return;
+    if (isLocalFile) { error('请双击桌面「人像抠图与换底色」应用，再使用 PDF 转图片。'); return; }
+    if (files.length !== 1) { error('请一次选择一个 PDF 文件；每个文档可以批量转换多页。'); return; }
+    const file = files[0];
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { error('请选择 PDF 文件。'); return; }
+    if (!file.size || file.size > 80 * 1024 * 1024) { error('PDF 为空或超过 80 MB，请换一个文件或先拆分文档。'); return; }
+    phase = 'loading'; cancelled = false; error(); clearResults(); status('正在读取 PDF…');
+    try {
+      await destroyDocument(); filename = ''; $('pdfFileInfo').hidden = true;
+      const module = await library(), data = new Uint8Array(await file.arrayBuffer());
+      if (cancelled) return;
+      const base = new URL('/assets/pdfjs/', location.href).href;
+      loadingTask = module.getDocument({ data, cMapUrl: base + 'cmaps/', cMapPacked: true,
+        standardFontDataUrl: base + 'standard_fonts/', wasmUrl: base + 'wasm/', iccUrl: base + 'iccs/',
+        useWorkerFetch: true, disableWorkerRendering: true, stopAtErrors: true, enableXfa: true });
+      loadingTask.onPassword = (reply, reason) => {
+        if (cancelled) return;
+        passwordReply = reply; $('pdfPassword').value = '';
+        $('pdfPasswordMessage').textContent = reason === module.PasswordResponses.INCORRECT_PASSWORD ? '密码不正确，请重新输入。' : '请输入打开文档的密码，仅在本机解锁。';
+        if (!$('pdfPasswordDialog').open) $('pdfPasswordDialog').showModal(); $('pdfPassword').focus();
+      };
+      pdf = await loadingTask.promise;
+      if (pdf.isPureXfa) throw new Error('这是动态 XFA 表单，请先在支持它的阅读器中打印为普通 PDF，再转换图片。');
+      if (cancelled) { await destroyDocument(); return; }
+      filename = file.name; $('pdfFileInfo').textContent = filename + ' · ' + pdf.numPages + ' 页 · ' + sizeText(file.size); $('pdfFileInfo').hidden = false;
+      $('pdfAllPages').checked = true; $('pdfRange').value = '';
+      status('PDF 已就绪，选择导出方式和页码后开始转换。');
+    } catch (e) {
+      await destroyDocument();
+      if (!cancelled) error(e.name === 'InvalidPDFException' ? '无法读取这个 PDF，文件可能损坏。请重新导出后再试。' : e.message || 'PDF 读取失败，请尝试其他文件。');
+      status(cancelled ? '已取消打开 PDF。' : '没有生成图片，请检查文件后重试。');
+    } finally {
+      if (cancelled && !pdf) status('已取消打开 PDF。');
+      passwordReply = null; $('pdfPassword').value = ''; if ($('pdfPasswordDialog').open) $('pdfPasswordDialog').close();
+      phase = 'idle'; update();
+    }
+  }
+  function download(url, name) {
+    const link = document.createElement('a'); link.href = url; link.download = name;
+    document.body.append(link); link.click(); link.remove();
+  }
+  function showPreview(index) {
+    const item = index === -2 ? longResult : results[index]; if (!item) return;
+    previewIndex = index; $('pdfPreviewTitle').textContent = index === -2 ? item.pages.length + ' 页合并长图' : '第 ' + item.page + ' 页 · 整页图片'; $('pdfPreviewImage').src = item.url;
+    $('pdfPreviewSave').textContent = index === -2 ? '保存长图' : '保存这一页';
+    $('pdfPreviewImage').alt = index === -2 ? '完整的 PDF 拼接长图' : '完整的 PDF 页面图片';
+    $('pdfPreviewInfo').textContent = item.width + ' × ' + item.height + ' px · ' + item.format + ' · ' + sizeText(item.blob.size);
+    $('pdfPreviewDialog').showModal(); $('pdfPreviewImage').parentElement.scrollTop = 0;
+  }
+  function appendCard(item, index) {
+    const card = document.createElement('article'); card.className = 'pdf-card'; card.dataset.page = item.page;
+    const preview = document.createElement('button'); preview.type = 'button'; preview.className = 'pdf-card-image'; preview.setAttribute('aria-label', '查看第 ' + item.page + ' 页');
+    const image = new Image(); image.src = item.thumbnail; image.alt = '第 ' + item.page + ' 页缩略图'; image.loading = 'lazy'; preview.append(image); preview.addEventListener('click', () => showPreview(index));
+    const title = document.createElement('h3'); title.textContent = '第 ' + item.page + ' 页';
+    const info = document.createElement('p'); info.textContent = item.width + ' × ' + item.height + ' px · ' + sizeText(item.blob.size);
+    const save = document.createElement('button'); save.type = 'button'; save.className = 'secondary'; save.textContent = '保存 ' + item.format; save.setAttribute('aria-label', '保存第 ' + item.page + ' 页'); save.addEventListener('click', () => download(item.url, item.filename));
+    card.append(preview, title, info, save); $('pdfGallery').append(card);
+  }
+  async function blobFrom(canvas, mime, quality) {
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, quality));
+    if (!blob || blob.type !== mime) throw new Error('无法生成所选格式，请减小输出尺寸后重试。');
+    return blob;
+  }
+  async function convertLong(pages) {
+    let options;
+    try { options = longOptions(); } catch (e) { error(e.message); return; }
+    clearResults(); error(); phase = 'merging'; cancelled = false; targetCount = pages.length; update();
+    $('pdfProgress').hidden = false; $('pdfProgress').max = pages.length;
+    let output = null, small = null, current = 0;
+    try {
+      const dimensions = [];
+      // Inspect page geometry first: refuse oversized output before allocating or rendering it.
+      for (const number of pages) {
+        if (cancelled) return;
+        current = number; status('正在检查第 ' + number + ' 页尺寸…');
+        const page = await pdf.getPage(number);
+        try {
+          const viewport = page.getViewport({ scale: 1 });
+          if (!Number.isFinite(viewport.width) || !Number.isFinite(viewport.height) || viewport.width <= 0 || viewport.height <= 0) throw new Error('页面尺寸无效，请尝试重新导出 PDF。');
+          dimensions.push({ number, width: viewport.width, ratio: viewport.height / viewport.width });
+        } finally { page.cleanup(); }
+        await pause();
+      }
+      current = 0;
+      const layoutAt = width => {
+        const heights = dimensions.map(page => Math.max(1, Math.ceil(page.ratio * width - 1e-7)));
+        const height = heights.reduce((sum, value) => sum + value, 0) + options.gap * (pages.length - 1);
+        return { width, height, heights };
+      };
+      const fits = value => Number.isSafeInteger(value.height) && value.height <= 32760 && value.width * value.height <= 32000000;
+      const layout = layoutAt(options.width);
+      if (!fits(layout)) {
+        let suggested = 0, low = 1, high = options.width;
+        while (low <= high) { const middle = Math.floor((low + high) / 2); if (fits(layoutAt(middle))) { suggested = middle; low = middle + 1; } else high = middle - 1; }
+        throw new Error('长图超过高度 32760 px 或总计 3200 万像素的上限。' + (suggested ? '可将宽度调为 ' + suggested + ' px 或更小，也可减少页数或间距。' : '请减少页数或页间距后重试。'));
+      }
+      if (cancelled) return;
+      output = Object.assign(document.createElement('canvas'), { width: layout.width, height: layout.height });
+      const context = output.getContext('2d'); if (!context) throw new Error('内存不足，请减小长图宽度后重试。');
+      context.fillStyle = '#ffffff'; context.fillRect(0, 0, layout.width, layout.height);
+      let top = 0;
+      for (const [index, geometry] of dimensions.entries()) {
+        if (cancelled) return;
+        current = geometry.number; status('正在合并第 ' + current + ' 页…（' + (index + 1) + ' / ' + pages.length + '）');
+        let page = null, pageCanvas = null;
+        try {
+          page = await pdf.getPage(current); if (cancelled) return;
+          const viewport = page.getViewport({ scale: layout.width / geometry.width });
+          pageCanvas = Object.assign(document.createElement('canvas'), { width: layout.width, height: layout.heights[index] });
+          const pageContext = pageCanvas.getContext('2d'); if (!pageContext) throw new Error('内存不足，请减小长图宽度后重试。');
+          renderTask = page.render({ canvasContext: pageContext, viewport, background: '#ffffff' });
+          await renderTask.promise; renderTask = null; if (cancelled) return;
+          context.drawImage(pageCanvas, 0, top); top += layout.heights[index] + options.gap;
+          $('pdfProgress').value = index + 1;
+        } finally { renderTask = null; if (pageCanvas) pageCanvas.width = pageCanvas.height = 0; page?.cleanup(); }
+        await pause();
+      }
+      if (cancelled) return;
+      current = 0;
+      status('正在生成完整长图…');
+      const format = $('pdfFormat').value, extension = format === 'jpeg' ? 'jpg' : 'png';
+      const blob = await blobFrom(output, 'image/' + format, .92);
+      if (blob.size > MAX_RESULTS) throw new Error('长图文件超过 160 MB，请减小宽度或改选 JPG。');
+      if (cancelled) return;
+      const scale = Math.min(1, 480 / layout.width, 8192 / layout.height, Math.sqrt(2000000 / (layout.width * layout.height)));
+      small = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(layout.width * scale)), height: Math.max(1, Math.round(layout.height * scale)) });
+      const smallContext = small.getContext('2d'); if (!smallContext) throw new Error('无法创建预览，请减小长图宽度。');
+      smallContext.drawImage(output, 0, 0, small.width, small.height);
+      const thumbnail = await blobFrom(small, 'image/png'); if (cancelled) return;
+      longResult = { width: layout.width, height: layout.height, pages: [...pages], blob, format: extension.toUpperCase(),
+        filename: safeBase() + '-长图-' + pages.length + '页-' + layout.width + 'x' + layout.height + '.' + extension,
+        url: URL.createObjectURL(blob), thumbnail: URL.createObjectURL(thumbnail) };
+      $('pdfLongImage').src = longResult.thumbnail; $('pdfLongImage').parentElement.scrollTop = 0;
+      $('pdfLongPages').textContent = '包含第 ' + pageSummary(pages) + ' 页 · ' + longResult.format;
+      status('已将 ' + pages.length + ' 页合并为一张长图，可直接保存。');
+    } catch (e) {
+      if (e.name === 'RenderingCancelledException') cancelled = true;
+      if (!cancelled) { error((current ? '第 ' + current + ' 页：' : '') + (e.message || '长图生成失败，请减小宽度后重试。')); status('未生成完整长图，请调整后重试。'); }
+    } finally {
+      if (output) output.width = output.height = 0; if (small) small.width = small.height = 0;
+      if (cancelled) status('已取消，未保存不完整的长图。可重新生成。');
+      phase = 'idle'; $('pdfProgress').hidden = true; update();
+    }
+  }
+  async function convert() {
+    if (busy() || !pdf) return;
+    let pages;
+    try { pages = selectedPages(); } catch (e) { error(e.message); return; }
+    if (isLong()) return convertLong(pages);
+    clearResults(); error(); cancelled = false; phase = 'rendering'; targetCount = pages.length; update();
+    $('pdfProgress').hidden = false; $('pdfProgress').max = pages.length;
+    const dpi = Number($('pdfDpi').value), format = $('pdfFormat').value, extension = format === 'jpeg' ? 'jpg' : 'png';
+    let totalBytes = 0, current = 0;
+    try {
+      for (const number of pages) {
+        if (cancelled) break;
+        current = number; status('正在转换第 ' + number + ' 页…（已完成 ' + results.length + ' / ' + pages.length + '）');
+        let page = null, output = null, small = null;
+        try {
+          page = await pdf.getPage(number); if (cancelled) break;
+          const viewport = page.getViewport({ scale: dpi / 72 });
+          // Ignore floating-point noise at whole-pixel boundaries (e.g. 2000.0000000002).
+          const width = Math.ceil(viewport.width - 1e-7), height = Math.ceil(viewport.height - 1e-7);
+          if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || width * height > 32000000 || Math.max(width, height) > 16384) throw new Error('这一页尺寸过大或无效，请降低清晰度或单独处理该页。');
+          output = Object.assign(document.createElement('canvas'), { width, height });
+          const context = output.getContext('2d'); if (!context) throw new Error('内存不足，请降低清晰度或分批转换。');
+          renderTask = page.render({ canvasContext: context, viewport, background: '#ffffff' });
+          await renderTask.promise; renderTask = null; if (cancelled) break;
+          const blob = await blobFrom(output, 'image/' + format, .92);
+          if (totalBytes + blob.size > MAX_RESULTS) throw new Error('本批图片总大小超过 160 MB。请减少页码或改选 JPG，已完成页面可以保存。');
+          const scale = Math.min(1, 320 / width, 360 / height);
+          small = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) });
+          small.getContext('2d').drawImage(output, 0, 0, small.width, small.height);
+          const thumbnail = await blobFrom(small, 'image/png'); if (cancelled) break;
+          const item = { page: number, width, height, blob, format: extension.toUpperCase(), filename: safeBase() + '-第' + String(number).padStart(4, '0') + '页.' + extension,
+            url: URL.createObjectURL(blob), thumbnail: URL.createObjectURL(thumbnail) };
+          totalBytes += blob.size; results.push(item); appendCard(item, results.length - 1); $('pdfProgress').value = results.length; update();
+        } finally { renderTask = null; if (output) output.width = output.height = 0; if (small) small.width = small.height = 0; page?.cleanup(); }
+        await pause();
+      }
+      status(cancelled ? '已取消。已完成 ' + results.length + ' / ' + pages.length + ' 页，可保存已完成页面。' : '转换完成：' + results.length + ' 页，可单页保存或打包下载。');
+    } catch (e) {
+      if (cancelled || e.name === 'RenderingCancelledException') status('已取消。已完成 ' + results.length + ' / ' + pages.length + ' 页，可保存已完成页面。');
+      else { error('第 ' + current + ' 页转换失败：' + (e.message || '请降低清晰度后重试。')); status('已完成 ' + results.length + ' / ' + pages.length + ' 页。已完成图片保留，后续页面尚未转换。'); }
+    } finally { phase = 'idle'; $('pdfProgress').hidden = true; update(); }
+  }
+  $('pdfDownloadAll').addEventListener('click', async () => {
+    if (isLong()) {
+      if (!busy() && longResult) { download(longResult.url, longResult.filename); status('已生成长图下载：' + longResult.filename); }
+      return;
+    }
+    if (busy() || !results.length) return;
+    phase = 'archiving'; cancelled = false; error(); update();
+    try {
+      const archive = await window.PhotoZip.create(results, (index, total) => status('正在打包 ' + index + ' / ' + total + ' 页…'), () => cancelled);
+      if (archiveURL) URL.revokeObjectURL(archiveURL); archiveURL = URL.createObjectURL(archive);
+      download(archiveURL, safeBase() + '-图片-' + results.length + '页.zip'); status('已生成 ZIP 下载，内含 ' + results.length + ' 张整页图片。');
+    } catch (e) { status(e.message || '打包失败，仍可单页保存图片。'); }
+    finally { phase = 'idle'; update(); }
+  });
+  $('pdfChoose').addEventListener('click', () => $('pdfInput').click());
+  $('pdfInput').addEventListener('change', event => { openPDF([...event.target.files]); event.target.value = ''; });
+  $('pdfClear').addEventListener('click', async () => {
+    if (busy()) return;
+    phase = 'loading'; clearResults(); error(); await destroyDocument(); filename = ''; $('pdfFileInfo').hidden = true;
+    phase = 'idle'; status('已清空，请选择另一个 PDF。'); update();
+  });
+  for (const id of ['pdfOutput', 'pdfDpi', 'pdfFormat', 'pdfAllPages', 'pdfCustomPages', 'pdfRange', 'pdfLongWidth', 'pdfLongGap']) $(id).addEventListener('input', () => {
+    if (busy()) return;
+    clearResults(); error(); status(pdf ? '输出设置已更新，请重新转换。' : '请选择 PDF 文件。'); update();
+  });
+  $('pdfConvert').addEventListener('click', convert); $('pdfCancel').addEventListener('click', cancel);
+  $('pdfPasswordCancel').addEventListener('click', cancel);
+  $('pdfPasswordDialog').addEventListener('cancel', event => { event.preventDefault(); cancel(); });
+  $('pdfPasswordForm').addEventListener('submit', event => {
+    event.preventDefault(); if (!passwordReply) return;
+    const reply = passwordReply, password = $('pdfPassword').value; passwordReply = null; $('pdfPassword').value = ''; $('pdfPasswordDialog').close(); reply(password);
+  });
+  for (const id of ['pdfPreviewClose', 'pdfPreviewBack']) $(id).addEventListener('click', closePreview);
+  $('pdfPreviewDialog').addEventListener('cancel', event => { event.preventDefault(); closePreview(); });
+  $('pdfPreviewSave').addEventListener('click', () => { const item = previewIndex === -2 ? longResult : results[previewIndex]; if (item) download(item.url, item.filename); });
+  $('pdfLongOpen').addEventListener('click', () => showPreview(-2));
+  window.PhotoFileDrop.register({ id: 'pdf', zone: 'pdfDrop', input: 'pdfInput', onFiles: openPDF,
+    blocked: () => isLocalFile ? 'PDF 拖入请先双击桌面「人像抠图与换底色」应用。' : busy() ? 'PDF 正在处理，请等待完成或先取消，再拖入新文件。' : '' });
+  $('pdfLocalHint').hidden = !isLocalFile; update();
+})();
+
+</script>
+</body>
+</html>

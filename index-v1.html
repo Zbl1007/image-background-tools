@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="给透明图片填充底色。本地处理，原尺寸导出。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>底色 · 图片背景填充</title>
+<style>
+:root{color-scheme:light;--page:#f7f8fa;--surface:#fff;--ink:#1a1d1e;--muted:#6b7280;--line:#e5e7eb;--accent:#2d7a5f;--accent-hover:#236a50;--soft:#eef5f1;--grid:#f0f1f3;--error:#dc4a42;--shadow:0 1px 3px #0000000f,0 4px 12px #0000000a;--radius:10px;--radius-sm:6px;--picked:#ffffff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;color:var(--ink);background:var(--page)}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.4}button,input,select{outline-offset:4px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent)}button{transition:background .15s,transform .15s}button:not(:disabled):active{transform:translateY(1px)}[hidden]{display:none!important}p,h1,h2{margin:0;text-wrap:pretty}
+.app{max-width:1192px;margin:auto;padding:24px 36px 20px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:24px;height:24px;background:var(--accent);border-radius:6px}.brand-name{font-size:17px;font-weight:650;letter-spacing:1px}.brand-sub{font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:12px;margin-left:4px}.local{font-size:12px;color:var(--accent);display:flex;gap:7px;align-items:center}.local::before{content:"";width:6px;height:6px;background:var(--accent);border-radius:50%}
+.intro{margin:20px 0 16px}.eyebrow{font-size:10px;color:var(--accent);letter-spacing:2px;margin-bottom:6px;font-weight:600}.intro h1{font-size:22px;letter-spacing:-.3px;font-weight:600;line-height:1.4}.intro p{margin-top:6px;font-size:13px;color:var(--muted)}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) 300px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);overflow:hidden}.preview{min-width:0;padding:18px;display:flex;flex-direction:column}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;margin-bottom:12px}.toolbar-label{font-size:13px;font-weight:600}.segmented{display:flex;gap:2px;padding:2px;background:var(--page);border-radius:6px}.segmented button{border:0;background:transparent;font-size:12px;border-radius:4px;padding:6px 10px;color:var(--muted)}.segmented button[aria-pressed=true]{color:var(--ink);background:var(--surface);box-shadow:0 1px 4px #00000010}
+.stage{height:414px;position:relative;display:flex;align-items:center;justify-content:center;background:var(--page);border-radius:8px;overflow:hidden;border:1px dashed var(--line)}.stage.dragover{border:2px dashed var(--accent);background:var(--soft)}.stage.has-image{border:1px solid var(--line);background:var(--page)}.empty{text-align:center;padding:28px}.empty-art{width:48px;height:48px;border:1.5px dashed var(--line);border-radius:10px;margin:0 auto 16px;position:relative;background:var(--surface)}.empty-art::after{display:none}.empty h2{font-size:15px;font-weight:600;margin-bottom:6px}.empty p{font-size:13px;color:var(--muted);line-height:1.8}.primary{border:1px solid var(--accent);background:var(--accent);color:var(--surface);border-radius:6px;padding:9px 18px;font-size:13px;font-weight:500}.primary:hover:not(:disabled){background:var(--accent-hover)}.empty .primary{margin:14px 0 10px}.shortcut{font-size:12px!important}.canvas-wrap{width:100%;height:100%;padding:22px;display:flex;align-items:center;justify-content:center}.canvas-wrap canvas{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;box-shadow:0 2px 8px #00000010;background-color:var(--surface);background-image:conic-gradient(var(--grid) 25%,transparent 0 50%,var(--grid) 0 75%,transparent 0);background-size:16px 16px}.preview-footer{min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:16px;font-size:12px;color:var(--muted)}#fileInfo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.text-btn{background:none;border:0;color:var(--accent);font-size:12px;white-space:nowrap;padding:6px}.text-btn:hover{background:var(--soft);border-radius:5px}
+.settings{padding:20px 20px;border-left:1px solid var(--line);display:flex;flex-direction:column}.section-label{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:14px}.step{font-size:10px;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.swatch{border:0;background:transparent;padding:3px 0;color:var(--muted);font-size:11px;display:flex;align-items:center;flex-direction:column;gap:8px}.swatch-dot{width:28px;height:28px;border-radius:50%;background:var(--swatch);border:1px solid #242a261a;position:relative}.swatch[aria-pressed=true] .swatch-dot::after{content:"";position:absolute;inset:-5px;border:2px solid var(--accent);border-radius:50%}.swatch[aria-pressed=true]{color:var(--accent)}.swatch:hover .swatch-dot{box-shadow:0 2px 7px #0000001a}.field-label{display:block;font-size:12px;color:var(--muted);margin-bottom:10px}.color-field{display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;padding:6px;gap:10px}.color-field input[type=color]{appearance:none;-webkit-appearance:none;width:32px;height:32px;padding:0;overflow:hidden;border:0;border-radius:5px;background:none;cursor:pointer;flex-shrink:0}.color-field input[type=color]::-webkit-color-swatch-wrapper{padding:0}.color-field input[type=color]::-webkit-color-swatch{border:1px solid var(--line);border-radius:5px}.color-field input[type=color]::-moz-color-swatch{border:1px solid var(--line);border-radius:5px}.color-field input[type=text]{width:100%;min-width:0;border:0;color:var(--ink);font:13px Menlo,monospace;background:transparent;padding:5px 0}.field-error{font-size:12px;line-height:1.5;color:var(--error);margin-top:8px}.color-name{font-size:12px;color:var(--muted);margin-top:11px}.export-section{margin-top:auto;padding-top:18px}.export-section .section-label{margin-bottom:16px}.format-options{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.format-options label{flex:1;position:relative;text-align:center;cursor:pointer}.format-options input{position:absolute;opacity:0;width:1px;height:1px}.format-options span{display:block;padding:11px;font-size:13px;color:var(--muted)}.format-options input:checked+span{background:var(--soft);color:var(--accent);font-weight:600}.format-options input:focus-visible+span{outline:2px solid var(--accent);outline-offset:-3px}.export-note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:11px;min-height:41px}.download{width:100%;margin-top:12px;padding:11px 12px}.status{font-size:12px;line-height:1.6;min-height:20px;color:var(--muted);padding:0 3px;margin-top:14px}.status.error{color:var(--error)}.bottom{display:flex;justify-content:space-between;gap:16px;padding-top:18px;font-size:11px;color:var(--muted);line-height:1.7}
+@media(min-width:1400px){.app{padding-top:32px}.intro{margin-top:20px}.stage{height:470px}}
+@media(max-width:760px){.app{padding:24px 18px}.brand-sub{display:none}.intro{margin:30px 0 22px}.intro h1{font-size:28px}.intro p{font-size:13px;line-height:1.8}.workbench{grid-template-columns:1fr}.preview{padding:16px}.stage{height:320px}.settings{border-left:0;border-top:1px solid var(--line);padding:23px}.swatches{grid-template-columns:repeat(8,1fr);gap:10px}.swatch-dot{width:30px;height:30px}.export-section{padding-top:24px}.bottom{flex-direction:column;gap:5px}.export-note{min-height:0}}
+@media(max-width:390px){.swatches{grid-template-columns:repeat(4,1fr)}.stage{height:280px}.intro h1{font-size:26px}.canvas-wrap{padding:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">底色</span><span class="brand-sub">图片背景填充</span></div><span class="local">本地处理 · 无需联网</span></header>
+  <div class="intro"><div class="eyebrow">A LITTLE COLOR, A NEW BACKGROUND</div><h1>给图片，换个底色。</h1><p>放入已经抠好的透明图片，选一个喜欢的颜色，就完成了。</p></div>
+  <section class="workbench" aria-label="图片底色编辑器">
+    <div class="preview">
+      <div class="toolbar"><span class="toolbar-label">画布预览</span><div class="segmented" aria-label="预览模式"><button id="resultView" type="button" aria-pressed="true" disabled>填色效果</button><button id="originalView" type="button" aria-pressed="false" disabled>透明原图</button></div></div>
+      <div class="stage" id="dropZone">
+        <div class="empty" id="emptyState"><div class="empty-art" aria-hidden="true"></div><h2>把图片拖到这里</h2><p>支持透明 PNG、WebP 等图片</p><button class="primary" id="chooseFile" type="button">选择图片</button><p class="shortcut">也可以直接按 ⌘ V 粘贴图片</p></div>
+        <div class="canvas-wrap" id="canvasWrap" hidden><canvas id="previewCanvas" role="img" aria-label="图片底色效果预览"></canvas></div>
+      </div>
+      <div class="preview-footer"><span id="fileInfo">保留原图尺寸与透明边缘</span><button class="text-btn" id="replaceFile" type="button" hidden>更换图片</button></div>
+    </div>
+    <aside class="settings" aria-label="底色与导出设置">
+      <section><h2 class="section-label"><span class="step">1</span>选择底色</h2>
+      <div class="swatches" id="swatches">
+        <button class="swatch" type="button" data-color="#FFFFFF" data-name="纯白" aria-label="纯白底色" aria-pressed="true"><span class="swatch-dot" style="--swatch:#ffffff"></span>纯白</button>
+        <button class="swatch" type="button" data-color="#F4EBDD" data-name="奶油" aria-label="奶油底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#f4ebdd"></span>奶油</button>
+        <button class="swatch" type="button" data-color="#E4E7EB" data-name="浅灰" aria-label="浅灰底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#e4e7eb"></span>浅灰</button>
+        <button class="swatch" type="button" data-color="#242A26" data-name="深黑" aria-label="深黑底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#242a26"></span>深黑</button>
+        <button class="swatch" type="button" data-color="#438EDB" data-name="证件蓝" aria-label="证件蓝底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#438edb"></span>证件蓝</button>
+        <button class="swatch" type="button" data-color="#D94646" data-name="证件红" aria-label="证件红底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#d94646"></span>证件红</button>
+        <button class="swatch" type="button" data-color="#DCE7D8" data-name="鼠尾草" aria-label="鼠尾草底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#dce7d8"></span>鼠尾草</button>
+        <button class="swatch" type="button" data-color="#F3DDE1" data-name="浅粉" aria-label="浅粉底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#f3dde1"></span>浅粉</button>
+      </div>
+      <label class="field-label" for="hexColor">自定义颜色</label><div class="color-field"><input type="color" id="colorPicker" value="#ffffff" aria-label="打开颜色选择器"><input type="text" id="hexColor" value="#FFFFFF" maxlength="7" autocomplete="off" spellcheck="false" aria-label="十六进制颜色" aria-describedby="colorError"></div><p class="field-error" id="colorError" hidden>请输入 3 位或 6 位色号，例如 #FFFFFF。</p><p class="color-name" id="colorName">当前底色：纯白</p></section>
+      <section class="export-section"><h2 class="section-label"><span class="step">2</span>保存图片</h2><div class="format-options" role="group" aria-label="导出格式"><label><input type="radio" name="format" value="png" checked><span>PNG</span></label><label><input type="radio" name="format" value="jpeg"><span>JPG</span></label></div><p class="export-note" id="exportNote">无损画质，适合保留清晰边缘。<br>按原图尺寸导出，已填充所选底色。</p><button class="primary download" type="button" id="download" disabled>导出图片</button></section>
+    </aside>
+  </section>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <footer class="bottom"><span>图片只在你的浏览器中处理，不会上传。</span><span>适用于已抠图的透明图片 · 不含自动抠图</span></footer>
+  <input id="fileInput" type="file" accept="image/png,image/webp,image/jpeg,image/gif,image/avif,image/bmp" hidden>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const canvas = $('previewCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const state = { image: null, filename: '', color: '#FFFFFF', original: false, loading: false, exporting: false, loadId: 0, validColor: true };
+  const presets = Array.from(document.querySelectorAll('.swatch'));
+  function status(message, error = false) { $('status').textContent = message; $('status').classList.toggle('error', error); }
+  function updateButtons() {
+    $('download').disabled = !state.image || state.loading || state.exporting || !state.validColor;
+    $('resultView').disabled = $('originalView').disabled = !state.image || state.loading;
+    $('download').textContent = state.exporting ? '正在导出…' : '导出图片';
+  }
+  function render() {
+    if (!state.image) return;
+    const ratio = Math.min(1, 1600 / Math.max(state.image.naturalWidth, state.image.naturalHeight));
+    const w = Math.max(1, Math.round(state.image.naturalWidth * ratio));
+    const h = Math.max(1, Math.round(state.image.naturalHeight * ratio));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx.clearRect(0, 0, w, h);
+    if (!state.original) { ctx.fillStyle = state.color; ctx.fillRect(0, 0, w, h); }
+    ctx.drawImage(state.image, 0, 0, w, h);
+    $('originalView').setAttribute('aria-pressed', String(state.original));
+    $('resultView').setAttribute('aria-pressed', String(!state.original));
+    canvas.setAttribute('aria-label', state.original ? '原图，棋盘格表示透明区域' : '已填充 ' + state.color + ' 底色的图片');
+  }
+  function setColor(value, rewrite = true) {
+    let color = value.trim().replace(/^#/, '');
+    if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) {
+      state.validColor = false; $('hexColor').setAttribute('aria-invalid', 'true'); $('colorError').hidden = false; updateButtons(); return;
+    }
+    if (color.length === 3) color = color.split('').map(c => c + c).join('');
+    state.color = '#' + color.toUpperCase(); state.validColor = true; state.original = false;
+    $('colorPicker').value = state.color;
+    if (rewrite) $('hexColor').value = state.color;
+    $('hexColor').removeAttribute('aria-invalid'); $('colorError').hidden = true;
+    let name = state.color;
+    presets.forEach(button => { const selected = button.dataset.color === state.color; button.setAttribute('aria-pressed', String(selected)); if (selected) name = button.dataset.name; });
+    $('colorName').textContent = '当前底色：' + name;
+    updateButtons(); render();
+  }
+  async function loadFile(file) {
+    if (!file) return;
+    const id = ++state.loadId;
+    state.loading = true; updateButtons(); status('正在读取图片…');
+    let url;
+    try {
+      if (!/\.(png|webp|jpe?g|gif|avif|bmp)$/i.test(file.name) && !/^image\/(png|webp|jpeg|gif|avif|bmp)$/.test(file.type)) throw new Error('请选择 PNG、WebP、JPG 等图片文件。HEIC 请先在「预览」中导出为 PNG。');
+      if (file.size > 80 * 1024 * 1024) throw new Error('图片超过 80 MB，请先缩小文件后再试。');
+      url = URL.createObjectURL(file);
+      const image = new Image();
+      await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error('无法读取这张图片，请尝试在「预览」中重新导出为 PNG。')); image.src = url; });
+      if (id !== state.loadId) return;
+      if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 32000000 || Math.max(image.naturalWidth, image.naturalHeight) > 16384) throw new Error('图片尺寸过大。请使用 3200 万像素以内、单边不超过 16384 像素的图片。');
+      // Freeze animated formats to one still frame for consistent preview and export.
+      let still = image;
+      if (/image\/(gif|webp|avif)/.test(file.type) || /\.(gif|webp|avif)$/i.test(file.name)) {
+        const frozen = document.createElement('canvas'); frozen.width = image.naturalWidth; frozen.height = image.naturalHeight;
+        frozen.getContext('2d').drawImage(image, 0, 0);
+        still = new Image(); still.src = frozen.toDataURL('image/png'); await still.decode();
+        frozen.width = frozen.height = 0;
+      }
+      if (id !== state.loadId) return;
+      state.image = still; state.filename = file.name || '图片'; state.original = false;
+      $('emptyState').hidden = true; $('canvasWrap').hidden = false; $('replaceFile').hidden = false; $('dropZone').classList.add('has-image');
+      const info = state.filename + ' · ' + still.naturalWidth + ' × ' + still.naturalHeight + ' px';
+      $('fileInfo').textContent = info; $('fileInfo').title = info;
+      render();
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      // Inspect the source separately: the result canvas already has an opaque background.
+      ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(still, 0, 0, canvas.width, canvas.height);
+      const source = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let hasAlpha = false;
+      for (let i = 3; i < source.length; i += 4) { if (source[i] < 255) { hasAlpha = true; break; } }
+      ctx.putImageData(pixels, 0, 0);
+      status(hasAlpha ? '图片已就绪，选择底色后即可导出。' : '未检测到透明区域，填底色可能看不出变化。请导入保留透明背景的 PNG。');
+    } catch (error) { if (id === state.loadId) status(error.message || '图片处理失败，请尝试另一张图片。', true); }
+    finally { if (url) URL.revokeObjectURL(url); if (id === state.loadId) { state.loading = false; updateButtons(); } }
+  }
+  $('chooseFile').addEventListener('click', () => $('fileInput').click());
+  $('replaceFile').addEventListener('click', () => $('fileInput').click());
+  $('fileInput').addEventListener('change', event => { loadFile(event.target.files[0]); event.target.value = ''; });
+  presets.forEach(button => button.addEventListener('click', () => setColor(button.dataset.color)));
+  $('colorPicker').addEventListener('input', event => setColor(event.target.value));
+  $('hexColor').addEventListener('input', event => setColor(event.target.value, false));
+  $('hexColor').addEventListener('change', event => setColor(event.target.value));
+  $('originalView').addEventListener('click', () => { state.original = true; render(); });
+  $('resultView').addEventListener('click', () => { state.original = false; render(); });
+  document.querySelectorAll('input[name=format]').forEach(input => input.addEventListener('change', () => {
+    $('exportNote').replaceChildren(document.createTextNode(input.value === 'png' ? '无损画质，适合保留清晰边缘。' : '高质量压缩，适合分享与上传。'), document.createElement('br'), document.createTextNode('按原图尺寸导出，已填充所选底色。'));
+  }));
+  let dragDepth = 0;
+  document.addEventListener('dragenter', event => { event.preventDefault(); dragDepth++; $('dropZone').classList.add('dragover'); });
+  document.addEventListener('dragover', event => event.preventDefault());
+  document.addEventListener('dragleave', event => { event.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; $('dropZone').classList.remove('dragover'); } });
+  document.addEventListener('drop', event => { event.preventDefault(); dragDepth = 0; $('dropZone').classList.remove('dragover'); loadFile(event.dataTransfer.files[0]); });
+  document.addEventListener('paste', event => {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable) return;
+    const item = Array.from(event.clipboardData?.items || []).find(entry => entry.type.startsWith('image/'));
+    if (item) { event.preventDefault(); loadFile(item.getAsFile()); }
+  });
+  $('download').addEventListener('click', async () => {
+    if (!state.image || !state.validColor || state.exporting || state.loading) return;
+    state.exporting = true; updateButtons(); status('正在生成原尺寸图片…');
+    const output = document.createElement('canvas');
+    const image = state.image, color = state.color, filename = state.filename;
+    const format = document.querySelector('input[name=format]:checked').value;
+    try {
+      output.width = image.naturalWidth; output.height = image.naturalHeight;
+      const context = output.getContext('2d');
+      if (!context) throw new Error('浏览器内存不足，请缩小图片后重试。');
+      context.fillStyle = color; context.fillRect(0, 0, output.width, output.height); context.drawImage(image, 0, 0);
+      const blob = await new Promise(resolve => output.toBlob(resolve, 'image/' + format, 0.95));
+      if (!blob) throw new Error('导出失败，请缩小图片后重试。');
+      const url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = filename.replace(/\.[^.]+$/, '') + '-底色' + color.slice(1) + '.' + (format === 'jpeg' ? 'jpg' : 'png');
+      document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      status('已生成 ' + output.width + ' × ' + output.height + ' 的 ' + (format === 'jpeg' ? 'JPG' : 'PNG') + '，请在浏览器下载记录中查看。');
+    } catch (error) { status(error.message || '导出失败，请重试。', true); }
+    finally { output.width = output.height = 0; state.exporting = false; updateButtons(); }
+  });
+})();
+</script>
+</body>
+</html>

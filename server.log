@@ -1,0 +1,84 @@
+Portrait background tool ready at http://127.0.0.1:18765
+"GET /api/health HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+"GET / HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+"GET / HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+"GET / HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+"GET / HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+"GET / HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+"GET / HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+Portrait mask: (2830, 4020), 21.8s
+"POST /api/remove-background HTTP/1.1" 200 -
+Released idle model memory
+Portrait mask: (2830, 4020), 19.7s
+"POST /api/remove-background HTTP/1.1" 200 -
+Portrait mask: (960, 1344), 17.6s
+"POST /api/remove-background HTTP/1.1" 200 -
+Released idle model memory
+"GET /api/health HTTP/1.1" 200 -
+"GET /api/health HTTP/1.1" 200 -
+Portrait background tool ready at http://127.0.0.1:18765
+GET /api/health 200
+GET /api/health 200
+POST /api/launch 200
+GET /api/health 200
+POST /api/launch 200
+No active pages or exit requested; stopping local service
+Local service stopped
+Portrait background tool ready at http://127.0.0.1:18765
+GET /api/health 200
+GET /api/health 200
+POST /api/launch 200
+GET / 200
+GET /api/health 200
+GET /api/health 200
+GET / 200
+GET /api/health 200
+GET /api/health 200
+POST /api/quit 202
+GET /api/health 200
+No active pages or exit requested; stopping local service
+Local service stopped
+Portrait background tool ready at http://127.0.0.1:18765
+GET /api/health 200
+GET /api/health 200
+POST /api/launch 200
+GET / 200
+GET /api/health 200
+No active pages or exit requested; stopping local service
+Local service stopped
+Portrait background tool ready at http://127.0.0.1:18765
+GET /api/health 200
+GET /api/health 200
+POST /api/launch 200
+GET / 200
+GET /api/health 200
+GET /assets/pdfjs/legacy/build/pdf.min.mjs 200
+GET /assets/pdfjs/legacy/build/pdf.worker.min.mjs 200
+GET /assets/pdfjs/wasm/qcms_bg.wasm 200
+GET /assets/pdfjs/legacy/build/pdf.worker.min.mjs 200
+GET /assets/pdfjs/legacy/build/pdf.worker.min.mjs 200
+GET /assets/pdfjs/legacy/build/pdf.worker.min.mjs 200
+GET /assets/pdfjs/legacy/build/pdf.worker.min.mjs 200
+GET /assets/pdfjs/wasm/qcms_bg.wasm 200
+No active pages or exit requested; stopping local service
+Local service stopped
+Portrait background tool ready at http://127.0.0.1:18765
+GET /api/health 200
+GET /api/health 200
+POST /api/launch 200
+GET / 200
+GET /api/health 200
+GET /assets/pdfjs/legacy/build/pdf.min.mjs 200
+GET /assets/pdfjs/legacy/build/pdf.worker.min.mjs 200
+No active pages or exit requested; stopping local service
+Local service stopped
