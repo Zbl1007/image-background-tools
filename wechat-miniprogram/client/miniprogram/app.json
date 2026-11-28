@@ -5,6 +5,13 @@
     "pages/collage/index",
     "pages/pdf/index"
   ],
+  "usingComponents": {
+    "color-chips": "/components/color-chips/index",
+    "stage": "/components/stage/index",
+    "job-progress": "/components/job-progress/index",
+    "check-sheet": "/components/check-sheet/index",
+    "privacy-popup": "/components/privacy-popup/index"
+  },
   "window": {
     "navigationBarTitleText": "底色",
     "navigationBarBackgroundColor": "#FFFFFF",

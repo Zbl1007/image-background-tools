@@ -1,0 +1,4 @@
+<view class="work-stage" style="aspect-ratio: {{ratio}};">
+  <slot wx:if="{{empty}}" name="empty" />
+  <slot wx:else />
+</view>

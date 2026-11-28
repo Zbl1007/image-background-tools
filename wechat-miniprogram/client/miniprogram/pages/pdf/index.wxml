@@ -5,3 +5,4 @@
     <text class="stage-empty-title">暂无 PDF 文件</text>
   </view>
 </view>
+<privacy-popup />

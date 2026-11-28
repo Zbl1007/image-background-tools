@@ -5,12 +5,16 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p .",
+    "lint:mp": "node scripts/lint-mp.mjs",
     "e2e": "node scripts/e2e-smoke.js"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "htmlparser2": "^10.1.0",
+    "jsonc-parser": "^3.3.1",
     "miniprogram-api-typings": "^5.3.1",
     "miniprogram-automator": "^0.13.0",
+    "postcss": "^8.5.34",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"
   }

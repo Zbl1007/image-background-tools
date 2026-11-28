@@ -1,0 +1,20 @@
+.job-progress {
+  display: flex;
+  gap: 20rpx;
+  align-items: center;
+}
+
+.job-progress-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.job-progress-cancel {
+  flex: none;
+  height: 64rpx;
+  margin: 0;
+  padding: 0 12rpx;
+  font-size: 26rpx;
+}

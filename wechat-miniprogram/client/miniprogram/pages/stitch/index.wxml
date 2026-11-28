@@ -5,3 +5,4 @@
     <text class="stage-empty-title">暂无拼接素材</text>
   </view>
 </view>
+<privacy-popup />

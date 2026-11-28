@@ -91,6 +91,17 @@ page {
   color: var(--error);
 }
 
+.modal-mask {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  background: rgba(31, 37, 43, .6);
+}
+
 .tool-placeholder {
   padding: 36rpx 32rpx 48rpx;
 }

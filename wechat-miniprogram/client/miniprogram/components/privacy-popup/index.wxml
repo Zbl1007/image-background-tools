@@ -1,0 +1,17 @@
+<view wx:if="{{visible}}" class="modal-mask privacy-mask" catchtouchmove="stopScroll">
+  <view class="panel privacy-dialog">
+    <view class="privacy-title">隐私授权</view>
+    <view class="privacy-summary">为了抠图和转换 PDF，需要把你选中的照片或文件上传到服务器处理，处理完立即删除；长图、拼图和导出都在手机上完成。</view>
+    <view class="note privacy-retention">PDF 原文件在最后一个任务完成后保留 30 分钟，转换结果保留 30 分钟。</view>
+    <button class="btn-text privacy-contract" bindtap="viewContract">查看完整隐私保护指引</button>
+    <view class="privacy-actions">
+      <button class="btn-secondary privacy-action" bindtap="disagree">暂不同意</button>
+      <button
+        class="btn-primary privacy-action"
+        id="privacy-agree-button"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="agree"
+      >同意并继续</button>
+    </view>
+  </view>
+</view>

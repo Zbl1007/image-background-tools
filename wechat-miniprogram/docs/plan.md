@@ -73,6 +73,7 @@
 
 **小程序工程**
 - 基础库 ≥ 3.0.0，主包不超过 2 MB，`core/` 中禁止出现 `wx.`。
+- 从 Task 14 起，每个小程序任务都运行 `npm run lint:mp`。缺少 AppID 时，开发者工具验证和 e2e 标记为「待补 AppID」。
 
 **小程序视觉令牌**
 - `--page #E9EBEE`、`--surface #FFFFFF`、`--ink #1F252B`、`--muted #5E6772`、`--line #DCE0E5`、`--accent #245FB0`、`--error #C23B3B`、`--stage #2B3036`。
@@ -1180,9 +1181,9 @@ test('cutout download sends bearer header', async () => { /* downloadFile 的 he
 
   在 `pages/cutout` 占位页中临时放一个组件展示区，验证完后在 Task 16 删掉。
 
-- [ ] **Step 4: 测试、类型检查和 e2e 截图**
+- [ ] **Step 4: 测试、类型检查和小程序静态检查**
 
-  运行 `npm test && npm run typecheck && npm run e2e`，预期截图中能看到色卡和看片台。
+  运行 `npm test && npm run typecheck && npm run lint:mp`。e2e 截图待补 AppID，用于验证色卡和看片台。
 
 - [ ] **Step 5: 提交**
 

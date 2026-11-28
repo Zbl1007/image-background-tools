@@ -5,3 +5,4 @@
     <text class="stage-empty-title">暂无拼图素材</text>
   </view>
 </view>
+<privacy-popup />
