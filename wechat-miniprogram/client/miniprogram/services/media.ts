@@ -1,5 +1,5 @@
 import { orientationTransform, orientedSize, type Orientation } from '../core/orientation'
-import { createCanvas, encodeCanvas, loadImage } from './canvas'
+import { encodeCanvas, loadImage, withWorkCanvas } from './canvas'
 
 export interface ChosenImage {
   path: string
@@ -45,19 +45,20 @@ export async function prepareUpload(
   const scale = Math.min(1, limit / Math.max(oriented.width, oriented.height))
   const width = Math.max(1, Math.round(oriented.width * scale))
   const height = Math.max(1, Math.round(oriented.height * scale))
-  const canvas = createCanvas(width, height)
-  const image = await loadImage(canvas, img.path)
-  const ctx: WechatMiniprogram.CanvasRenderingContext.CanvasRenderingContext2D = canvas.getContext('2d')
+  return withWorkCanvas(width, height, async (canvas) => {
+    const image = await loadImage(canvas, img.path)
+    const ctx = canvas.getContext('2d')
 
-  // Match the server's white background when converting a transparent source to JPEG.
-  ctx.fillStyle = '#FFFFFF'
-  ctx.fillRect(0, 0, width, height)
-  ctx.scale(width / oriented.width, height / oriented.height)
-  ctx.transform(...orientationTransform(img.orientation, img.width, img.height))
-  ctx.drawImage(image, 0, 0, img.width, img.height)
+    // Match the server's white background when converting a transparent source to JPEG.
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fillRect(0, 0, width, height)
+    ctx.scale(width / oriented.width, height / oriented.height)
+    ctx.transform(...orientationTransform(img.orientation, img.width, img.height))
+    ctx.drawImage(image, 0, 0, img.width, img.height)
 
-  const { path } = await encodeCanvas(canvas, 'jpg', 0.92)
-  return { path, width, height }
+    const { path } = await encodeCanvas(canvas, 'jpg', 0.92)
+    return { path, width, height }
+  })
 }
 
 export function chooseOnePdf(): Promise<{ path: string; name: string; size: number }> {

@@ -394,12 +394,12 @@ wechat-miniprogram/
 
 ### 8.5 端侧图像处理
 
-- **画布**：使用 `wx.createOffscreenCanvas({type: "2d"})` 和 `<canvas type="2d">`。
+- **画布**：导出和缩图页面放置 `<work-canvas />`。组件将视口外的 `<canvas type="2d">` 节点注册给服务层，绘制和编码通过 `withWorkCanvas` 串行执行。
 - **合成**：用 `getImageData` 和 `putImageData` 在工作图上应用蒙版。
 - **柔化**：半径 0–3 的盒式模糊，在 `core/mask.ts` 中用纯 JS 实现。
 - **编码**：用 `wx.canvasToTempFilePath` 生成文件，用 `wx.getFileSystemManager().getFileInfo` 读取真实大小。
 - **KB 二分**：沿用桌面版 JPG 质量 0.10–0.98 的二分策略。PNG 不假装能有损压缩。
-- **释放资源**：每次导出后释放画布引用，并删除不再需要的临时文件。
+- **释放资源**：工作画布回调结束后释放锁，并删除不再需要的临时文件。
 
 ### 8.6 授权与隐私
 

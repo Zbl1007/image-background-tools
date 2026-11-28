@@ -1059,7 +1059,8 @@ test('placement parity', () => {
 
 **Files:**
 - Create: `client/miniprogram/services/{http,auth,cutout-api,pdf-api,canvas,media,album}.ts`、`client/tests/wx-mock.ts`
-- Test: `client/tests/http.test.ts`、`client/tests/cutout-api.test.ts`
+- Create: `client/miniprogram/components/work-canvas/index.{ts,json,wxml,wxss}`
+- Test: `client/tests/http.test.ts`、`client/tests/cutout-api.test.ts`、`client/tests/canvas-media.test.ts`
 
 **Interfaces:**
 - Consumes: Task 10 的 `apiBase`、Task 11 的 `Poller`。
@@ -1085,10 +1086,12 @@ test('placement parity', () => {
     - `CutoutStatus = { status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'expired'; position?: number; error?: { code: string; message: string } }`
   - **`pdf-api.ts`**：对应设计文档 §7.3 的 PDF 接口，导出 `uploadPdf`、`unlockPdf`、`createPdfJob`、`getPdfJob`、`downloadPdfPage`、`downloadPdfLong`、`deletePdfJob`、`deletePdfFile`。类型与 `docs/api.md` 一致。
   - **`canvas.ts`**
-    - `createCanvas(w: number, h: number): WechatMiniprogram.OffscreenCanvas`
+    - `registerWorkCanvas(node)`、`unregisterWorkCanvas(node)` 由 `work-canvas` 组件调用，以登记和注销 Canvas 节点。注册时可附组件实例供编码使用。
+    - `createCanvas(w: number, h: number): WechatMiniprogram.Canvas` 设置已注册节点的宽高，缺少节点时抛出「页面缺少 work-canvas 组件」。
+    - `withWorkCanvas(w, h, fn)` 串行执行完整的绘制和导出回调。`prepareUpload` 也使用此方法。
     - `loadImage(canvas, path: string): Promise<WechatMiniprogram.Image>`
     - `encodeCanvas(canvas, format: 'jpg' | 'png', quality?: number): Promise<{ path: string; size: number }>`
-    - 实现时先确认 `wx.canvasToTempFilePath({ canvas })` 是否支持离屏画布。不支持时，改为由页面传入一个隐藏的 `<canvas type="2d">` 节点，统一封装在这个文件里，并在汇报中写明最终采用的方式。
+    - 导出和缩图页面挂载 `<work-canvas />`，通过 `wx.canvasToTempFilePath` 导出已注册的 2D 组件节点。页面接入方式见 `client/README.md`。
   - **`media.ts`**
     - `chooseImages(count: number, source: ('album' | 'camera')[]): Promise<{ path: string; width: number; height: number; orientation: Orientation }[]>`：用 `wx.chooseMedia` 加 `wx.getImageInfo`。
     - `prepareUpload(img, maxSide = 2048): Promise<{ path: string; width: number; height: number }>`：按方向转正、缩放后，编码为质量 0.92 的 JPEG。

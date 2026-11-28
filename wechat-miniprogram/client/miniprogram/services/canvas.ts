@@ -1,10 +1,43 @@
-export function createCanvas(w: number, h: number): WechatMiniprogram.OffscreenCanvas {
-  // wx.createOffscreenCanvas 的对象参数和离屏 2D 支持从基础库 2.16.1 起提供，本项目最低为 3.0.0。
-  // https://developers.weixin.qq.com/miniprogram/dev/api/canvas/wx.createOffscreenCanvas.html
-  return wx.createOffscreenCanvas({ type: '2d', width: w, height: h })
+const MISSING_WORK_CANVAS = '页面缺少 work-canvas 组件'
+
+let workCanvas: {
+  node: WechatMiniprogram.Canvas
+  component?: WechatMiniprogram.Component.TrivialInstance
+} | undefined
+let canvasQueue = Promise.resolve()
+
+export function registerWorkCanvas(
+  node: WechatMiniprogram.Canvas, component?: WechatMiniprogram.Component.TrivialInstance,
+): void {
+  workCanvas = { node, component }
 }
 
-export function loadImage(canvas: WechatMiniprogram.OffscreenCanvas, path: string): Promise<WechatMiniprogram.Image> {
+export function unregisterWorkCanvas(node: WechatMiniprogram.Canvas): void {
+  if (workCanvas?.node === node) workCanvas = undefined
+}
+
+export function createCanvas(w: number, h: number): WechatMiniprogram.Canvas {
+  const node = workCanvas?.node
+  if (!node) throw new Error(MISSING_WORK_CANVAS)
+  node.width = w
+  node.height = h
+  return node
+}
+
+export function withWorkCanvas<T>(
+  w: number, h: number, fn: (node: WechatMiniprogram.Canvas) => T | Promise<T>,
+): Promise<T> {
+  const node = workCanvas?.node
+  const job = canvasQueue.then(() => {
+    // A queued draw belongs to the page that requested it.
+    if (node !== workCanvas?.node) throw new Error(MISSING_WORK_CANVAS)
+    return fn(createCanvas(w, h))
+  })
+  canvasQueue = job.then(() => undefined, () => undefined)
+  return job
+}
+
+export function loadImage(canvas: WechatMiniprogram.Canvas, path: string): Promise<WechatMiniprogram.Image> {
   return new Promise((resolve, reject) => {
     const image = canvas.createImage()
     image.onload = () => resolve(image)
@@ -14,15 +47,18 @@ export function loadImage(canvas: WechatMiniprogram.OffscreenCanvas, path: strin
 }
 
 export async function encodeCanvas(
-  canvas: WechatMiniprogram.OffscreenCanvas, format: 'jpg' | 'png', quality?: number,
+  node: WechatMiniprogram.Canvas, format: 'jpg' | 'png', quality?: number,
 ): Promise<{ path: string; size: number }> {
-  // 官方文档的 canvas 参数说明只列出 <canvas type="2d"> 组件实例（组件 2D 接口要求基础库 2.9.0）。
+  // miniprogram-api-typings 5.3.1 对 CanvasToTempFilePathOption.canvas 的原文
+  // 「画布标识，传入 canvas 组件实例 （canvas type="2d" 时使用该属性）。」
+  // 组件 2D 接口要求基础库 2.9.0。本项目最低版本为 3.0.0。
   // https://developers.weixin.qq.com/miniprogram/dev/api/canvas/wx.canvasToTempFilePath.html
-  // 此处先复用原生编码直接传入离屏实例，兼容性待补 AppID 后实测。若需隐藏节点，在此处复制画布后导出。
-  const { width, height } = canvas
+  const registration = workCanvas
+  if (registration?.node !== node) throw new Error(MISSING_WORK_CANVAS)
+  const { width, height } = node
   const path = await new Promise<string>((resolve, reject) => {
     wx.canvasToTempFilePath({
-      canvas,
+      canvas: node,
       x: 0,
       y: 0,
       width,
@@ -33,7 +69,7 @@ export async function encodeCanvas(
       quality: format === 'jpg' ? quality : undefined,
       success: ({ tempFilePath }) => resolve(tempFilePath),
       fail: () => reject(new Error('无法生成图片，请重试。')),
-    })
+    }, registration.component)
   })
   const size = await new Promise<number>((resolve, reject) => {
     wx.getFileSystemManager().getFileInfo({
