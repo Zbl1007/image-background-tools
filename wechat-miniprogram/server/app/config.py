@@ -36,8 +36,21 @@ class Settings:
     max_pdf_pages: int
 
     def __post_init__(self) -> None:
-        if self.app_env == "production" and self.wx_mock_login:
-            raise ConfigError("WX_MOCK_LOGIN must be disabled in production.")
+        if self.app_env != "production":
+            return
+        problems = []
+        if self.wx_mock_login:
+            problems.append("WX_MOCK_LOGIN must be disabled in production")
+
+        for name, value in (("TOKEN_SECRET", self.token_secret), ("UID_PEPPER", self.uid_pepper)):
+            if len(value) < 32 or not value.strip():
+                problems.append(f"{name} must be at least 32 characters")
+        if not self.wx_mock_login:
+            for name, value in (("WX_APPID", self.wx_appid), ("WX_SECRET", self.wx_secret)):
+                if not value.strip():
+                    problems.append(f"{name} is required")
+        if problems:
+            raise ConfigError(". ".join(problems) + ".")
 
 
 def _read_bool(env: Mapping[str, str], name: str, default: str) -> bool:

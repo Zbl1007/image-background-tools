@@ -44,15 +44,18 @@ def clock():
 
 
 @pytest.fixture
-def client(settings, redis, clock):
-    with TestClient(create_app(settings, redis_client=redis, clock=clock)) as client:
+def app(settings, redis, clock):
+    return create_app(settings, redis_client=redis, clock=clock)
+
+
+@pytest.fixture
+def client(app):
+    with TestClient(app) as client:
         yield client
 
 
 @pytest.fixture
-def client_raising(settings, redis, clock):
-    app = create_app(settings, redis_client=redis, clock=clock)
-
+def client_raising(app):
     @app.get("/boom")
     def boom():
         raise RuntimeError("private exception details")
