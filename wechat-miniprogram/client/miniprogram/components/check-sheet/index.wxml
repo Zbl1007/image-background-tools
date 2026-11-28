@@ -15,7 +15,7 @@
         <text>{{kilobytes}} KB</text>
       </view>
     </view>
-    <view wx:if="{{!ok && reason}}" class="error-text check-sheet-reason">{{reason}}</view>
+    <view wx:if="{{reason}}" class="error-text check-sheet-reason">{{reason}}</view>
     <view class="check-sheet-actions">
       <button class="btn-secondary check-sheet-action" bindtap="back">返回修改</button>
       <button class="btn-primary check-sheet-action" disabled="{{!ok}}" bindtap="save">保存到相册</button>

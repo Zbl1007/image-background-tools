@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "报名照导出"
+  "navigationBarTitleText": "报名照导出",
+  "usingComponents": {
+    "work-canvas": "/components/work-canvas/index"
+  }
 }

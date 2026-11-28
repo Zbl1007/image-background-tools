@@ -1,4 +1,161 @@
-.export-placeholder {
-  padding: 36rpx 32rpx;
-  color: var(--muted);
+.export-page {
+  padding: 28rpx 32rpx calc(36rpx + env(safe-area-inset-bottom));
+}
+
+.export-empty {
+  min-height: 0;
+  gap: 12rpx;
+}
+
+.export-empty .btn-secondary {
+  margin-top: 12rpx;
+}
+
+.export-stage-content {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  padding: 32rpx;
+  font-size: 26rpx;
+  text-align: center;
+}
+
+.export-preview {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 1px;
+  min-height: 1px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 8rpx 28rpx rgba(0, 0, 0, .36);
+}
+
+.export-preview-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  padding: 16rpx 4rpx 0;
+}
+
+.export-preview-size,
+.export-label {
+  font-weight: 600;
+}
+
+.export-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+  margin-top: 24rpx;
+}
+
+.export-field {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.export-field + .export-field {
+  padding-top: 24rpx;
+  border-top: 1rpx solid var(--line);
+}
+
+.export-row,
+.export-segments,
+.export-dimensions,
+.export-limit-input {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.export-row {
+  justify-content: space-between;
+}
+
+.export-option {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  margin: 0;
+  padding: 0 8rpx;
+  font-size: 28rpx;
+}
+
+.export-option-selected {
+  border-color: var(--accent);
+  background: #F0F5FB;
+  color: var(--accent);
+}
+
+.export-picker,
+.export-input {
+  box-sizing: border-box;
+  min-height: 72rpx;
+  padding: 0 16rpx;
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--page);
+  line-height: 1.25;
+}
+
+.export-picker {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.export-picker::after {
+  width: 12rpx;
+  height: 12rpx;
+  margin-top: -6rpx;
+  border-right: 2rpx solid var(--muted);
+  border-bottom: 2rpx solid var(--muted);
+  transform: rotate(45deg);
+  content: '';
+}
+
+.export-dimension {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 8rpx;
+}
+
+.export-crop {
+  font-size: 26rpx;
+}
+
+.export-crop slider {
+  flex: 1;
+  margin: 8rpx;
+}
+
+.export-limit-input .export-input {
+  width: 160rpx;
+}
+
+.export-kb-option {
+  font-size: 26rpx;
+}
+
+.export-kb-note {
+  margin-top: 4rpx;
+}
+
+.export-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.export-actions > button {
+  width: 100%;
+  margin: 0;
 }

@@ -12,6 +12,16 @@ const UPLOAD_MAX_SIDE = 2048
 // wx.chooseMedia supports at most 20 files per selection on the project's base library.
 const MAX_MEDIA_PER_SELECTION = 20
 
+export function readImageInfo(path: string): Promise<WechatMiniprogram.GetImageInfoSuccessCallbackResult> {
+  return new Promise((resolve, reject) => {
+    wx.getImageInfo({
+      src: path,
+      success: resolve,
+      fail: () => reject(new Error('无法读取这张图片，请重新选择。')),
+    })
+  })
+}
+
 export async function chooseImages(count: number, source: ('album' | 'camera')[]): Promise<ChosenImage[]> {
   if (count < 1) return []
 
@@ -28,13 +38,10 @@ export async function chooseImages(count: number, source: ('album' | 'camera')[]
       },
     })
   })
-  return Promise.all(files.map(({ tempFilePath: path }) => new Promise<ChosenImage>((resolve, reject) => {
-    wx.getImageInfo({
-      src: path,
-      success: ({ width, height, orientation }) => resolve({ path, width, height, orientation: orientation ?? 'up' }),
-      fail: () => reject(new Error('无法读取这张图片，请重新选择。')),
-    })
-  })))
+  return Promise.all(files.map(async ({ tempFilePath: path }) => {
+    const { width, height, orientation } = await readImageInfo(path)
+    return { path, width, height, orientation: orientation ?? 'up' }
+  }))
 }
 
 export async function prepareUpload(
