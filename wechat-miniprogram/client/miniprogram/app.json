@@ -1,0 +1,47 @@
+{
+  "pages": [
+    "pages/cutout/index",
+    "pages/stitch/index",
+    "pages/collage/index",
+    "pages/pdf/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "底色",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#E9EBEE"
+  },
+  "tabBar": {
+    "color": "#5E6772",
+    "selectedColor": "#245FB0",
+    "backgroundColor": "#FFFFFF",
+    "list": [
+      {
+        "pagePath": "pages/cutout/index",
+        "text": "证件照",
+        "iconPath": "assets/tabbar/cutout.png",
+        "selectedIconPath": "assets/tabbar/cutout-selected.png"
+      },
+      {
+        "pagePath": "pages/stitch/index",
+        "text": "长图",
+        "iconPath": "assets/tabbar/stitch.png",
+        "selectedIconPath": "assets/tabbar/stitch-selected.png"
+      },
+      {
+        "pagePath": "pages/collage/index",
+        "text": "拼图",
+        "iconPath": "assets/tabbar/collage.png",
+        "selectedIconPath": "assets/tabbar/collage-selected.png"
+      },
+      {
+        "pagePath": "pages/pdf/index",
+        "text": "PDF",
+        "iconPath": "assets/tabbar/pdf.png",
+        "selectedIconPath": "assets/tabbar/pdf-selected.png"
+      }
+    ]
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

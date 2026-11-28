@@ -1,0 +1,127 @@
+page {
+  --page: #E9EBEE;
+  --surface: #FFFFFF;
+  --ink: #1F252B;
+  --muted: #5E6772;
+  --line: #DCE0E5;
+  --accent: #245FB0;
+  --error: #C23B3B;
+  --stage: #2B3036;
+  --radius: 24rpx;
+  --radius-sm: 16rpx;
+
+  background: var(--page);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-text {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+  padding: 0 32rpx;
+  border: 1rpx solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.btn-primary::after,
+.btn-secondary::after,
+.btn-text::after {
+  border: 0;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.btn-secondary {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.btn-text {
+  background: transparent;
+  color: var(--accent);
+}
+
+.btn-primary[disabled],
+.btn-secondary[disabled],
+.btn-text[disabled] {
+  border-color: transparent;
+  background: #D7DCE2;
+  color: #848C96;
+}
+
+.panel {
+  padding: 28rpx;
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.stage {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--stage);
+  box-shadow: inset 0 0 0 1rpx rgba(0, 0, 0, .2);
+  color: #F2F4F6;
+}
+
+.note,
+.error-text {
+  font-size: 26rpx;
+}
+
+.note {
+  color: var(--muted);
+}
+
+.error-text {
+  color: var(--error);
+}
+
+.tool-placeholder {
+  padding: 36rpx 32rpx 48rpx;
+}
+
+.tool-title {
+  margin-bottom: 24rpx;
+  font-size: 44rpx;
+  font-weight: 700;
+}
+
+.stage-empty {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 360rpx;
+  padding: 32rpx;
+  text-align: center;
+}
+
+.stage-empty-icon {
+  width: 96rpx;
+  height: 96rpx;
+  margin-bottom: 20rpx;
+  filter: brightness(1.85);
+}
+
+.stage-empty-title {
+  font-family: "Songti SC", serif;
+  font-size: 34rpx;
+  font-weight: 700;
+}

@@ -1,0 +1,16 @@
+{
+  "name": "dise-miniprogram",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "e2e": "node scripts/e2e-smoke.js"
+  },
+  "devDependencies": {
+    "miniprogram-api-typings": "^5.3.1",
+    "miniprogram-automator": "^0.13.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

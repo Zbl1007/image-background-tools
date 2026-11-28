@@ -1,0 +1,10 @@
+{
+  "projectname": "底色",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "libVersion": "3.7.0",
+  "setting": {
+    "useCompilerPlugins": ["typescript"]
+  }
+}

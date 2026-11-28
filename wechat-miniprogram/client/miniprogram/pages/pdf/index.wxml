@@ -1,0 +1,7 @@
+<view class="tool-placeholder">
+  <view class="tool-title">PDF 转图片</view>
+  <view class="stage stage-empty">
+    <image class="stage-empty-icon" src="/assets/tabbar/pdf.png" mode="aspectFit" />
+    <text class="stage-empty-title">暂无 PDF 文件</text>
+  </view>
+</view>
