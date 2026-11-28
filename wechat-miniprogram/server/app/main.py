@@ -9,8 +9,10 @@ from redis import Redis
 from app.auth import MockWxClient, WxClient
 from app.config import Settings, load_settings
 from app.errors import install_handlers
+from app.quota import DailyQuota
 from app.routes.auth import router as auth_router
 from app.routes.health import router as health_router
+from app.routes.me import router as me_router
 
 
 class _SystemClock:
@@ -43,12 +45,22 @@ def create_app(
             app.state.wx = wx
             app.state.clock = clock if clock is not None else _SystemClock()
             app.state.jobdata = active_settings.jobdata_dir
+            app.state.quota = DailyQuota(
+                redis,
+                {
+                    "cutout": active_settings.quota_cutout_daily,
+                    "pdf_jobs": active_settings.quota_pdf_jobs_daily,
+                    "pdf_pages": active_settings.quota_pdf_pages_daily,
+                },
+                app.state.clock,
+            )
             yield
 
     app = FastAPI(title="底色", lifespan=lifespan)
     install_handlers(app)
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(me_router)
     return app
 
 

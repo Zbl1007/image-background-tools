@@ -1,7 +1,9 @@
 from typing import TypedDict
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from redis import Redis
+
+from app.ratelimit import limit_anonymous
 
 
 class _Counts(TypedDict):
@@ -22,7 +24,7 @@ def _worker_count(redis: Redis, kind: str) -> int:
     return len(set(redis.scan_iter(match=f"hb:{kind}:*")))
 
 
-@router.get("/v1/health")
+@router.get("/v1/health", dependencies=[Depends(limit_anonymous)])
 def health(request: Request) -> _HealthStatus:
     redis = request.app.state.redis
     return {
