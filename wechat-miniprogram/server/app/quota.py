@@ -39,25 +39,31 @@ class DailyQuota:
         self._clock = clock
 
     def reserve(self, uid: str, kind: QuotaKind, amount: int = 1) -> str:
-        if amount < 0:
+        return self._reserve(uid, {kind: amount})
+
+    def reserve_pdf(self, uid: str, pages: int) -> str:
+        return self._reserve(uid, {"pdf_jobs": 1, "pdf_pages": pages})
+
+    def _reserve(self, uid: str, amounts: dict[QuotaKind, int]) -> str:
+        if any(amount < 0 for amount in amounts.values()):
             raise ValueError("amount must be non-negative")
-        limit = self._limits[kind]
 
         while True:
             now = self._clock.now()
             day, reset_at = _quota_period(now)
-            key = _quota_key(day, uid, kind)
+            keys = [_quota_key(day, uid, kind) for kind in amounts]
             with self._redis.pipeline() as pipe:
                 try:
-                    pipe.watch(key)
-                    used = int(pipe.get(key) or 0)
-                    if used + amount > limit:
-                        raise ApiError(429, "QUOTA_EXCEEDED", resetAt=reset_at.isoformat())
+                    pipe.watch(*keys)
+                    for (kind, amount), used in zip(amounts.items(), pipe.mget(keys), strict=True):
+                        if int(used or 0) + amount > self._limits[kind]:
+                            raise ApiError(429, "QUOTA_EXCEEDED", resetAt=reset_at.isoformat())
 
                     ttl = ceil((reset_at + _REFUND_GRACE - now).total_seconds())
                     pipe.multi()
-                    pipe.incrby(key, amount)
-                    pipe.expire(key, ttl, nx=True)
+                    for key, amount in zip(keys, amounts.values(), strict=True):
+                        pipe.incrby(key, amount)
+                        pipe.expire(key, ttl, nx=True)
                     pipe.execute()
                     return day
                 except WatchError:

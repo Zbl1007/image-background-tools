@@ -39,6 +39,10 @@ class Settings:
     def max_image_bytes(self) -> int:
         return self.max_image_mb * 1_000_000
 
+    @property
+    def max_pdf_bytes(self) -> int:
+        return self.max_pdf_mb * 1_000_000
+
     def __post_init__(self) -> None:
         if self.app_env != "production":
             return

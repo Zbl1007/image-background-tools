@@ -1,10 +1,12 @@
+import os
 from pathlib import Path
 from stat import S_ISREG
 from typing import Literal
 from uuid import uuid4
 
 
-_AREA_TTLS = {"inputs": 600, "results": 600, "pdf": 1800}
+PDF_TTL = 1800
+_AREA_TTLS = {"inputs": 600, "results": 600, "pdf": PDF_TTL}
 
 
 class JobData:
@@ -34,6 +36,10 @@ class JobData:
     def read(self, path: Path) -> bytes:
         self._check_path(path)
         return path.read_bytes()
+
+    def touch(self, path: Path) -> None:
+        self._check_path(path)
+        os.utime(path)
 
     def delete(self, path: Path | None) -> None:
         if path is not None:

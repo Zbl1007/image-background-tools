@@ -14,6 +14,7 @@ from app.routes.auth import router as auth_router
 from app.routes.cutout import router as cutout_router
 from app.routes.health import router as health_router
 from app.routes.me import router as me_router
+from app.routes.pdf import router as pdf_router
 from app.storage import JobData
 
 
@@ -69,6 +70,7 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(me_router)
     app.include_router(cutout_router)
+    app.include_router(pdf_router)
     return app
 
 

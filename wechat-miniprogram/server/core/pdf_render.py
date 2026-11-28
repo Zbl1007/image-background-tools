@@ -6,6 +6,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from io import BytesIO
 from math import inf
+from threading import Lock
 from typing import Literal
 
 import pypdfium2 as pdfium
@@ -16,6 +17,7 @@ from app.errors import MESSAGES
 
 
 _PAGE_PART = re.compile(r"\s*([0-9]+)\s*(?:-\s*([0-9]+)\s*)?")
+PDFIUM_LOCK = Lock()
 
 
 class PdfError(Exception):
@@ -218,7 +220,7 @@ def _encode(image: Image.Image, fmt: Literal["png", "jpeg"]) -> Rendered:
         return Rendered(output.getvalue(), image.width, image.height, f"image/{fmt}")
 
 
-def render_page(doc, page: int, dpi: int, fmt: Literal["png", "jpeg"]) -> Rendered:
+def page_size_pixels(doc, page: int, dpi: int) -> tuple[int, int]:
     w, h = page_size_points(doc, page)
     scale = dpi / 72
     width, height = max(1, round(w * scale)), max(1, round(h * scale))
@@ -226,6 +228,11 @@ def render_page(doc, page: int, dpi: int, fmt: Literal["png", "jpeg"]) -> Render
         raise PdfError(
             "PDF_PAGE_TOO_LARGE", f"第 {page} 页按所选清晰度超过 2500 万像素，请降低清晰度。"
         )
+    return width, height
+
+
+def render_page(doc, page: int, dpi: int, fmt: Literal["png", "jpeg"]) -> Rendered:
+    width, height = page_size_pixels(doc, page, dpi)
     with _raster_page(doc, page, width, height) as image:
         return _encode(image, fmt)
 

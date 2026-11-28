@@ -1,5 +1,5 @@
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
@@ -13,8 +13,9 @@ from redis.client import Pipeline
 
 from app.config import Settings
 from app.errors import MESSAGES, ApiError
+from app.pdf_files import PdfFiles
 from app.quota import DailyQuota
-from app.storage import JobData
+from app.storage import PDF_TTL, JobData
 
 
 JobKind = Literal["cutout", "pdf"]
@@ -104,6 +105,17 @@ def _progress_fields(record: dict[str, str], fields: dict) -> dict:
     return patch
 
 
+def _result_paths(job: Job) -> list[Path]:
+    paths = [Path(job.result_path)] if job.result_path is not None else []
+    if job.kind == "pdf":
+        paths.extend(Path(page["path"]) for page in job.extra.get("pages", []))
+    return paths
+
+
+def _clear_pdf_outputs(record: dict[str, str]) -> dict:
+    return _progress_fields(record, {"result_path": None, "done": 0, "pages": [], "long": None})
+
+
 class JobStore:
     def __init__(self, r: Redis, data: JobData, quota: DailyQuota, settings: Settings, clock) -> None:
         self._redis = r
@@ -111,6 +123,7 @@ class JobStore:
         self._quota = quota
         self._queue_max = settings.queue_max
         self.clock = clock
+        self.pdf_files = PdfFiles(r, data)
         self._worker_ids: dict[JobKind, str] = {}
         self._default_worker_id = uuid4().hex
 
@@ -160,21 +173,36 @@ class JobStore:
         )
         queue = f"queue:{kind}"
 
-        def enqueue(pipe: Pipeline) -> bool:
+        file_id = job.extra.get("file_id") if kind == "pdf" else None
+
+        def enqueue(pipe: Pipeline) -> ApiError | OSError | None:
+            error = None
+            file_key = None
             if pipe.llen(queue) >= self._queue_max:
+                error = ApiError(503, "QUEUE_FULL")
+            elif file_id is not None:
+                try:
+                    file_key = self.pdf_files.prepare_refresh(pipe, file_id, uid)
+                except (ApiError, OSError) as failure:
+                    error = failure
+
+            if error is not None:
                 deductions = self._quota.prepare_refunds(pipe, uid, job.quota)
                 pipe.multi()
                 for key, amount in deductions.items():
                     pipe.decrby(key, amount)
-                return False
+                return error
 
             pipe.multi()
+            if file_key is not None:
+                pipe.expire(file_key, PDF_TTL)
             self._save(pipe, job.id, fields)
             pipe.rpush(queue, job.id)
-            return True
+            return None
 
-        if not self._redis.transaction(enqueue, queue, value_from_callable=True):
-            raise ApiError(503, "QUEUE_FULL")
+        error = self._redis.transaction(enqueue, queue, value_from_callable=True)
+        if error is not None:
+            raise error
         return job
 
     def get(self, job_id: str, uid: str) -> Job:
@@ -240,7 +268,7 @@ class JobStore:
 
     def update(self, job_id: str, **fields) -> None:
         def update_record(pipe: Pipeline, record: dict[str, str]) -> None:
-            if record:
+            if record and (record["kind"] != "pdf" or record["status"] == "running"):
                 updates = _progress_fields(record, fields)
                 pipe.multi()
                 self._save(pipe, job_id, updates)
@@ -249,9 +277,10 @@ class JobStore:
             self._modify(job_id, update_record)
 
     def _end(
-        self, pipe: Pipeline, job: Job, status: str, *, refund: bool, **fields
+        self, pipe: Pipeline, job: Job, status: str, *,
+        refunds: Iterable[tuple[str, int, str]] = (), **fields,
     ) -> None:
-        deductions = self._quota.prepare_refunds(pipe, job.uid, job.quota) if refund else {}
+        deductions = self._quota.prepare_refunds(pipe, job.uid, refunds)
         pipe.multi()
         if job.status == "queued":
             pipe.lrem(f"queue:{job.kind}", 0, job.id)
@@ -263,38 +292,59 @@ class JobStore:
         def complete(pipe: Pipeline, record: dict[str, str]) -> None:
             if record.get("status") in _ACTIVE:
                 updates = _progress_fields(record, {**fields, "result_path": result_path, "error": None})
-                self._end(pipe, _job(record), "done", refund=False, **updates)
+                self._end(pipe, _job(record), "done", **updates)
 
         self._modify(job_id, complete)
 
     def fail(self, job_id: str, code: str, message: str | None = None) -> None:
-        def mark_failed(pipe: Pipeline, record: dict[str, str]) -> None:
-            if record.get("status") in _ACTIVE:
-                self._end(pipe, _job(record), "failed", refund=True, error=_error_json(code, message))
+        def mark_failed(pipe: Pipeline, record: dict[str, str]) -> list[Path]:
+            if record.get("status") not in _ACTIVE:
+                return []
+            return self._fail(pipe, record, code, message)
 
-        self._modify(job_id, mark_failed)
+        for path in self._modify(job_id, mark_failed):
+            self._data.delete(path)
+
+    def _fail(
+        self, pipe: Pipeline, record: dict[str, str], code: str, message: str | None = None,
+    ) -> list[Path]:
+        job = _job(record)
+        fields = _clear_pdf_outputs(record) if job.kind == "pdf" else {}
+        self._end(pipe, job, "failed", refunds=job.quota, error=_error_json(code, message), **fields)
+        return _result_paths(job) if job.kind == "pdf" else []
 
     def cancel(self, job_id: str, uid: str) -> None:
-        def mark_cancelled(pipe: Pipeline, record: dict[str, str]) -> str | None:
+        def mark_cancelled(pipe: Pipeline, record: dict[str, str]) -> list[Path]:
             job = _owned_job(record, uid)
+            if job.kind == "pdf":
+                if job.status == "cancelled":
+                    return []
+                if job.status in _ACTIVE:
+                    done = job.extra.get("done", 0)
+                    refunds = [(kind, amount - done, day) for kind, amount, day in job.quota if kind == "pdf_pages"]
+                    self._end(pipe, job, "cancelled", refunds=refunds)
+                    return []
+                self._end(pipe, job, "cancelled", **_clear_pdf_outputs(record))
+                return _result_paths(job)
+
             if job.status != "cancelled":
-                pending_refund = job.kind == "cutout" and job.status == "running"
+                pending_refund = job.status == "running"
                 self._end(
-                    pipe, job, "cancelled", refund=job.status == "queued",
+                    pipe, job, "cancelled", refunds=job.quota if job.status == "queued" else (),
                     cancel_refund_pending=int(pending_refund),
                 )
             if job.status in {"done", "cancelled"}:
-                return job.result_path
-            return None
+                return _result_paths(job)
+            return []
 
-        path = self._modify(job_id, mark_cancelled)
-        if path is not None:
-            self._data.delete(Path(path))
+        for path in self._modify(job_id, mark_cancelled):
+            self._data.delete(path)
 
     def refund_cancelled(self, job_id: str) -> None:
         def settle(pipe: Pipeline, record: dict[str, str]) -> None:
             if record.get("status") == "cancelled" and record.get("cancel_refund_pending") == "1":
-                self._end(pipe, _job(record), "cancelled", refund=True, cancel_refund_pending=0)
+                job = _job(record)
+                self._end(pipe, job, "cancelled", refunds=job.quota, cancel_refund_pending=0)
 
         self._modify(job_id, settle)
 
@@ -316,35 +366,34 @@ class JobStore:
                 yield _text(key).removeprefix("job:")
 
     def recover_stale(self, now: float) -> int:
-        def recover(pipe: Pipeline, record: dict[str, str]) -> bool:
+        def recover(pipe: Pipeline, record: dict[str, str]) -> list[Path] | None:
             status = record.get("status")
             pending_refund = status == "cancelled" and record.get("cancel_refund_pending") == "1"
             if status == "running" or pending_refund:
                 if float(record["started_at"]) >= now - _STALE_AFTER:
-                    return False
+                    return None
                 heartbeat = f"hb:{record['kind']}:{record['worker']}"
                 pipe.watch(heartbeat)
                 if pipe.exists(heartbeat):
-                    return False
+                    return None
             elif status == "queued":
                 if pipe.lpos(f"queue:{record['kind']}", record["id"]) is not None:
-                    return False
+                    return None
                 # A worker can exit after BLPOP and before recording its claim.
                 if "orphaned_at" not in record:
                     pipe.multi()
                     self._save(pipe, record["id"], {"orphaned_at": now})
-                    return False
+                    return None
                 if float(record["orphaned_at"]) >= now - _STALE_AFTER:
-                    return False
+                    return None
             else:
-                return False
+                return None
 
-            job = _job(record)
             if pending_refund:
-                self._end(pipe, job, "cancelled", refund=True, cancel_refund_pending=0)
-            else:
-                self._end(pipe, job, "failed", refund=True, error=_error_json("INTERNAL"))
-            return True
+                job = _job(record)
+                self._end(pipe, job, "cancelled", refunds=job.quota, cancel_refund_pending=0)
+                return []
+            return self._fail(pipe, record, "INTERNAL")
 
         for kind in ("cutout", "pdf"):
             queue = f"queue:{kind}"
@@ -352,16 +401,25 @@ class JobStore:
                 if not self._redis.exists(f"job:{_text(job_id)}"):
                     self._redis.lrem(queue, 0, job_id)
 
-        return sum(self._modify(job_id, recover) for job_id in self._candidates(_ACTIVE | {"cancelled"}))
+        recovered = 0
+        for job_id in self._candidates(_ACTIVE | {"cancelled"}):
+            paths = self._modify(job_id, recover)
+            if paths is not None:
+                recovered += 1
+                for path in paths:
+                    self._data.delete(path)
+        return recovered
 
     def expire_results(self) -> int:
         def expire(pipe: Pipeline, record: dict[str, str]) -> bool:
-            path = record.get("result_path")
-            if record.get("status") != "done" or not path or Path(path).is_file():
+            if record.get("status") != "done":
                 return False
             job = _job(record)
-            refund = job.kind == "cutout" and job.delivered_at is None
-            self._end(pipe, job, "expired", refund=refund, error=_error_json("JOB_EXPIRED"))
+            paths = _result_paths(job)
+            if not paths or any(path.is_file() for path in paths):
+                return False
+            refunds = job.quota if job.kind == "cutout" and job.delivered_at is None else ()
+            self._end(pipe, job, "expired", refunds=refunds, error=_error_json("JOB_EXPIRED"))
             return True
 
         return sum(self._modify(job_id, expire) for job_id in self._candidates({"done"}))

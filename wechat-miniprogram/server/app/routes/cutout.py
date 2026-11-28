@@ -2,12 +2,11 @@ from pathlib import Path
 from typing import Annotated, Literal, NotRequired, TypedDict
 
 from fastapi import APIRouter, Depends, Request, Response
-from starlette.datastructures import UploadFile
-from starlette.formparsers import MultiPartException, MultiPartParser
 
 from app.errors import ApiError
 from app.jobs import Job, JobStore
 from app.ratelimit import limited_uid
+from app.uploads import read_upload, upload_request_schema
 from core.images import ImageRejected, decode_image
 
 
@@ -27,43 +26,8 @@ class _JobStatus(TypedDict):
     error: NotRequired[dict]
 
 
-class _ImageUploadParser(MultiPartParser):
-    def __init__(self, request: Request, max_bytes: int) -> None:
-        super().__init__(request.headers, request.stream(), max_files=1, max_fields=0)
-        # Enforce the same limit before writing so the spool stays in memory.
-        self.spool_max_size = max_bytes
-        self.max_bytes = max_bytes
-        self.received = 0
-        self.complete = False
-
-    def on_part_data(self, data: bytes, start: int, end: int) -> None:
-        self.received += end - start
-        if self.received > self.max_bytes:
-            raise ApiError(413, "FILE_TOO_LARGE")
-        super().on_part_data(data, start, end)
-
-    def on_end(self) -> None:
-        self.complete = True
-
-
 async def _uploaded_image(request: Request) -> bytes:
-    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-    if content_type != "multipart/form-data":
-        raise ApiError(422, "REQUEST_INVALID")
-
-    parser = _ImageUploadParser(request, request.app.state.settings.max_image_bytes)
-    try:
-        form = await parser.parse()
-    except MultiPartException:
-        raise ApiError(422, "REQUEST_INVALID") from None
-
-    try:
-        image = form.get("image")
-        if not parser.complete or not isinstance(image, UploadFile):
-            raise ApiError(422, "REQUEST_INVALID")
-        return await image.read()
-    finally:
-        await form.close()
+    return await read_upload(request, "image", request.app.state.settings.max_image_bytes)
 
 
 def _cutout_job(store: JobStore, job_id: str, uid: str) -> Job:
@@ -73,24 +37,7 @@ def _cutout_job(store: JobStore, job_id: str, uid: str) -> Job:
     return job
 
 
-@router.post(
-    "",
-    status_code=202,
-    openapi_extra={
-        "requestBody": {
-            "required": True,
-            "content": {
-                "multipart/form-data": {
-                    "schema": {
-                        "type": "object",
-                        "properties": {"image": {"type": "string", "format": "binary"}},
-                        "required": ["image"],
-                    }
-                }
-            },
-        }
-    },
-)
+@router.post("", status_code=202, openapi_extra=upload_request_schema("image"))
 def create_cutout_job(
     request: Request, uid: _AuthorizedUid, contents: Annotated[bytes, Depends(_uploaded_image)]
 ) -> _CreatedJob:
