@@ -1,6 +1,4 @@
 from contextlib import ExitStack, asynccontextmanager
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import FastAPI
@@ -10,17 +8,13 @@ from app import janitor
 from app.auth import MockWxClient, WxClient
 from app.config import Settings, load_settings
 from app.errors import install_handlers
-from app.jobs import JobStore
+from app.jobs import JobStore, SystemClock
 from app.quota import DailyQuota
 from app.routes.auth import router as auth_router
+from app.routes.cutout import router as cutout_router
 from app.routes.health import router as health_router
 from app.routes.me import router as me_router
 from app.storage import JobData
-
-
-class _SystemClock:
-    def now(self) -> datetime:
-        return datetime.now(ZoneInfo("Asia/Shanghai"))
 
 
 def create_app(
@@ -51,7 +45,7 @@ def create_app(
             app.state.settings = active_settings
             app.state.redis = redis
             app.state.wx = wx
-            app.state.clock = clock if clock is not None else _SystemClock()
+            app.state.clock = clock if clock is not None else SystemClock()
             app.state.jobdata = JobData(active_settings.jobdata_dir)
             app.state.quota = DailyQuota(
                 redis,
@@ -74,6 +68,7 @@ def create_app(
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(me_router)
+    app.include_router(cutout_router)
     return app
 
 

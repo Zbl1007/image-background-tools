@@ -12,13 +12,17 @@ from app.storage import JobData
 _logger = logging.getLogger(__name__)
 
 
+def run_once(store: JobStore, data: JobData) -> None:
+    now = store.clock.now().timestamp()
+    data.sweep(now)
+    store.recover_stale(now)
+    store.expire_results()
+
+
 def _run(store: JobStore, data: JobData, interval: float, stop: Event) -> None:
     while not stop.is_set():
         try:
-            now = store.clock.now().timestamp()
-            data.sweep(now)
-            store.recover_stale(now)
-            store.expire_results()
+            run_once(store, data)
         except (OSError, RedisError):
             _logger.warning("任务清理暂时失败，下一轮会重试。")
         stop.wait(interval)

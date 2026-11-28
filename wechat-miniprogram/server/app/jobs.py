@@ -1,10 +1,12 @@
 import json
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from pathlib import Path
 from time import monotonic
 from typing import Literal
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from redis import Redis
 from redis.client import Pipeline
@@ -23,6 +25,11 @@ _STALE_AFTER = 60
 _ACTIVE = {"queued", "running"}
 
 
+class SystemClock:
+    def now(self) -> datetime:
+        return datetime.now(ZoneInfo("Asia/Shanghai"))
+
+
 @dataclass
 class Job:
     id: str
@@ -35,6 +42,7 @@ class Job:
     error: dict | None
     quota: list[tuple[str, int, str]]
     extra: dict
+    delivered_at: float | None = None
 
 
 def _text(value: str | bytes) -> str:
@@ -46,6 +54,7 @@ def _fields(raw: dict) -> dict[str, str]:
 
 
 def _job(record: dict[str, str]) -> Job:
+    delivered_at = record.get("delivered_at")
     return Job(
         id=record["id"],
         kind=record["kind"],
@@ -57,6 +66,7 @@ def _job(record: dict[str, str]) -> Job:
         error=json.loads(record["error"]),
         quota=[tuple(entry) for entry in json.loads(record["quota"])],
         extra=json.loads(record["extra"]),
+        delivered_at=float(delivered_at) if delivered_at else None,
     )
 
 
@@ -77,7 +87,10 @@ def _progress_fields(record: dict[str, str], fields: dict) -> dict:
     for key, value in fields.items():
         if key == "extra":
             continue
-        if key in {"id", "kind", "uid", "status", "created_at", "quota", "orphaned_at"}:
+        if key in {
+            "id", "kind", "uid", "status", "created_at", "quota", "orphaned_at",
+            "delivered_at", "cancel_refund_pending",
+        }:
             raise ValueError(f"cannot update job field {key}")
         if key in {"input_path", "result_path"}:
             patch[key] = str(value) if value is not None else ""
@@ -143,6 +156,7 @@ class JobStore:
             error="null",
             quota=json.dumps(job.quota),
             extra=json.dumps(job.extra, ensure_ascii=False),
+            delivered_at="",
         )
         queue = f"queue:{kind}"
 
@@ -166,6 +180,27 @@ class JobStore:
     def get(self, job_id: str, uid: str) -> Job:
         record = _fields(self._redis.hgetall(f"job:{job_id}"))
         return _owned_job(record, uid)
+
+    def read_cutout_mask(self, job_id: str, uid: str) -> bytes:
+        def deliver(pipe: Pipeline, record: dict[str, str]) -> bytes:
+            job = _owned_job(record, uid)
+            if job.kind != "cutout":
+                raise ApiError(404, "JOB_NOT_FOUND")
+            if job.status == "expired":
+                raise ApiError(410, "JOB_EXPIRED")
+            if job.status != "done" or job.result_path is None:
+                raise ApiError(404, "JOB_NOT_FOUND")
+            try:
+                mask = self._data.read(Path(job.result_path))
+            except FileNotFoundError:
+                raise ApiError(410, "JOB_EXPIRED") from None
+            if job.delivered_at is None:
+                # Expiry watches the same job key. Commit delivery before returning bytes.
+                pipe.multi()
+                pipe.hset(f"job:{job_id}", "delivered_at", self.clock.now().timestamp())
+            return mask
+
+        return self._modify(job_id, deliver)
 
     def position(self, job: Job) -> int | None:
         position = self._redis.lpos(f"queue:{job.kind}", job.id)
@@ -243,7 +278,11 @@ class JobStore:
         def mark_cancelled(pipe: Pipeline, record: dict[str, str]) -> str | None:
             job = _owned_job(record, uid)
             if job.status != "cancelled":
-                self._end(pipe, job, "cancelled", refund=job.status == "queued")
+                pending_refund = job.kind == "cutout" and job.status == "running"
+                self._end(
+                    pipe, job, "cancelled", refund=job.status == "queued",
+                    cancel_refund_pending=int(pending_refund),
+                )
             if job.status in {"done", "cancelled"}:
                 return job.result_path
             return None
@@ -252,13 +291,23 @@ class JobStore:
         if path is not None:
             self._data.delete(Path(path))
 
+    def refund_cancelled(self, job_id: str) -> None:
+        def settle(pipe: Pipeline, record: dict[str, str]) -> None:
+            if record.get("status") == "cancelled" and record.get("cancel_refund_pending") == "1":
+                self._end(pipe, _job(record), "cancelled", refund=True, cancel_refund_pending=0)
+
+        self._modify(job_id, settle)
+
     def is_cancelled(self, job_id: str) -> bool:
         status = self._redis.hget(f"job:{job_id}", "status")
         return status is None or _text(status) == "cancelled"
 
+    def set_worker_id(self, kind: JobKind, worker_id: str) -> None:
+        self._worker_ids[kind] = worker_id
+
     def heartbeat(self, kind: JobKind, worker_id: str) -> None:
         self._redis.set(f"hb:{kind}:{worker_id}", 1, ex=_HEARTBEAT_TTL)
-        self._worker_ids[kind] = worker_id
+        self.set_worker_id(kind, worker_id)
 
     def _candidates(self, statuses: set[str]) -> Iterator[str]:
         for key in self._redis.scan_iter(match="job:*"):
@@ -269,7 +318,8 @@ class JobStore:
     def recover_stale(self, now: float) -> int:
         def recover(pipe: Pipeline, record: dict[str, str]) -> bool:
             status = record.get("status")
-            if status == "running":
+            pending_refund = status == "cancelled" and record.get("cancel_refund_pending") == "1"
+            if status == "running" or pending_refund:
                 if float(record["started_at"]) >= now - _STALE_AFTER:
                     return False
                 heartbeat = f"hb:{record['kind']}:{record['worker']}"
@@ -289,7 +339,11 @@ class JobStore:
             else:
                 return False
 
-            self._end(pipe, _job(record), "failed", refund=True, error=_error_json("INTERNAL"))
+            job = _job(record)
+            if pending_refund:
+                self._end(pipe, job, "cancelled", refund=True, cancel_refund_pending=0)
+            else:
+                self._end(pipe, job, "failed", refund=True, error=_error_json("INTERNAL"))
             return True
 
         for kind in ("cutout", "pdf"):
@@ -298,7 +352,7 @@ class JobStore:
                 if not self._redis.exists(f"job:{_text(job_id)}"):
                     self._redis.lrem(queue, 0, job_id)
 
-        return sum(self._modify(job_id, recover) for job_id in self._candidates(_ACTIVE))
+        return sum(self._modify(job_id, recover) for job_id in self._candidates(_ACTIVE | {"cancelled"}))
 
     def expire_results(self) -> int:
         def expire(pipe: Pipeline, record: dict[str, str]) -> bool:
@@ -306,7 +360,8 @@ class JobStore:
             if record.get("status") != "done" or not path or Path(path).is_file():
                 return False
             job = _job(record)
-            self._end(pipe, job, "expired", refund=job.kind == "cutout", error=_error_json("JOB_EXPIRED"))
+            refund = job.kind == "cutout" and job.delivered_at is None
+            self._end(pipe, job, "expired", refund=refund, error=_error_json("JOB_EXPIRED"))
             return True
 
         return sum(self._modify(job_id, expire) for job_id in self._candidates({"done"}))
