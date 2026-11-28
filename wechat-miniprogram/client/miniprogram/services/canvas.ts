@@ -6,6 +6,10 @@ let workCanvas: {
 } | undefined
 let canvasQueue = Promise.resolve()
 
+export function selectPageNode(page: WechatMiniprogram.Page.TrivialInstance, selector: string): WechatMiniprogram.NodesRef {
+  return wx.createSelectorQuery().in(page).select(selector)
+}
+
 export function registerWorkCanvas(
   node: WechatMiniprogram.Canvas, component?: WechatMiniprogram.Component.TrivialInstance,
 ): void {
