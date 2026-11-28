@@ -1,0 +1,24 @@
+[project]
+name = "dise-wechat-server"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "python-dotenv",
+    "python-multipart",
+    "redis>=5",
+    "pyjwt",
+    "httpx",
+    "pillow",
+    "numpy",
+    "onnxruntime",
+    "pypdfium2",
+]
+
+[dependency-groups]
+dev = ["pytest", "fakeredis", "respx", "reportlab", "pypdf"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
