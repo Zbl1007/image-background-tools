@@ -108,7 +108,7 @@ test('encodeCanvas exports the registered component node at the requested size a
   expect(getFileInfo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ filePath: 'result.png' }))
 })
 
-test('work-canvas registers a scoped node after ready and updates registration on page visibility and detach', async () => {
+test('work-canvas signals after registering its scoped node and unregisters on hide and detach', async () => {
   const defineComponent = vi.fn<(o: {
     lifetimes: Record<'attached' | 'ready' | 'detached', () => void>
     pageLifetimes: Record<'show' | 'hide', () => void>
@@ -125,7 +125,10 @@ test('work-canvas registers a scoped node after ready and updates registration o
     return { exec }
   })
   const select = vi.fn(() => ({ fields }))
-  const instance = { createSelectorQuery: () => ({ select }) }
+  const triggerEvent = vi.fn(() => {
+    expect(canvasService.createCanvas(100, 200)).toBe(canvas)
+  })
+  const instance = { createSelectorQuery: () => ({ select }), triggerEvent }
 
   lifetimes.attached.call(instance)
   lifetimes.ready.call(instance)
@@ -133,6 +136,7 @@ test('work-canvas registers a scoped node after ready and updates registration o
   expect(exec).toHaveBeenCalledTimes(1)
   reportNode({ node: canvas })
   expect(canvasService.createCanvas(100, 200)).toBe(canvas)
+  expect(triggerEvent).toHaveBeenCalledExactlyOnceWith('canvasready')
   const canvasToTempFilePath = vi.fn(({ fail }: WechatMiniprogram.CanvasToTempFilePathOption) => {
     fail?.({ errMsg: 'canvasToTempFilePath:fail' })
   })
@@ -149,6 +153,7 @@ test('work-canvas registers a scoped node after ready and updates registration o
   lifetimes.detached.call(instance)
   reportNode({ node: canvas })
   expect(() => canvasService.createCanvas(100, 200)).toThrow('页面缺少 work-canvas 组件')
+  expect(triggerEvent.mock.calls).toEqual([['canvasready'], ['canvasready']])
 })
 
 test('prepares a rotated upload at the exact target dimensions and JPEG quality', async () => {

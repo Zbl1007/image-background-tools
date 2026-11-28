@@ -1,0 +1,4 @@
+.export-placeholder {
+  padding: 36rpx 32rpx;
+  color: var(--muted);
+}

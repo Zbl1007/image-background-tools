@@ -18,7 +18,10 @@ Component<{}, {}, {}, [], WorkCanvasInstance>({
 
         const node = result.node as WechatMiniprogram.Canvas
         state.node = node
-        if (state.visible) registerWorkCanvas(node, this)
+        if (state.visible) {
+          registerWorkCanvas(node, this)
+          this.triggerEvent('canvasready')
+        }
       }).exec()
     },
     detached() {
@@ -33,7 +36,10 @@ Component<{}, {}, {}, [], WorkCanvasInstance>({
       if (!state) return
 
       state.visible = true
-      if (state.node) registerWorkCanvas(state.node, this)
+      if (state.node) {
+        registerWorkCanvas(state.node, this)
+        this.triggerEvent('canvasready')
+      }
     },
     hide() {
       const state = this.workCanvasState

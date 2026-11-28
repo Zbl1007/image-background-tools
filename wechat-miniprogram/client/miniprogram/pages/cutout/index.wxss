@@ -1,3 +1,125 @@
-.component-demo {
+.cutout-page {
+  padding: 36rpx 32rpx 48rpx;
+}
+
+.cutout-import {
+  display: flex;
+  gap: 16rpx;
   margin-top: 24rpx;
+}
+
+.cutout-stage-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+}
+
+.cutout-preview {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 8rpx 28rpx rgba(0, 0, 0, .36);
+}
+
+.cutout-preview-transparent {
+  background-color: #F2F4F6;
+  background-image:
+    linear-gradient(45deg, #CED3D9 25%, transparent 25%),
+    linear-gradient(-45deg, #CED3D9 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #CED3D9 75%),
+    linear-gradient(-45deg, transparent 75%, #CED3D9 75%);
+  background-position: 0 0, 0 16rpx, 16rpx -16rpx, -16rpx 0;
+  background-size: 32rpx 32rpx;
+}
+
+.cutout-preview-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cutout-photo-row,
+.cutout-replace,
+.cutout-preview-controls,
+.cutout-pending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.cutout-replace .btn-text,
+.cutout-pending .btn-text {
+  height: 64rpx;
+  margin: 0;
+  padding: 0 8rpx;
+  font-size: 26rpx;
+}
+
+.cutout-note {
+  display: block;
+  margin-top: 12rpx;
+}
+
+.cutout-options {
+  margin-top: 16rpx;
+}
+
+.cutout-preview-controls {
+  flex-wrap: wrap;
+}
+
+.cutout-modes,
+.cutout-feather {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.cutout-mode {
+  height: 64rpx;
+  margin: 0;
+  padding: 0 16rpx;
+  font-size: 26rpx;
+}
+
+.cutout-mode-selected {
+  border-color: var(--accent);
+  background: #F0F5FB;
+  color: var(--accent);
+}
+
+.cutout-feather {
+  font-size: 26rpx;
+}
+
+.cutout-feather slider {
+  width: 112rpx;
+  margin: 0 6rpx;
+}
+
+.cutout-color-label {
+  margin: 24rpx 0 12rpx;
+  font-weight: 600;
+}
+
+.cutout-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.cutout-actions > .btn-primary,
+.cutout-actions > .btn-secondary {
+  width: 100%;
+  margin: 0;
+}
+
+.cutout-error {
+  white-space: pre-line;
 }

@@ -1,13 +1,92 @@
-<view class="tool-placeholder">
+<view class="cutout-page">
   <view class="tool-title">证件照</view>
-  <stage empty="{{true}}" ratio="4/5">
+  <stage empty="{{!photo}}" ratio="4/5">
     <view class="stage-empty" slot="empty">
       <image class="stage-empty-icon" src="/assets/tabbar/cutout.png" mode="aspectFit" />
       <text class="stage-empty-title">暂无照片</text>
+      <view class="cutout-import">
+        <button class="btn-primary" bindtap="choosePhoto" disabled="{{choosing}}">选择照片</button>
+        <button class="btn-secondary" bindtap="takePhoto" disabled="{{choosing}}">拍一张</button>
+      </view>
+    </view>
+    <view class="cutout-stage-preview">
+      <view
+        wx:if="{{previewPath}}"
+        class="cutout-preview {{view === 'transparent' ? 'cutout-preview-transparent' : ''}}"
+        style="width: {{previewWidth}}%; height: {{previewHeight}}%;"
+      >
+        <image class="cutout-preview-image" src="{{previewPath}}" mode="aspectFit" aria-label="证件照预览" />
+      </view>
+      <text wx:elif="{{!previewError}}">正在生成预览…</text>
     </view>
   </stage>
-  <view class="panel component-demo">
-    <color-chips value="{{demoColor}}" bindchange="changeDemoColor" />
+
+  <view wx:if="{{photo}}" class="cutout-photo-row">
+    <text class="note">{{photo.width}} × {{photo.height}} px</text>
+    <view class="cutout-replace">
+      <button class="btn-text" bindtap="choosePhoto" disabled="{{choosing}}">更换照片</button>
+      <button class="btn-text" bindtap="takePhoto" disabled="{{choosing}}">拍一张</button>
+    </view>
+  </view>
+  <text wx:if="{{choosing}}" class="note cutout-note">正在准备照片…</text>
+  <text wx:if="{{selectionError || previewError}}" class="error-text cutout-note">{{selectionError || previewError}}</text>
+
+  <view wx:if="{{photo}}" class="panel cutout-options">
+    <view class="cutout-preview-controls">
+      <view class="cutout-modes" aria-label="预览模式">
+        <button
+          wx:for="{{modes}}"
+          wx:key="value"
+          class="btn-secondary cutout-mode {{item.value === view ? 'cutout-mode-selected' : ''}}"
+          data-view="{{item.value}}"
+          aria-pressed="{{item.value === view}}"
+          disabled="{{item.value === 'transparent' && !maskPath}}"
+          bindtap="changeView"
+        >{{item.label}}</button>
+      </view>
+      <view class="cutout-feather">
+        <text>边缘柔化</text>
+        <slider
+          min="0"
+          max="3"
+          step="1"
+          value="{{feather}}"
+          activeColor="#245FB0"
+          backgroundColor="#DCE0E5"
+          block-size="20"
+          aria-label="边缘柔化"
+          disabled="{{!maskPath}}"
+          bindchange="changeFeather"
+        />
+        <text class="note">{{feather}}</text>
+      </view>
+    </view>
+    <view class="cutout-color-label">底色</view>
+    <color-chips value="{{color}}" bindchange="changeColor" />
+  </view>
+
+  <view class="cutout-actions">
+    <job-progress
+      wx:if="{{job && (job.status === 'queued' || job.status === 'running')}}"
+      kind="cutout"
+      status="{{job.status}}"
+      position="{{job.position || 1}}"
+      bindcancel="cancelCutout"
+    />
+    <view wx:elif="{{busy}}" class="panel cutout-pending">
+      <text>{{job ? '正在下载人像蒙版…' : '正在上传照片…'}}</text>
+      <button class="btn-text" bindtap="cancelCutout">取消</button>
+    </view>
+    <text wx:if="{{error}}" class="error-text cutout-error">{{error}}</text>
+    <button class="btn-primary" disabled="{{!photo || choosing || busy}}" bindtap="submitCutout">自动抠人像</button>
+    <navigator
+      wx:if="{{photo && !choosing && !busy}}"
+      class="btn-secondary"
+      url="/pages/export/index"
+      open-type="navigate"
+    >下一步：导出报名照</navigator>
+    <button wx:else class="btn-secondary" disabled>下一步：导出报名照</button>
   </view>
 </view>
+<work-canvas bind:canvasready="onCanvasReady" />
 <privacy-popup />
