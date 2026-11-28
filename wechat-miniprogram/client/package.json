@@ -8,6 +8,7 @@
     "e2e": "node scripts/e2e-smoke.js"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "miniprogram-api-typings": "^5.3.1",
     "miniprogram-automator": "^0.13.0",
     "typescript": "~5.9.3",
