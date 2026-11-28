@@ -1,4 +1,5 @@
 # ported from server.py (desktop)
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -34,6 +35,10 @@ def load_session(model_path: Path, threads: int) -> ort.InferenceSession:
     options.intra_op_num_threads = threads
     options.inter_op_num_threads = 1
     options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    if sys.platform == "linux":
+        # The pooled CPU allocations exceeded the Linux worker's memory limit.
+        options.enable_cpu_mem_arena = False
+        options.enable_mem_pattern = False
     return ort.InferenceSession(
         str(model_path), sess_options=options, providers=["CPUExecutionProvider"]
     )

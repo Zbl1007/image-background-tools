@@ -1,0 +1,117 @@
+name: dise-miniprogram
+
+x-server: &server
+  image: dise-wechat-server:local
+  build: ../server
+  pull_policy: build
+  restart: unless-stopped
+  environment:
+    APP_ENV: ${APP_ENV:-production}
+    DOMAIN: ${DOMAIN:-localhost}
+    WX_APPID: ${WX_APPID:-}
+    WX_SECRET: ${WX_SECRET:-}
+    WX_MOCK_LOGIN: ${WX_MOCK_LOGIN:-false}
+    TOKEN_SECRET: ${TOKEN_SECRET:-}
+    UID_PEPPER: ${UID_PEPPER:-}
+    REDIS_URL: redis://redis:6379/0
+    JOBDATA_DIR: /jobdata
+    MODEL_PATH: /models/birefnet-portrait.onnx
+    CUTOUT_THREADS: ${CUTOUT_THREADS:-4}
+    QUOTA_CUTOUT_DAILY: ${QUOTA_CUTOUT_DAILY:-20}
+    QUOTA_PDF_JOBS_DAILY: ${QUOTA_PDF_JOBS_DAILY:-10}
+    QUOTA_PDF_PAGES_DAILY: ${QUOTA_PDF_PAGES_DAILY:-200}
+    RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-120}
+    QUEUE_MAX: ${QUEUE_MAX:-50}
+    MAX_IMAGE_MB: ${MAX_IMAGE_MB:-10}
+    MAX_PDF_MB: ${MAX_PDF_MB:-50}
+    MAX_PDF_PAGES: ${MAX_PDF_PAGES:-100}
+  tmpfs:
+    - /tmp:size=512m
+  volumes:
+    - jobdata:/jobdata
+  depends_on:
+    redis:
+      condition: service_healthy
+
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  api:
+    <<: *server
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  cutout-worker:
+    <<: *server
+    command: [python, -m, workers.cutout_worker]
+    volumes:
+      - jobdata:/jobdata
+      - type: bind
+        source: ${MODEL_DIR:-./models}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      replicas: ${CUTOUT_WORKERS:-2}
+      resources:
+        limits:
+          cpus: "4"
+          memory: ${CUTOUT_MEMORY_LIMIT:-9000M}
+
+  pdf-worker:
+    <<: *server
+    command: [python, -m, workers.pdf_worker]
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 1500M
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 256mb, --maxmemory-policy, noeviction]
+    tmpfs:
+      - /data
+    healthcheck:
+      test: [CMD, redis-cli, PING]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 300M
+
+volumes:
+  jobdata:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=2g,uid=1000"}
+  caddy_data:
+  caddy_config:

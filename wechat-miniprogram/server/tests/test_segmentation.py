@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, sentinel
@@ -55,9 +56,11 @@ def test_postprocess_clips_logits_and_stretches_range():
     np.testing.assert_array_equal(np.asarray(mask), [[0, 255]])
 
 
-def test_load_session_uses_cpu_and_requested_threads(monkeypatch):
+@pytest.mark.parametrize("platform, use_arena", [("darwin", True), ("linux", False)])
+def test_load_session_uses_cpu_and_requested_threads(monkeypatch, platform, use_arena):
     factory = Mock(return_value=sentinel.session)
     monkeypatch.setattr(ort, "InferenceSession", factory)
+    monkeypatch.setattr(sys, "platform", platform)
     model_path = Path("model.onnx")
 
     assert load_session(model_path, threads=2) is sentinel.session
@@ -70,6 +73,8 @@ def test_load_session_uses_cpu_and_requested_threads(monkeypatch):
     assert options.intra_op_num_threads == 2
     assert options.inter_op_num_threads == 1
     assert options.execution_mode == ort.ExecutionMode.ORT_SEQUENTIAL
+    assert options.enable_cpu_mem_arena is use_arena
+    assert options.enable_mem_pattern is use_arena
 
 
 def test_predict_mask_with_fake_session():

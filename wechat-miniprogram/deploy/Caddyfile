@@ -1,0 +1,9 @@
+{$DOMAIN} {
+	request_body {
+		max_size 60MB
+	}
+
+	# 保持默认的代理信任设置。Caddy 会忽略客户端伪造的 X-Forwarded-For，
+	# 服务端的限流使用 Caddy 写入的第一个地址。
+	reverse_proxy api:8000
+}
