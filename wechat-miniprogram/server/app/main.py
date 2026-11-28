@@ -6,13 +6,16 @@ import httpx
 from fastapi import FastAPI
 from redis import Redis
 
+from app import janitor
 from app.auth import MockWxClient, WxClient
 from app.config import Settings, load_settings
 from app.errors import install_handlers
+from app.jobs import JobStore
 from app.quota import DailyQuota
 from app.routes.auth import router as auth_router
 from app.routes.health import router as health_router
 from app.routes.me import router as me_router
+from app.storage import JobData
 
 
 class _SystemClock:
@@ -21,7 +24,12 @@ class _SystemClock:
 
 
 def create_app(
-    settings: Settings | None = None, *, redis_client=None, wx_client=None, clock=None
+    settings: Settings | None = None,
+    *,
+    redis_client=None,
+    wx_client=None,
+    clock=None,
+    start_janitor: bool = True,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -44,7 +52,7 @@ def create_app(
             app.state.redis = redis
             app.state.wx = wx
             app.state.clock = clock if clock is not None else _SystemClock()
-            app.state.jobdata = active_settings.jobdata_dir
+            app.state.jobdata = JobData(active_settings.jobdata_dir)
             app.state.quota = DailyQuota(
                 redis,
                 {
@@ -54,6 +62,11 @@ def create_app(
                 },
                 app.state.clock,
             )
+            app.state.jobs = JobStore(
+                redis, app.state.jobdata, app.state.quota, active_settings, app.state.clock
+            )
+            if start_janitor:
+                resources.enter_context(janitor.background(app.state.jobs, app.state.jobdata))
             yield
 
     app = FastAPI(title="底色", lifespan=lifespan)

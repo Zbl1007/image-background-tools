@@ -1,9 +1,11 @@
+from collections.abc import Iterable
 from datetime import datetime, time, timedelta
 from math import ceil
 from typing import Literal
 from zoneinfo import ZoneInfo
 
 from redis import Redis
+from redis.client import Pipeline
 from redis.exceptions import WatchError
 
 from app.errors import ApiError
@@ -26,7 +28,7 @@ def _quota_period(now: datetime) -> tuple[str, datetime]:
     return day.isoformat(), reset_at
 
 
-def _quota_key(day: str, uid: str, kind: QuotaKind) -> str:
+def _quota_key(day: str, uid: str, kind: str) -> str:
     return f"quota:{day}:{uid}:{kind}"
 
 
@@ -62,25 +64,36 @@ class DailyQuota:
                     continue
 
     def refund(self, uid: str, kind: QuotaKind, amount: int, day: str) -> None:
-        if amount < 0:
-            raise ValueError("amount must be non-negative")
-        key = _quota_key(day, uid, kind)
+        def apply(pipe: Pipeline) -> None:
+            deductions = self.prepare_refunds(pipe, uid, [(kind, amount, day)])
+            pipe.multi()
+            for key, deduction in deductions.items():
+                pipe.decrby(key, deduction)
 
-        while True:
-            with self._redis.pipeline() as pipe:
-                try:
-                    pipe.watch(key)
-                    used = int(pipe.get(key) or 0)
-                    deduction = min(used, amount)
-                    if deduction == 0:
-                        return
+        self._redis.transaction(apply)
 
-                    pipe.multi()
-                    pipe.decrby(key, deduction)
-                    pipe.execute()
-                    return
-                except WatchError:
-                    continue
+    def prepare_refunds(
+        self, pipe: Pipeline, uid: str, reservations: Iterable[tuple[str, int, str]]
+    ) -> dict[str, int]:
+        """Watch the affected counters and compute the DECRBY amounts for MULTI."""
+        amounts: dict[str, int] = {}
+        for kind, amount, day in reservations:
+            if amount < 0:
+                raise ValueError("amount must be non-negative")
+            if amount:
+                key = _quota_key(day, uid, kind)
+                amounts[key] = amounts.get(key, 0) + amount
+
+        if not amounts:
+            return {}
+        pipe.watch(*amounts)
+        counts = pipe.mget(list(amounts))
+        deductions = {}
+        for (key, amount), count in zip(amounts.items(), counts, strict=True):
+            deduction = min(int(count or 0), amount)
+            if deduction > 0:
+                deductions[key] = deduction
+        return deductions
 
     def status(self, uid: str) -> dict:
         day, reset_at = _quota_period(self._clock.now())

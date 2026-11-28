@@ -45,7 +45,7 @@ def clock():
 
 @pytest.fixture
 def app(settings, redis, clock):
-    return create_app(settings, redis_client=redis, clock=clock)
+    return create_app(settings, redis_client=redis, clock=clock, start_janitor=False)
 
 
 @pytest.fixture
