@@ -131,6 +131,7 @@
       </view>
     </view>
   </view>
+  <navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
 </view>
 
 <view wx:if="{{needsPassword && !choosing}}" class="modal-mask pdf-password-mask" catchtouchmove="stopScroll">

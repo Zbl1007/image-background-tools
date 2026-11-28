@@ -115,6 +115,13 @@ Page({
   },
   collagePage: undefined as CollagePage | undefined,
 
+  onShareAppMessage() {
+    return {
+      title: '底色：证件照换底色、长图拼接、拼图、PDF 转图片',
+      path: '/pages/collage/index',
+    }
+  },
+
   onLoad() {
     this.collagePage = { visible: false, workReady: false, preparing: false, choosing: false, saving: false, previews: new Map() }
     this.refreshFilters()

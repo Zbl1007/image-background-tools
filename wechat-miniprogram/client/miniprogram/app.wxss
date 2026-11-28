@@ -91,6 +91,16 @@ page {
   color: var(--error);
 }
 
+.privacy-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+  margin-top: 24rpx;
+  color: var(--accent);
+  font-size: 26rpx;
+}
+
 .modal-mask {
   position: fixed;
   z-index: 10;

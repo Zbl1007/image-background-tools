@@ -22,6 +22,13 @@ Page({
   },
   pdfPage: undefined as PdfPage | undefined,
 
+  onShareAppMessage() {
+    return {
+      title: '底色：证件照换底色、长图拼接、拼图、PDF 转图片',
+      path: '/pages/pdf/index',
+    }
+  },
+
   onLoad() {
     const page: PdfPage = {
       visible: false, canvasReady: false, loadingThumbnails: false, gallery: '', visibleThumbnails: new Set(),

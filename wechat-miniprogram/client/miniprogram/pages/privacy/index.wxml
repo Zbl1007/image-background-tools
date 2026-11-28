@@ -1,0 +1,37 @@
+<view class="privacy-page">
+  <view class="panel">
+    <view class="privacy-heading">哪些操作会上传文件</view>
+    <view class="note">点击「自动抠人像」时，照片会发到服务器。PDF 转换也需要把文件传到服务器。长图拼接、拼图、报名照导出和证件照换底色都在你的手机上完成。</view>
+  </view>
+
+  <view class="panel privacy-details">
+    <view class="privacy-item">
+      <view class="privacy-heading">抠图上传的照片</view>
+      <view class="note">照片暂存在服务器内存，抠图程序读取后就删除暂存副本。未读取的照片在 10 分钟后自动清理。</view>
+    </view>
+    <view class="privacy-item">
+      <view class="privacy-heading">抠图蒙版</view>
+      <view class="note">服务器在内存中暂存抠图生成的蒙版。小程序下载后会请求删除，未删除的蒙版在 10 分钟后自动清理。</view>
+    </view>
+    <view class="privacy-item">
+      <view class="privacy-heading">PDF 原文件</view>
+      <view class="note">PDF 暂存在服务器内存，上传后保留 30 分钟，解锁或转换会续期。最后一次转换完成后再保留 30 分钟。点「清除 PDF」可以提前删除。</view>
+    </view>
+    <view class="privacy-item">
+      <view class="privacy-heading">PDF 输出图片</view>
+      <view class="note">单页图片和长图在服务器内存中保留 30 分钟，到期自动清理。保存到相册的图片留在你的手机上。</view>
+    </view>
+    <view class="privacy-item">
+      <view class="privacy-heading">PDF 密码</view>
+      <view class="note">密码只暂存在服务器内存中，用于打开加密 PDF，随原文件一起删除。</view>
+    </view>
+    <view class="privacy-item">
+      <view class="privacy-heading">使用额度</view>
+      <view class="note">服务器在内存里用一个根据微信身份生成的编号统计使用次数。额度每天北京时间 0 点重置，昨天的计数再保留 1 小时，用于退还跨天任务的额度。</view>
+    </view>
+    <view class="privacy-item">
+      <view class="privacy-heading">访问日志</view>
+      <view class="note">服务默认关闭逐条访问日志，运行日志输出到服务容器。访问记录仅限请求方式、接口类型、处理状态、耗时和数据大小，省略用户编号、文件名和 IP 地址。</view>
+    </view>
+  </view>
+</view>

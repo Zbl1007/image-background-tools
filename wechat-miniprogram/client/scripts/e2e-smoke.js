@@ -31,6 +31,13 @@ async function smoke() {
       console.log(`ok ${tab}`)
     }
 
+    const privacyPath = 'pages/privacy/index'
+    const privacy = await miniProgram.navigateTo(`/${privacyPath}`)
+    assert.equal(privacy?.path?.replace(/^\//, ''), privacyPath, `未进入 ${privacyPath}`)
+    await privacy.waitFor('.privacy-details')
+    await miniProgram.screenshot({ path: join(outputDir, 'privacy.png') })
+    console.log('ok privacy')
+
     assert.equal(errors.length, 0, `小程序控制台错误\n${JSON.stringify(errors, null, 2)}`)
   } finally {
     await miniProgram.disconnect()

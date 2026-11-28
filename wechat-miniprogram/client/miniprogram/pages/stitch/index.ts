@@ -51,6 +51,13 @@ Page({
   },
   stitchPage: undefined as StitchPage | undefined,
 
+  onShareAppMessage() {
+    return {
+      title: '底色：证件照换底色、长图拼接、拼图、PDF 转图片',
+      path: '/pages/stitch/index',
+    }
+  },
+
   onLoad() {
     const page: StitchPage = {
       visible: false, canvasReady: false, lastLimitKB: 2000, preparingThumbnails: false, thumbnails: new Map(),

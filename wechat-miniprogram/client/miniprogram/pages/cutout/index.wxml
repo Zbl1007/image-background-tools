@@ -87,6 +87,7 @@
     >下一步：导出报名照</navigator>
     <button wx:else class="btn-secondary" disabled>下一步：导出报名照</button>
   </view>
+  <navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
 </view>
 <work-canvas bind:canvasready="onCanvasReady" />
 <privacy-popup />

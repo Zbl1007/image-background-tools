@@ -190,6 +190,7 @@
     <text wx:if="{{saved}}" class="note">已保存到相册。</text>
     <button class="btn-primary collage-generate" disabled="{{!canGenerate}}" bindtap="generate">{{generating ? '正在生成拼图…' : '生成并检查'}}</button>
   </view>
+  <navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
 </view>
 
 <check-sheet

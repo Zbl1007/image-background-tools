@@ -109,6 +109,7 @@
       <button class="btn-primary" bindtap="generate" disabled="{{!canGenerate || choosing || saving}}">{{generating ? '正在生成长图…' : '拼接并导出'}}</button>
     </view>
   </block>
+  <navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
 </view>
 
 <check-sheet

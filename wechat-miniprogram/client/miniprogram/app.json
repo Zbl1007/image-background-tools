@@ -4,7 +4,8 @@
     "pages/stitch/index",
     "pages/collage/index",
     "pages/pdf/index",
-    "pages/export/index"
+    "pages/export/index",
+    "pages/privacy/index"
   ],
   "usingComponents": {
     "color-chips": "/components/color-chips/index",

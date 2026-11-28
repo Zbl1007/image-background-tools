@@ -13,7 +13,7 @@ npm run lint:mp
 
 每个小程序任务都运行 `npm run lint:mp`。脚本检查页面和组件的文件、JSON 和引用路径、WXML 标签、WXSS 语法以及 `core/` 的 wx API 使用情况，按文件和行号打印问题。
 
-`npm run e2e` 待补 AppID。届时需要登录微信开发者工具并在「设置 → 安全」开启服务端口。四个页签的截图保存到 `.e2e/`。重新生成页签图标可运行 `uv run --with pillow python scripts/make-icons.py`。
+`npm run e2e` 待补 AppID。届时需要登录微信开发者工具并在「设置 → 安全」开启服务端口。四个工具页和隐私说明页的五张截图保存到 `.e2e/`。重新生成页签图标可运行 `uv run --with pillow python scripts/make-icons.py`。
 
 上线前，将 `project.config.json` 内的 `touristappid` 换成正式 AppID，并将 `miniprogram/config/env.ts` 内的 `https://api.example.com` 换成已登记的正式 HTTPS 域名。体验版和正式版共用此域名。
 

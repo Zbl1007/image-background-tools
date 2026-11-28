@@ -71,6 +71,13 @@ Page({
   },
   cutoutPage: undefined as CutoutPage | undefined,
 
+  onShareAppMessage() {
+    return {
+      title: '底色：证件照换底色、长图拼接、拼图、PDF 转图片',
+      path: '/pages/cutout/index',
+    }
+  },
+
   onLoad() {
     const page: CutoutPage = { visible: false, canvasReady: false }
     this.cutoutPage = page
