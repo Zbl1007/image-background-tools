@@ -624,6 +624,656 @@ select{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:6px
   transform: translate(-50%, -50%); white-space: nowrap;
 }
 
+/* ==========================================================================
+   底色 · 照相馆工作台
+   Final design layer, appended last by update_ui.py so it wins the cascade.
+   Order: tokens → shell → shared controls → 看片台 (graphite viewing wells)
+          → each tool → dialogs & overlays → responsive.
+   Selection = accent ring. Primary action = accent fill. Previews = graphite.
+   ========================================================================== */
+
+:root {
+  --page: #e9ebee;
+  --surface: #ffffff;
+  --ink: #1f252b;
+  --muted: #5e6772;
+  --faint: #8c949e;
+  --line: #dce0e5;
+  --line-strong: #c3c9d1;
+  --accent: #245fb0;
+  --accent-hover: #1b4d93;
+  --accent-ring: rgba(36, 95, 176, .2);
+  --soft: #eaf1fa;
+  --error: #c23b3b;
+  --grid: #e4e7eb;
+  --stage: #2b3036;
+  --stage-raised: #353b42;
+  --on-stage: #b9c0c8;
+  --on-stage-strong: #f2f4f6;
+  --print-shadow: 0 10px 30px rgba(0, 0, 0, .42);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: none;
+  --inspector: 320px;
+  --serif: "Songti SC", "STSong", "Source Han Serif SC", "Noto Serif CJK SC", serif;
+  --mono: "SF Mono", Menlo, monospace;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+body { font-size: 14px; line-height: 1.5; }
+
+button:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible,
+input[type=range]:focus-visible, input[type=checkbox]:focus-visible, input[type=radio]:focus-visible, input[type=color]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Shell ---------- */
+
+.app {
+  --gutter: max(20px, calc((100vw - 1440px) / 2));
+  max-width: none;
+  margin: 0;
+  padding: 0 var(--gutter) 28px;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 32px;
+  height: 60px;
+  margin: 0 calc(-1 * var(--gutter)) 20px;
+  padding: 0 var(--gutter);
+  background: rgba(255, 255, 255, .9);
+  -webkit-backdrop-filter: saturate(1.6) blur(12px);
+  backdrop-filter: saturate(1.6) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
+
+/* The brand mark is a two-card colour fan: ID blue behind, the colour picked in the portrait tool in front. */
+.brand-mark { position: relative; width: 22px; height: 28px; margin: 0 4px 0 2px; background: none; border: 0; border-radius: 0; }
+.brand-mark::before, .brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  transform-origin: 50% 100%;
+}
+.brand-mark::before { background: #438edb; transform: rotate(-16deg); box-shadow: 0 1px 2px rgba(31, 37, 43, .18); }
+.brand-mark::after {
+  background: linear-gradient(var(--picked), var(--picked)) top / 100% 72% no-repeat, #fff;
+  border: 1px solid rgba(31, 37, 43, .24);
+  transform: rotate(5deg);
+  box-shadow: 0 1px 3px rgba(31, 37, 43, .16);
+}
+.brand-name { font-family: var(--serif); font-size: 22px; font-weight: 900; letter-spacing: .06em; line-height: 1; }
+.brand-sub { margin-left: 1px; padding-left: 11px; border-left: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+
+.tool-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.tool-tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color .15s;
+}
+.tool-tabs button:hover:not([aria-selected=true]) { color: var(--ink); background: none; }
+.tool-tabs button[aria-selected=true] { color: var(--ink); background: none; box-shadow: none; }
+.tool-tabs button[aria-selected=true]::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--ink);
+}
+.tool-tabs button:not(:disabled):active { transform: none; }
+.tool-tabs button:focus-visible { outline-offset: -8px; border-radius: 10px; }
+
+.service-controls { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.local { font-size: 12px; color: var(--muted); }
+.local::before { display: none; }
+.text-btn.quit-tool {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+.text-btn.quit-tool:hover:not(:disabled) { background: var(--page); border-color: var(--ink); }
+
+.status { margin-top: 12px; padding: 0 2px; font-size: 13px; }
+.bottom { padding-top: 16px; font-size: 12px; color: var(--muted); }
+
+/* ---------- Tool windows: one surface, inspector on the left, canvas on the right ---------- */
+
+.workbench, .stitch-workbench, .pdf-workbench, .coll-workbench {
+  display: grid;
+  grid-template-columns: var(--inspector) minmax(0, 1fr);
+  gap: 0;
+  align-items: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface) linear-gradient(var(--line), var(--line)) var(--inspector) 0 / 1px 100% no-repeat;
+  box-shadow: 0 1px 2px rgba(31, 37, 43, .04);
+  overflow: visible;
+}
+.settings, .preview, .stitch-sources, .stitch-result, .pdf-settings, .pdf-results, .coll-controls, .coll-editor {
+  min-width: 0;
+  padding: 20px 22px 22px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.preview { position: static; }
+.settings { gap: 0; }
+.cutout-section { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+
+.section-label, .stitch-section-heading h2, .pdf-results-heading h2, .coll-workbench h2, .toolbar-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+.section-label { gap: 10px; margin: 0 0 14px; }
+.step {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.small-note { font-size: 12px; line-height: 1.65; color: var(--muted); }
+.field-error { font-size: 12px; color: var(--error); }
+
+/* ---------- Shared controls ---------- */
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.primary:disabled { opacity: 1; background: #d7dce2; border-color: #d7dce2; color: #848c96; }
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.secondary:hover:not(:disabled) { background: var(--page); border-color: var(--ink); color: var(--ink); }
+.secondary:disabled { opacity: .45; }
+
+.text-btn { padding: 6px 8px; border-radius: 6px; color: var(--accent); font-size: 13px; font-weight: 500; }
+.text-btn:hover:not(:disabled) { background: var(--soft); border-radius: 6px; }
+
+.app input[type=number], .app input[type=text], .app input[type=password] {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color .15s, box-shadow .15s;
+}
+.app input[type=number]:focus-visible, .app input[type=text]:focus-visible, .app input[type=password]:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.app input[type=number]:disabled, .app input[type=text]:disabled { background: var(--page); color: var(--faint); border-color: var(--line); }
+.app [aria-invalid=true] { border-color: var(--error); }
+
+.app select {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 38px;
+  min-width: 0;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235e6772' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 10px 6px;
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.app select:hover:not(:disabled) { border-color: var(--faint); }
+
+.stitch-options input[type=color], .coll-fields input[type=color] {
+  height: 38px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+.stitch-options input[type=color] { width: 64px; }
+.stitch-options input[type=color]::-webkit-color-swatch-wrapper, .coll-fields input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.stitch-options input[type=color]::-webkit-color-swatch, .coll-fields input[type=color]::-webkit-color-swatch { border: 1px solid rgba(31, 37, 43, .16); border-radius: 5px; }
+.stitch-options input[type=color]::-moz-color-swatch, .coll-fields input[type=color]::-moz-color-swatch { border: 1px solid rgba(31, 37, 43, .16); border-radius: 5px; }
+.checkbox-row { font-size: 13px; gap: 8px; }
+
+.format-options { display: flex; gap: 3px; padding: 3px; border: 0; border-radius: 10px; background: var(--page); overflow: visible; }
+.format-options span { padding: 8px 10px; border-radius: 7px; font-size: 13px; color: var(--muted); transition: background .15s, color .15s; }
+.format-options input:checked + span {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(31, 37, 43, .14), 0 0 0 1px rgba(31, 37, 43, .05);
+}
+.format-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 0; }
+
+.segmented { gap: 2px; padding: 3px; border-radius: 9px; background: var(--page); }
+.segmented button { padding: 5px 12px; border-radius: 6px; font-size: 13px; color: var(--muted); }
+.segmented button[aria-pressed=true] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(31, 37, 43, .14), 0 0 0 1px rgba(31, 37, 43, .05);
+}
+
+/* ---------- 色卡: background colour chips ---------- */
+
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.swatch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(31, 37, 43, .05);
+  transition: border-color .15s, box-shadow .15s;
+}
+.swatch-dot {
+  display: block;
+  position: relative;
+  width: auto;
+  height: 46px;
+  margin-bottom: 6px;
+  border: 0;
+  border-bottom: 1px solid rgba(31, 37, 43, .08);
+  border-radius: 0;
+  background: var(--swatch);
+}
+.swatch::after {
+  content: attr(data-color);
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.swatch:hover { border-color: var(--line-strong); }
+.swatch:hover .swatch-dot { box-shadow: none; }
+.swatch[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--ink); }
+.swatch[aria-pressed=true] .swatch-dot::after {
+  inset: 6px 6px auto auto;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8' viewBox='0 0 10 8'%3E%3Cpath d='M1 4l2.6 2.6L9 1' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px 8px no-repeat;
+  box-shadow: 0 0 0 2px #fff;
+}
+.swatch:not(:disabled):active { transform: none; }
+
+.field-label { margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+.color-field {
+  height: 42px;
+  padding: 4px 10px 4px 4px;
+  gap: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.color-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.color-field input#hexColor {
+  height: auto;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font: 500 13px var(--mono);
+  letter-spacing: .04em;
+}
+.color-field input#hexColor:focus-visible { outline: none; box-shadow: none; }
+.color-name { margin-top: 10px; font-size: 12px; color: var(--muted); }
+
+/* ---------- 看片台: graphite wells for every preview ---------- */
+
+.stage, .export-preview-stage, .stitch-preview-stage, .coll-stage, .pdf-card-image, .pdf-long-preview, .pdf-actual-preview {
+  background: var(--stage);
+  border: 0;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2);
+}
+.stage.has-image { background: var(--stage); border: 0; }
+.stage.dragover, .coll-stage.dragover { background: var(--stage-raised); border: 0; box-shadow: inset 0 0 0 2px #7fa6de; }
+
+.stage .empty h2 { margin-bottom: 8px; font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: .04em; color: var(--on-stage-strong); }
+.stage .empty p { font-size: 13px; color: var(--on-stage); }
+.stage .empty .shortcut { color: #8a929b; }
+.stage .empty .primary { margin: 18px 0 12px; min-height: 40px; padding: 0 22px; }
+
+/* An empty ID-photo print in the colour currently picked. */
+.empty-art {
+  width: 60px;
+  height: 82px;
+  margin: 0 auto 22px;
+  border: 4px solid #fff;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle 12px at 50% 40%, #3a4048 96%, transparent 100%),
+    radial-gradient(ellipse 25px 20px at 50% 100%, #3a4048 96%, transparent 100%),
+    var(--picked);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .4);
+  transform: rotate(-3deg);
+  transition: background-color .35s ease;
+}
+
+.canvas-wrap canvas, .export-preview-stage canvas, .stitch-preview, .pdf-long-preview img { box-shadow: var(--print-shadow); }
+.preview-footer { min-height: 0; padding-top: 14px; font-size: 12px; color: var(--muted); }
+.toolbar { margin-bottom: 12px; }
+.edit-toolbar { margin: 0 0 12px; }
+.brush-controls { border: 0; border-radius: var(--radius-sm); background: var(--page); font-size: 12px; }
+.processing { border-radius: var(--radius-sm); }
+
+/* ---------- Portrait: export panel ---------- */
+
+.export-panel {
+  margin-top: 16px;
+  padding: 20px 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(31, 37, 43, .04);
+}
+.export-heading { align-items: center; gap: 16px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.export-heading .section-label { font-size: 15px; }
+.export-heading p { font-size: 13px; color: var(--muted); }
+.export-grid { gap: 40px; }
+.export-fields legend, .dimension-heading, .fit-row, .dimension-inputs > label, .export-preview-title { font-size: 12px; color: var(--muted); }
+.dimension-inputs input { margin-top: 6px; }
+.size-limit { padding-top: 18px; margin-top: 20px; }
+.kb-presets { gap: 6px; }
+.kb-presets button {
+  min-height: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.kb-presets button:hover, .kb-presets button[aria-pressed=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+.export-preview-stage { height: 320px; }
+.export-preview-stage p { color: var(--on-stage); font-size: 13px; }
+.export-actions { margin-top: 18px; }
+.export-actions button, .pdf-convert-actions button, .stitch-export-row button { min-height: 42px; padding: 0 20px; font-size: 14px; }
+
+/* ---------- Stitch ---------- */
+
+.stitch-section-heading { margin-bottom: 16px; }
+.stitch-section-heading span { font-size: 12px; color: var(--muted); }
+.stitch-drop {
+  padding: 22px 16px 18px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 10px;
+  background: #f4f5f7;
+}
+.stitch-drop.dragover { border-color: var(--accent); background: var(--soft); }
+.stitch-drop p { font-size: 14px; font-weight: 500; }
+.stitch-drop button { margin: 14px 0 12px; }
+.stitch-drop span { font-size: 12px; color: var(--muted); }
+.stitch-order-note { margin: 16px 0 4px; font-size: 12px; }
+.stitch-list { max-height: 560px; }
+.stitch-item { grid-template-columns: 20px 52px minmax(0, 1fr); gap: 6px 12px; padding: 12px 0; }
+.stitch-index { font-size: 13px; font-weight: 600; color: var(--faint); }
+.stitch-thumb { width: 52px; height: 52px; border-color: var(--line); border-radius: 6px; background: var(--page); }
+.stitch-file-name { font-size: 13px; font-weight: 500; }
+.stitch-file-size { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stitch-item-actions { gap: 4px; }
+.stitch-item-actions button { min-height: 28px; padding: 0 10px; border-color: var(--line-strong); border-radius: 6px; color: var(--ink); font-size: 12px; }
+.stitch-item-actions button:hover:not(:disabled) { color: var(--accent); background: var(--soft); border-color: var(--accent); }
+.stitch-options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stitch-options label { font-size: 12px; color: var(--muted); }
+.stitch-options input, .stitch-options select { margin-top: 6px; }
+.stitch-extra-options { gap: 18px; margin-top: 14px; }
+.stitch-extra-options .checkbox-row, .stitch-kb { font-size: 13px; }
+.stitch-kb input { width: 96px; }
+.stitch-preview-stage { height: 540px; margin-top: 14px; padding: 24px; }
+.stitch-preview-stage > p { color: var(--on-stage); font-size: 13px; }
+.stitch-preview[style*="transparent"] {
+  background-image: conic-gradient(var(--grid) 25%, #fff 0 50%, var(--grid) 0 75%, #fff 0);
+  background-size: 16px 16px;
+}
+.stitch-export-row { margin-top: 16px; }
+
+/* ---------- PDF ---------- */
+
+.pdf-settings { position: sticky; top: 76px; max-height: calc(100dvh - 92px); }
+.pdf-file-info { border-radius: var(--radius-sm); font-size: 13px; }
+.pdf-settings-fields { gap: 16px; margin-top: 20px; }
+.pdf-settings-fields > label { font-size: 12px; color: var(--muted); }
+.pdf-settings-fields select { margin-top: 6px; }
+.pdf-settings-fields fieldset { padding-top: 16px; }
+.pdf-settings-fields fieldset .checkbox-row { margin: 0 16px 12px 0; }
+.pdf-long-fields label { font-size: 12px; color: var(--muted); }
+.pdf-long-fields input { margin-top: 6px; }
+.pdf-results { min-height: 640px; }
+.pdf-results-heading { padding-bottom: 16px; }
+.pdf-results-heading p { font-size: 13px; }
+.pdf-empty { min-height: 480px; }
+.pdf-empty h3 { margin: 30px 0 10px; font-family: var(--serif); font-size: 21px; font-weight: 700; letter-spacing: .03em; }
+.pdf-empty p { font-size: 13px; }
+.pdf-page-symbol {
+  width: 62px;
+  height: 82px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  box-shadow: 6px 6px 0 -1px var(--surface), 6px 6px 0 0 var(--line-strong), 12px 12px 0 -1px var(--surface), 12px 12px 0 0 var(--line);
+}
+.pdf-gallery { gap: 20px 18px; }
+.pdf-card-image { height: 200px; padding: 14px; }
+.pdf-card-image:hover { background: var(--stage-raised); border: 0; }
+.pdf-card-image img { box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.pdf-card h3 { margin: 10px 0 2px; font-size: 13px; font-weight: 600; }
+.pdf-card p { font-size: 12px; }
+.pdf-card .secondary { width: 100%; }
+.pdf-long-preview { padding: 24px; }
+
+/* ---------- Collage ---------- */
+
+.coll-heading span { font-size: 12px; }
+#collTemplates h3 {
+  margin: 14px 0 8px;
+  padding: 0;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.coll-picks { gap: 8px; }
+.coll-pick { padding: 8px 4px 7px; border-color: var(--line); border-radius: var(--radius-sm); font-size: 12px; }
+.coll-pick:hover:not(:disabled) { border-color: var(--line-strong); background: #f6f7f8; transform: none; box-shadow: none; }
+.coll-pick[aria-pressed=true] { border-color: var(--accent); background: var(--soft); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.coll-mini { box-shadow: 0 1px 2px rgba(31, 37, 43, .14); }
+#collTemplates::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
+.coll-controls section + section, .coll-library { margin-top: 20px; padding-top: 20px; }
+.coll-looks button { padding: 0 6px; min-height: 34px; border-color: var(--line-strong); border-radius: var(--radius-sm); font-size: 13px; }
+.coll-looks button:hover:not([aria-pressed=true]) { border-color: var(--faint); background: var(--surface); }
+.coll-looks [aria-pressed=true] { border-color: var(--accent); background: var(--soft); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.coll-fields label, .coll-save label, .coll-caption, .coll-filters label { font-size: 12px; color: var(--muted); }
+.coll-range { font-size: 12px; }
+.coll-stage { min-height: 520px; margin: 14px 0; padding: 28px 24px; }
+.coll-sheet { box-shadow: 0 14px 36px rgba(0, 0, 0, .45); }
+.coll-adjust { padding: 12px 14px; border: 0; border-radius: 10px; background: #f3f4f6; box-shadow: none; }
+.coll-adjust .coll-tools strong { font-size: 14px; }
+.coll-buttons button { border-color: var(--line-strong); background: var(--surface); }
+.coll-buttons button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); box-shadow: none; }
+.coll-slot:hover .coll-empty-label { border-color: var(--accent); color: var(--accent); box-shadow: 0 2px 8px rgba(36, 95, 176, .2); transform: none; }
+.coll-slot.coll-drop-target { background: rgba(36, 95, 176, .18); }
+.coll-library .secondary { min-height: 32px; }
+.coll-hint { font-size: 12px; }
+.coll-thumb { border-radius: 7px; }
+.coll-thumb[aria-pressed=true] { border-color: var(--accent); }
+.coll-save { margin-top: 16px; padding-top: 16px; }
+.coll-save .primary { min-height: 38px; padding: 0 22px; }
+.coll-junction span { background: var(--accent); }
+
+/* ---------- Dialogs & drag overlay ---------- */
+
+dialog {
+  border: 0;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(20, 24, 28, .28), 0 0 0 1px rgba(20, 24, 28, .06);
+}
+dialog[open] { animation: sheet-in .18s ease-out; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(6px) scale(.985); } }
+dialog::backdrop { background: rgba(24, 28, 33, .5); }
+.dialog-heading h2 { font-size: 17px; }
+.encoded-image, .stitch-encoded { border-radius: 10px; }
+.export-facts { gap: 12px; margin: 18px 0; padding: 14px 16px; border-radius: 10px; background: #f3f4f6; }
+.export-facts dt { margin-bottom: 4px; font-size: 12px; }
+.export-facts dd { font-size: 15px; }
+.pdf-actual-preview { padding: 16px; }
+
+.file-drop-overlay { background: rgba(233, 235, 238, .92); border: 2px dashed var(--accent); border-radius: 16px; }
+.file-drop-overlay > div { padding: 24px 28px; border: 0; border-radius: 14px; box-shadow: 0 16px 40px rgba(20, 24, 28, .18); }
+.file-drop-overlay strong { font-family: var(--serif); font-size: 20px; color: var(--ink); }
+.file-drop-feedback { border-radius: 10px; box-shadow: 0 10px 28px rgba(20, 24, 28, .16); }
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1180px) {
+  :root { --inspector: 300px; }
+  .brand-sub { display: none; }
+  .topbar { gap: 20px; }
+  .stitch-options { grid-template-columns: 1fr 1fr; }
+  .pdf-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .export-grid { gap: 28px; }
+}
+
+@media (max-width: 980px) {
+  .topbar { position: static; flex-wrap: wrap; height: auto; gap: 0 16px; padding-top: 10px; }
+  .brand, .service-controls { height: 40px; }
+  .tool-tabs { order: 3; width: 100%; height: 46px; overflow-x: auto; }
+  .tool-tabs button:first-child { padding-left: 0; }
+  .tool-tabs button:first-child[aria-selected=true]::after { left: 0; }
+  .tool-tabs button[aria-selected=true]::after { bottom: 0; }
+  .pdf-settings { top: 16px; max-height: calc(100dvh - 32px); }
+  .stitch-export-row { flex-direction: row; align-items: center; }
+}
+
+@media (max-width: 860px) {
+  .workbench, .stitch-workbench, .pdf-workbench, .coll-workbench { grid-template-columns: minmax(0, 1fr); background-image: none; }
+  .stitch-sources, .pdf-settings, .coll-controls { border-bottom: 1px solid var(--line); }
+  .workbench .preview { order: -1; }
+  .workbench .settings { border-top: 1px solid var(--line); }
+  .pdf-settings { position: static; max-height: none; overflow: visible; }
+  .stage { height: 440px; }
+  .export-grid { grid-template-columns: minmax(0, 1fr); }
+  .coll-stage { min-height: 0; }
+  .pdf-results { min-height: 0; }
+  .pdf-empty { min-height: 320px; }
+}
+
+@media (max-width: 560px) {
+  .app { --gutter: 12px; padding-bottom: 20px; }
+  .topbar { margin-bottom: 12px; }
+  .brand-name { font-size: 20px; }
+  .tool-tabs button { padding: 0 10px; font-size: 13px; }
+  .tool-tabs button[aria-selected=true]::after { left: 10px; right: 10px; }
+  .service-controls { flex-direction: row; gap: 8px; }
+  .service-controls .local { display: none; }
+  .settings, .preview, .stitch-sources, .stitch-result, .pdf-settings, .pdf-results, .coll-controls, .coll-editor { padding: 16px; }
+  .stage { height: 340px; }
+  .export-panel { padding: 16px; }
+  .export-heading { display: block; }
+  .export-heading p { margin-top: 8px; }
+  .export-actions { grid-template-columns: minmax(0, 1fr); }
+  .stitch-preview-stage { height: 420px; padding: 14px; }
+  .stitch-export-row { flex-direction: column; align-items: stretch; }
+  .pdf-gallery { gap: 14px 12px; }
+  .pdf-card-image { height: 160px; padding: 10px; }
+  .coll-stage { padding: 12px; }
+  .coll-adjust .coll-tools input[type=range] { flex: 1 1 90px; width: auto; min-width: 90px; }
+  .bottom { flex-direction: column; gap: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] { animation: none; }
+}
+
 </style>
 </head>
 <body>
@@ -638,20 +1288,6 @@ select{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:6px
   <div class="intro"><div class="eyebrow" id="toolEyebrow">A LITTLE COLOR, A NEW BACKGROUND</div><h1 id="toolTitle">抠出人像，换个底色。</h1><p id="toolDescription">自动抠人像，细修边缘，再选一个喜欢的底色。</p></div>
   <div id="portraitPanel" role="tabpanel" aria-labelledby="portraitTab">
   <section class="workbench" aria-label="图片底色编辑器">
-    <div class="preview">
-      <div class="toolbar"><span class="toolbar-label">画布预览</span><div class="segmented" aria-label="预览模式"><button id="resultView" type="button" aria-pressed="true" disabled>填色效果</button><button id="transparentView" type="button" aria-pressed="false" disabled>透明结果</button><button id="originalView" type="button" aria-pressed="false" disabled>原图</button></div></div>
-      <div id="editToolbar" class="edit-toolbar" hidden>
-  <div class="segmented" aria-label="修边工具"><button id="viewTool" aria-pressed="true" type="button">查看</button><button id="eraseTool" aria-pressed="false" type="button">擦除</button><button id="restoreTool" aria-pressed="false" type="button">恢复</button></div>
-  <button class="text-btn" id="undo" type="button" disabled title="⌘ Z，保留最近 8 步">撤销</button>
-  <label class="zoom-label">缩放 <select id="zoom"><option value="1">适应画布</option><option value="2">放大 2 倍</option><option value="4">放大 4 倍</option></select></label>
-</div>
-<div class="brush-controls" id="brushControls" hidden><label for="brushSize">笔刷大小 <output id="brushSizeValue">40</output></label><input type="range" id="brushSize" min="2" max="160" value="40"><label for="brushSoftness">软边 <output id="brushSoftnessValue">50%</output></label><input type="range" id="brushSoftness" min="0" max="100" value="50"></div>
-<div class="stage" id="dropZone">
-        <div class="empty" id="emptyState"><div class="empty-art" aria-hidden="true"></div><h2>把图片拖到这里</h2><p>导入人物照片，支持 JPG、PNG、WebP</p><button class="primary" id="chooseFile" type="button">选择图片</button><p class="shortcut">也可以直接按 ⌘ V 粘贴图片</p></div>
-        <div class="canvas-wrap" id="canvasWrap" hidden><canvas id="previewCanvas" role="img" aria-label="图片底色效果预览"></canvas></div>
-      </div>
-      <div id="processing" class="processing" role="status" hidden><span class="spinner" aria-hidden="true"></span><div>正在识别人像和发丝<p id="processTime">正在准备模型…</p></div></div><div class="preview-footer"><span id="fileInfo">保留原图尺寸与透明边缘</span><button class="text-btn" id="replaceFile" type="button" hidden>更换图片</button></div>
-    </div>
     <aside class="settings" aria-label="抠图、底色与导出设置">
 <section class="cutout-section"><h2 class="section-label"><span class="step">1</span>人像抠图</h2>
 <button class="primary auto-remove" id="removeBackground" type="button" disabled>自动抠人像</button>
@@ -675,6 +1311,21 @@ select{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:6px
       <label class="field-label" for="hexColor">自定义颜色</label><div class="color-field"><input type="color" id="colorPicker" value="#ffffff" aria-label="打开颜色选择器"><input type="text" id="hexColor" value="#FFFFFF" maxlength="7" autocomplete="off" spellcheck="false" aria-label="十六进制颜色" aria-describedby="colorError"></div><p class="field-error" id="colorError" hidden>请输入 3 位或 6 位色号，例如 #FFFFFF。</p><p class="color-name" id="colorName">当前底色：纯白</p></section>
       
     </aside>
+    <div class="preview">
+      <div class="toolbar"><span class="toolbar-label">画布预览</span><div class="segmented" aria-label="预览模式"><button id="resultView" type="button" aria-pressed="true" disabled>填色效果</button><button id="transparentView" type="button" aria-pressed="false" disabled>透明结果</button><button id="originalView" type="button" aria-pressed="false" disabled>原图</button></div></div>
+      <div id="editToolbar" class="edit-toolbar" hidden>
+  <div class="segmented" aria-label="修边工具"><button id="viewTool" aria-pressed="true" type="button">查看</button><button id="eraseTool" aria-pressed="false" type="button">擦除</button><button id="restoreTool" aria-pressed="false" type="button">恢复</button></div>
+  <button class="text-btn" id="undo" type="button" disabled title="⌘ Z，保留最近 8 步">撤销</button>
+  <label class="zoom-label">缩放 <select id="zoom"><option value="1">适应画布</option><option value="2">放大 2 倍</option><option value="4">放大 4 倍</option></select></label>
+</div>
+<div class="brush-controls" id="brushControls" hidden><label for="brushSize">笔刷大小 <output id="brushSizeValue">40</output></label><input type="range" id="brushSize" min="2" max="160" value="40"><label for="brushSoftness">软边 <output id="brushSoftnessValue">50%</output></label><input type="range" id="brushSoftness" min="0" max="100" value="50"></div>
+<div class="stage" id="dropZone">
+        <div class="empty" id="emptyState"><div class="empty-art" aria-hidden="true"></div><h2>把图片拖到这里</h2><p>导入人物照片，支持 JPG、PNG、WebP</p><button class="primary" id="chooseFile" type="button">选择图片</button><p class="shortcut">也可以直接按 ⌘ V 粘贴图片</p></div>
+        <div class="canvas-wrap" id="canvasWrap" hidden><canvas id="previewCanvas" role="img" aria-label="图片底色效果预览"></canvas></div>
+      </div>
+      <div id="processing" class="processing" role="status" hidden><span class="spinner" aria-hidden="true"></span><div>正在识别人像和发丝<p id="processTime">正在准备模型…</p></div></div><div class="preview-footer"><span id="fileInfo">保留原图尺寸与透明边缘</span><button class="text-btn" id="replaceFile" type="button" hidden>更换图片</button></div>
+    </div>
+
   </section>
   <section class="export-panel" aria-labelledby="exportHeading">
   <div class="export-heading"><h2 id="exportHeading" class="section-label"><span class="step">3</span>报名照片导出</h2><p>把报名网站要求的像素和 KB 填在这里。</p></div>
@@ -902,7 +1553,7 @@ select{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:6px
 </dialog>
 <dialog id="pdfPreviewDialog" aria-labelledby="pdfPreviewTitle"><div class="dialog-heading"><h2 id="pdfPreviewTitle">查看整页图片</h2><button id="pdfPreviewClose" type="button" class="text-btn">关闭</button></div><div class="pdf-actual-preview"><img id="pdfPreviewImage" alt="完整的 PDF 页面图片"></div><p id="pdfPreviewInfo" class="small-note"></p><div class="dialog-actions"><button id="pdfPreviewBack" type="button" class="secondary">返回页面列表</button><button id="pdfPreviewSave" type="button" class="primary">保存这一页</button></div></dialog>
 
-  <footer class="bottom"><span>文件只在你的 Mac 上处理，不会上传到外部服务器。</span><span>人像抠图 · 长图拼接 · 自定义拼图 · PDF 转图片</span></footer>
+  <footer class="bottom"><span>文件只在你的 Mac 上处理，不会上传到外部服务器。</span></footer>
   <input id="fileInput" type="file" accept="image/png,image/webp,image/jpeg,image/gif,image/avif,image/bmp" hidden>
 </main>
 <script>
@@ -1434,6 +2085,7 @@ window.PhotoExport = (() => {
     let name = state.color;
     presets.forEach(button => { const selected = button.dataset.color === state.color; button.setAttribute('aria-pressed', String(selected)); if (selected) name = button.dataset.name; });
     $('colorName').textContent = '当前底色：' + name; updateButtons(); render();
+    document.documentElement.style.setProperty('--picked', state.color);
   }
   async function imageFrom(blob) {
     const url = URL.createObjectURL(blob), image = new Image();

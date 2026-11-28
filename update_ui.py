@@ -118,6 +118,17 @@ s = s.replace('<span class="brand-sub">人像处理与长图拼接</span>', '<sp
 s = s.replace('照片只在你的 Mac 上处理', '文件只在你的 Mac 上处理')
 s = s.replace('</style>', (root / 'stitch.css').read_text() + '\n' + (root / 'pdf.css').read_text() + '\n' + (root / 'file-drop.css').read_text() + '\n' + (root / 'collage.css').read_text() + '\n</style>')
 
+# 照相馆工作台 redesign: every tool keeps its inspector on the left, so the portrait settings move before the canvas.
+aside_start = s.index('    <aside class="settings"')
+aside_end = s.index('</aside>', aside_start) + len('</aside>')
+aside = s[aside_start:aside_end]
+s = s[:aside_start] + s[aside_end:]
+assert s.count('    <div class="preview">') == 1
+s = s.replace('    <div class="preview">', aside + '\n    <div class="preview">', 1)
+s = s.replace('<span>人像抠图 · 长图拼接 · 自定义拼图 · PDF 转图片</span>', '')
+# theme.css is the final design layer and must stay last in the cascade.
+s = s.replace('</style>', (root / 'theme.css').read_text() + '\n</style>')
+
 scripts = ['tool-tabs.js', 'file-drop.js', 'page-connection.js', 'exporter.js', 'editor.js', 'stitcher.js', 'collage-layout.js', 'collage.js', 'zip-download.js', 'pdf-converter.js']
 s = s[:s.index('<script>')] + '<script>\n' + '\n'.join((root / name).read_text() for name in scripts) + '\n</script>\n</body>\n</html>\n'
 

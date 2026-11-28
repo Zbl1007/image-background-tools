@@ -128,6 +128,7 @@
     let name = state.color;
     presets.forEach(button => { const selected = button.dataset.color === state.color; button.setAttribute('aria-pressed', String(selected)); if (selected) name = button.dataset.name; });
     $('colorName').textContent = '当前底色：' + name; updateButtons(); render();
+    document.documentElement.style.setProperty('--picked', state.color);
   }
   async function imageFrom(blob) {
     const url = URL.createObjectURL(blob), image = new Image();
