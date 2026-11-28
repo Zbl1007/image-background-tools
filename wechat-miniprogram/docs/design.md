@@ -38,7 +38,7 @@
 
 - **抠图模型**：`birefnet-portrait.onnx`，928 MB，MIT 许可（`models/BiRefNet-LICENSE`）。来源是 rembg 官方发布的 `https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-portrait-epoch_150.onnx`，MD5 为 `c3a64a6abf20250d090cd055f12a3b67`。
 - **实测性能**（M1 Pro，ONNX Runtime CPU，4 线程）：加载 4.3 s，每张推理 17–18 s，进程内存峰值 6.0 GB。Linux x86 服务器需要重新测量。
-- **服务器（已选方案一）**：CPU 云服务器，建议 8 核 16 GB 以上，x86_64，Docker 24+，Compose v2。
+- **服务器（已选方案一）**为 x86_64 CPU 云服务器，使用 Docker 24+ 和 Compose v2。建议 8 核 16 GB，运行 1 个抠图 worker。运行 2 个抠图 worker 需要至少 32 GB 内存。
 - **小程序平台**：
   - 主包不超过 2 MB。不能用 `eval`，也不能动态执行代码。
   - 网络请求只能访问已在后台登记、经过 ICP 备案的 HTTPS 域名，request、uploadFile、downloadFile 三类域名都要配置。
@@ -81,7 +81,7 @@
  │                               ▼                                     │
  │                        redis（只在内存，不持久化）队列 + 任务状态 + 额度 │
  │                     ┌─────────┴──────────┐                          │
- │          cutout-worker ×2            pdf-worker ×1                  │
+ │          cutout-worker ×1            pdf-worker ×1                  │
  │          (ONNX Runtime CPU,           (pypdfium2 + Pillow)          │
  │           常驻模型 /models 只读挂载)                                │
  │                     └──── jobdata（tmpfs 共享卷，内存文件系统）────┘  │
@@ -159,13 +159,13 @@ wechat-miniprogram/
 |---|---|---|
 | caddy | 80/443，自动 HTTPS，请求体上限 60 MB，反向代理到 api | 128 MB |
 | api | FastAPI + uvicorn（2 个 worker 进程），只做轻量工作 | 512 MB |
-| cutout-worker | 启动时加载模型并常驻，一次处理一张，`replicas` 由 `CUTOUT_WORKERS` 控制（默认 2） | 每个 6.5 GB，4 核 |
+| cutout-worker | 启动时加载模型并常驻，一次处理一张，`replicas` 由 `CUTOUT_WORKERS` 控制（默认 1） | 每个内存上限 `9000M`，4 核 |
 | pdf-worker | 一次处理一个任务 | 1.5 GB |
 | redis | `--save "" --appendonly no --maxmemory 256mb --maxmemory-policy noeviction` | 300 MB |
 
 - 模型从宿主机 `./models/birefnet-portrait.onnx` 只读挂载到 `/models`，不打进镜像。
 - `jobdata` 是 `driver_opts: {type: tmpfs, device: tmpfs, o: "size=2g"}` 的命名卷，api 和两个 worker 共享。
-- 机器只有 8 GB 内存时，设置 `CUTOUT_WORKERS=1`。
+- 8 GB 内存的机器无法运行抠图。
 - 每个服务都配 healthcheck：api 检查 `/v1/health`，redis 用 `PING`，worker 每 10 秒往 Redis 写一次心跳键。
 
 ### 7.2 鉴权与额度

@@ -87,6 +87,13 @@ uv run python -m app.export_openapi > ../docs/openapi.json
 
 `6500M` 的原上限在真实抠图时触发了 OOM。Linux 下关闭 ONNX Runtime 的 CPU 内存池和内存模式，并将 `CUTOUT_MEMORY_LIMIT` 的默认值提高到 `9000M`。dev 固定使用一个抠图 worker。正式服务器可依据 x86_64 上的实测调整 `CUTOUT_MEMORY_LIMIT` 和 `CUTOUT_WORKERS`。
 
+按每张约 20 秒估算持续处理时的吞吐量。
+
+| 服务器规格 | 抠图 worker 数量 | 预计吞吐量 |
+|---|---:|---:|
+| 8 核 16 GB | 1 | 约 180 张/小时 |
+| 8 核 32 GB | 2 | 约 360 张/小时 |
+
 基准在常驻抠图 worker 停止后运行，避免同时加载两个模型。从 `wechat-miniprogram/` 执行以下命令，样图通过标准输入写入容器的 `/tmp`。
 
 ```sh

@@ -78,7 +78,8 @@ services:
         bind:
           create_host_path: false
     deploy:
-      replicas: ${CUTOUT_WORKERS:-2}
+      # 16 GB 内存只开 1 个抠图 worker，开 2 个至少需要 32 GB。
+      replicas: ${CUTOUT_WORKERS:-1}
       resources:
         limits:
           cpus: "4"
