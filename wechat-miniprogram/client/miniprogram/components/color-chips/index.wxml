@@ -1,0 +1,33 @@
+<scroll-view class="chips-scroll" scroll-x>
+  <view class="chips-row">
+    <button
+      wx:for="{{presets}}"
+      wx:key="hex"
+      class="color-chip {{item.hex === selectedHex ? 'color-chip-selected' : ''}}"
+      data-hex="{{item.hex}}"
+      bindtap="selectPreset"
+    >
+      <view class="color-chip-swatch" style="background-color: {{item.hex}};">
+        <text wx:if="{{item.hex === selectedHex}}" class="color-chip-check">✓</text>
+      </view>
+      <text class="color-chip-name">{{item.name}}</text>
+      <text class="color-chip-hex">{{item.hex}}</text>
+    </button>
+  </view>
+</scroll-view>
+<view wx:if="{{showCustom}}" class="custom-color">
+  <view class="custom-color-row">
+    <input
+      class="custom-color-input"
+      value="{{customInput}}"
+      placeholder="自定义色号 #FFFFFF"
+      aria-label="自定义色号"
+      maxlength="7"
+      confirm-type="done"
+      bindinput="editCustom"
+      bindconfirm="applyCustom"
+    />
+    <button class="btn-secondary custom-color-apply" bindtap="applyCustom">应用色号</button>
+  </view>
+  <text wx:if="{{error}}" class="error-text">{{error}}</text>
+</view>

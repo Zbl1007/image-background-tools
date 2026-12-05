@@ -1,0 +1,100 @@
+.chips-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.chips-row {
+  display: inline-flex;
+  gap: 12rpx;
+  padding: 4rpx;
+}
+
+.color-chip {
+  flex: none;
+  width: 120rpx;
+  height: 150rpx;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 0 0 1rpx var(--line);
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.color-chip::after {
+  border: 0;
+}
+
+.color-chip-selected {
+  box-shadow: 0 0 0 3rpx var(--accent);
+}
+
+.color-chip-swatch {
+  position: relative;
+  height: 92rpx;
+}
+
+.color-chip-check {
+  position: absolute;
+  top: 8rpx;
+  right: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32rpx;
+  height: 32rpx;
+  border: 3rpx solid #FFFFFF;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 21rpx;
+  font-weight: 700;
+}
+
+.color-chip-name,
+.color-chip-hex {
+  display: block;
+}
+
+.color-chip-name {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.color-chip-hex {
+  color: var(--muted);
+  font-size: 18rpx;
+}
+
+.custom-color {
+  margin-top: 20rpx;
+}
+
+.custom-color-row {
+  display: flex;
+  gap: 12rpx;
+  align-items: center;
+}
+
+.custom-color-input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  padding: 0 18rpx;
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.custom-color-apply {
+  flex: none;
+  height: 72rpx;
+  margin: 0;
+  padding: 0 20rpx;
+  font-size: 26rpx;
+}

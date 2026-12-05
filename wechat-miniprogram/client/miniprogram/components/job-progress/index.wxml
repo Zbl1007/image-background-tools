@@ -1,0 +1,11 @@
+<view wx:if="{{text}}" class="panel job-progress">
+  <view class="job-progress-copy">
+    <text class="{{status === 'failed' || status === 'expired' ? 'error-text' : ''}}">{{text}}</text>
+    <text wx:if="{{status === 'running' && etaSeconds > 0}}" class="note">预计还需 {{etaSeconds}} 秒</text>
+  </view>
+  <button
+    wx:if="{{status === 'queued' || status === 'running'}}"
+    class="btn-text job-progress-cancel"
+    bindtap="cancel"
+  >取消</button>
+</view>

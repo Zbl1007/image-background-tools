@@ -1,0 +1,154 @@
+<view class="pdf-page">
+  <view class="tool-title">PDF 转图片</view>
+
+  <stage wx:if="{{!file}}" empty="{{true}}">
+    <view class="stage-empty" slot="empty">
+      <image class="stage-empty-icon" src="/assets/tabbar/pdf.png" mode="aspectFit" />
+      <text class="stage-empty-title">暂无 PDF 文件</text>
+      <button class="btn-primary pdf-choose" bindtap="choosePdf" disabled="{{choosing}}">{{choosing ? '正在读取 PDF…' : '从聊天记录选择 PDF'}}</button>
+    </view>
+  </stage>
+
+  <view wx:if="{{file}}" class="panel pdf-file">
+    <view class="pdf-file-detail">
+      <text class="pdf-file-name">{{file.name}}</text>
+      <text class="note">{{needsPassword ? '需要密码' : file.pageCount + ' 页'}}</text>
+    </view>
+    <view class="pdf-file-actions">
+      <button class="btn-secondary pdf-small" bindtap="choosePdf" disabled="{{choosing || imageAction}}">更换 PDF</button>
+      <button class="btn-text pdf-small" bindtap="reset">清除 PDF</button>
+    </view>
+  </view>
+
+  <block wx:if="{{file && !needsPassword}}">
+    <view class="panel pdf-options">
+      <view class="pdf-group">
+        <text class="pdf-label">转换方式</text>
+        <view class="pdf-choice-row">
+          <button wx:for="{{modes}}" wx:key="value"
+            class="btn-secondary pdf-choice {{mode === item.value ? 'pdf-selected' : ''}}"
+            data-value="{{item.value}}" aria-pressed="{{mode === item.value}}"
+            bindtap="changeMode" disabled="{{busy}}">{{item.label}}</button>
+        </view>
+      </view>
+
+      <view class="pdf-group">
+        <text class="pdf-label">图片格式</text>
+        <view class="pdf-choice-row">
+          <button wx:for="{{formats}}" wx:key="value"
+            class="btn-secondary pdf-choice {{format === item.value ? 'pdf-selected' : ''}}"
+            data-value="{{item.value}}" aria-pressed="{{format === item.value}}"
+            bindtap="changeFormat" disabled="{{busy}}">{{item.label}}</button>
+        </view>
+      </view>
+
+      <view class="pdf-group">
+        <text class="pdf-label">清晰度</text>
+        <view class="pdf-choice-row">
+          <button wx:for="{{resolutions}}" wx:key="*this"
+            class="btn-secondary pdf-choice {{dpi === item ? 'pdf-selected' : ''}}"
+            data-value="{{item}}" aria-pressed="{{dpi === item}}"
+            bindtap="changeDpi" disabled="{{busy}}">{{item}} DPI</button>
+        </view>
+      </view>
+
+      <view wx:if="{{mode === 'long'}}" class="pdf-choice-row">
+        <label class="pdf-field" for="pdf-width">
+          <text>长图宽度（px）</text>
+          <input id="pdf-width" class="pdf-input" type="number" value="{{width || ''}}"
+            bindinput="changeWidth" disabled="{{busy}}" />
+        </label>
+        <label class="pdf-field" for="pdf-gap">
+          <text>页间距（px）</text>
+          <input id="pdf-gap" class="pdf-input" type="number" value="{{gap || ''}}" placeholder="0"
+            bindinput="changeGap" disabled="{{busy}}" />
+        </label>
+      </view>
+
+      <view class="pdf-group">
+        <text class="pdf-label">转换页码</text>
+        <view class="pdf-choice-row">
+          <button class="btn-secondary pdf-choice {{range === null ? 'pdf-selected' : ''}}"
+            aria-pressed="{{range === null}}" bindtap="selectAllPages" disabled="{{busy}}">全部页</button>
+          <button class="btn-secondary pdf-choice {{range !== null ? 'pdf-selected' : ''}}"
+            aria-pressed="{{range !== null}}" bindtap="selectPageRange" disabled="{{busy}}">指定页码</button>
+        </view>
+        <input wx:if="{{range !== null}}" class="pdf-input" value="{{range}}" placeholder="例如 1-3, 5"
+          aria-label="指定页码" maxlength="2000" bindinput="changeRange" disabled="{{busy}}" />
+      </view>
+    </view>
+
+    <view class="pdf-actions">
+      <button class="btn-primary pdf-wide" bindtap="start" disabled="{{busy}}">{{starting ? '正在提交…' : '开始转换'}}</button>
+      <job-progress wx:if="{{converting && !cancelling}}" kind="pdf" status="{{job.status}}"
+        position="{{job.position || 1}}" done="{{job.done}}" total="{{job.total}}" bind:cancel="cancel" />
+      <text wx:if="{{cancelling}}" class="note">正在取消转换…</text>
+      <text wx:elif="{{job.status === 'cancelled'}}" class="note">{{results.length ? '已取消，保留 ' + results.length + ' 页。' : '已取消转换。'}}</text>
+    </view>
+  </block>
+
+  <view wx:if="{{!showResults && !needsPassword && error}}" class="pdf-actions">
+    <text class="error-text">{{error}}</text>
+    <button wx:if="{{suggestedMaxWidth}}" class="btn-secondary pdf-wide" bindtap="applySuggestedWidth">改为 {{suggestedMaxWidth}} px</button>
+  </view>
+
+  <view wx:if="{{showResults}}" class="pdf-results">
+    <view wx:if="{{results.length}}" class="pdf-result-header">
+      <text class="pdf-label">已生成 {{results.length}} 页</text>
+      <button class="btn-primary pdf-small" bindtap="saveAll" disabled="{{busy || batchComplete}}">{{imageAction === 'save' && saving ? '正在保存…' : '全部保存到相册'}}</button>
+    </view>
+    <view wx:if="{{saving}}" class="pdf-actions">
+      <text class="note">已保存 {{saving.done}} / {{saving.total}} 页</text>
+      <progress percent="{{100 * saving.done / saving.total}}" activeColor="#245FB0" stroke-width="4" />
+    </view>
+    <text wx:if="{{error}}" class="error-text">{{error}}</text>
+    <text wx:if="{{notice}}" class="note">{{notice}}</text>
+
+    <stage>
+      <view wx:if="{{results.length}}" class="pdf-grid">
+        <view wx:for="{{results}}" wx:key="page" class="pdf-result">
+          <button class="pdf-thumbnail" bindtap="preview" data-page="{{item.page}}"
+            aria-label="预览第 {{item.page}} 页" disabled="{{busy}}">
+            <image wx:if="{{item.localPath}}" src="{{item.localPath}}" mode="aspectFit" />
+            <text wx:else>预览</text>
+          </button>
+          <text>第 {{item.page}} 页</text>
+          <button class="pdf-page-save" bindtap="saveOne" data-page="{{item.page}}"
+            aria-label="保存第 {{item.page}} 页到相册" disabled="{{busy}}">保存这一页</button>
+        </view>
+      </view>
+      <button wx:elif="{{long}}" class="pdf-thumbnail pdf-long-preview" bindtap="preview" data-page="0"
+        aria-label="预览长图" disabled="{{busy}}">
+        <image wx:if="{{long.localPath}}" src="{{long.localPath}}" mode="aspectFit" />
+        <text wx:else>预览长图</text>
+      </button>
+    </stage>
+    <view wx:if="{{long}}" class="pdf-actions">
+      <text class="note">{{long.width}} × {{long.height}} px</text>
+      <view class="pdf-choice-row">
+        <button class="btn-primary pdf-choice" bindtap="saveLong" disabled="{{busy}}">保存到相册</button>
+        <button class="btn-secondary pdf-choice" bindtap="shareLong" disabled="{{busy}}">转发长图</button>
+      </view>
+    </view>
+  </view>
+  <navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
+</view>
+
+<view wx:if="{{needsPassword && !choosing}}" class="modal-mask pdf-password-mask" catchtouchmove="stopScroll">
+  <view class="panel pdf-password-panel">
+    <text class="pdf-label">输入 PDF 密码</text>
+    <text class="note pdf-file-name">{{file.name}}</text>
+    <text wx:if="{{error}}" class="error-text">{{error}}</text>
+    <form wx:if="{{!unlocking}}" class="pdf-group" bindsubmit="unlockPdf">
+      <input class="pdf-input" name="password" password="{{true}}" placeholder="PDF 密码" aria-label="PDF 密码" />
+      <view class="pdf-choice-row">
+        <button class="btn-secondary pdf-choice" bindtap="reset">取消</button>
+        <button class="btn-primary pdf-choice" form-type="submit">解锁</button>
+      </view>
+    </form>
+    <text wx:else class="note">正在验证密码…</text>
+  </view>
+</view>
+
+<work-canvas bind:canvasready="onCanvasReady" />
+<privacy-popup />

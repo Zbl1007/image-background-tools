@@ -1,0 +1,62 @@
+.check-sheet-mask {
+  align-items: flex-end;
+}
+
+.check-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 85vh;
+  padding: 28rpx 32rpx calc(28rpx + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+}
+
+.check-sheet-preview {
+  display: block;
+  width: 100%;
+  height: 38vh;
+  margin-bottom: 24rpx;
+  border-radius: var(--radius-sm);
+  background: var(--stage);
+}
+
+.check-sheet-metrics {
+  display: flex;
+  gap: 12rpx;
+}
+
+.check-sheet-metric {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 12rpx;
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.check-sheet-metric .note {
+  font-weight: 400;
+}
+
+.check-sheet-format {
+  text-transform: uppercase;
+}
+
+.check-sheet-reason {
+  margin-top: 16rpx;
+}
+
+.check-sheet-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.check-sheet-action {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0 12rpx;
+}

@@ -1,0 +1,129 @@
+<view class="stitch-page">
+  <view class="tool-title">长图</view>
+  <stage empty="{{!rows.length}}">
+    <view class="stage-empty" slot="empty">
+      <image class="stage-empty-icon" src="/assets/tabbar/stitch.png" mode="aspectFit" />
+      <text class="stage-empty-title">暂无拼接素材</text>
+      <button class="btn-primary stitch-empty-action" bindtap="addImages" disabled="{{choosing}}">{{choosing ? '正在读取图片…' : '选择多张图片'}}</button>
+    </view>
+    <scroll-view wx:if="{{outputHeight}}" class="stitch-scroll" scroll-y aria-label="长图预览，可上下滚动">
+      <view class="stitch-preview">
+        <view
+          class="stitch-strip {{transparentOutput ? 'stitch-strip-transparent' : ''}}"
+          style="width: {{previewWidth}}rpx; gap: {{previewGap}}rpx; background-color: {{transparentOutput ? 'transparent' : color}};"
+        >
+          <view wx:for="{{rows}}" wx:key="id" class="stitch-slice" style="height: {{item.previewHeight}}rpx;">
+            <image wx:if="{{item.src}}" src="{{item.src}}" mode="scaleToFill" lazy-load aria-label="第 {{index + 1}} 张图片" />
+            <text wx:else>{{item.thumbnailFailed ? '预览暂不可用' : '正在准备预览…'}}</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+    <view wx:else class="stitch-stage-message">调整设置后可预览长图</view>
+  </stage>
+
+  <text wx:if="{{!rows.length && selectionError}}" class="error-text stitch-status">{{selectionError}}</text>
+
+  <block wx:if="{{rows.length}}">
+    <view wx:if="{{outputHeight}}" class="stitch-caption">
+      <text>{{width}} × {{outputHeight}} px</text>
+      <text class="note">上下滑动检查长图</text>
+    </view>
+
+    <view class="panel stitch-panel">
+      <view class="stitch-row stitch-source-heading">
+        <text class="stitch-label">待拼接图片</text>
+        <text class="note">{{rows.length}} / {{maxImages}} 张</text>
+        <button class="btn-text stitch-small" bindtap="clearImages" disabled="{{choosing}}">清空</button>
+      </view>
+      <view wx:for="{{rows}}" wx:key="id" class="stitch-item">
+        <view class="stitch-item-info">
+          <text class="stitch-number">{{index + 1}}</text>
+          <view class="stitch-thumb">
+            <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFit" lazy-load aria-label="第 {{index + 1}} 张图片的缩略图" />
+          </view>
+          <text class="note">{{item.width}} × {{item.height}} px</text>
+        </view>
+        <view class="stitch-item-actions">
+          <button class="btn-secondary stitch-small" data-id="{{item.id}}" bindtap="moveUp" disabled="{{index === 0}}" aria-label="上移第 {{index + 1}} 张图片">上移</button>
+          <button class="btn-secondary stitch-small" data-id="{{item.id}}" bindtap="moveDown" disabled="{{index === rows.length - 1}}" aria-label="下移第 {{index + 1}} 张图片">下移</button>
+          <button class="btn-text stitch-small" data-id="{{item.id}}" bindtap="remove" aria-label="移除第 {{index + 1}} 张图片">移除</button>
+        </view>
+      </view>
+      <text wx:if="{{notice}}" class="note">{{notice}}</text>
+      <text wx:if="{{selectionError}}" class="error-text">{{selectionError}}</text>
+      <button class="btn-secondary stitch-add" bindtap="addImages" disabled="{{choosing || rows.length >= maxImages}}">{{choosing ? '正在读取图片…' : '继续添加图片'}}</button>
+    </view>
+
+    <view class="panel stitch-panel">
+      <view class="stitch-fields">
+        <label class="stitch-field" for="stitch-width">
+          <text>输出宽度（px）</text>
+          <input id="stitch-width" class="stitch-input" type="number" value="{{width || ''}}" bindinput="changeWidth" />
+        </label>
+        <label class="stitch-field" for="stitch-gap">
+          <text>图片间距（px）</text>
+          <input id="stitch-gap" class="stitch-input" type="number" value="{{gap || ''}}" placeholder="0" bindinput="changeGap" />
+        </label>
+      </view>
+
+      <view class="stitch-group">
+        <text class="stitch-label">图片格式</text>
+        <view class="stitch-fields" aria-label="长图导出格式">
+          <button
+            wx:for="{{formats}}"
+            wx:key="value"
+            class="btn-secondary stitch-format {{format === item.value ? 'stitch-format-selected' : ''}}"
+            data-value="{{item.value}}"
+            aria-pressed="{{format === item.value}}"
+            bindtap="changeFormat"
+          >{{item.label}}</button>
+        </view>
+        <label class="stitch-row" for="stitch-transparent">
+          <text>保留透明（PNG）</text>
+          <switch id="stitch-transparent" checked="{{transparentOutput}}" disabled="{{format !== 'png'}}" color="#245FB0" bindchange="changeTransparent" />
+        </label>
+      </view>
+
+      <view wx:if="{{!transparentOutput}}" class="stitch-group">
+        <text class="stitch-label">底色</text>
+        <color-chips value="{{color}}" bindchange="changeColor" />
+      </view>
+
+      <view class="stitch-group">
+        <label class="stitch-row" for="stitch-limit-toggle">
+          <text class="stitch-label">限制文件大小</text>
+          <switch id="stitch-limit-toggle" checked="{{limitEnabled}}" color="#245FB0" bindchange="toggleLimit" />
+        </label>
+        <label wx:if="{{limitEnabled}}" class="stitch-limit-input" for="stitch-limit">
+          <input id="stitch-limit" class="stitch-input" type="number" value="{{limitKB || ''}}" aria-label="长图文件大小上限 KB" bindinput="changeLimit" />
+          <text>KB 以内</text>
+        </label>
+        <text wx:if="{{limitEnabled}}" class="note">{{format === 'jpg' ? 'JPG 自动调整画质，保留指定像素。' : 'PNG 保持无损。'}}1 KB = 1000 字节。</text>
+      </view>
+    </view>
+
+    <view class="stitch-actions">
+      <text wx:if="{{validationError || exportError}}" class="error-text">{{validationError || exportError}}</text>
+      <text wx:if="{{saved}}" class="note">已保存到相册。</text>
+      <button class="btn-primary" bindtap="generate" disabled="{{!canGenerate || choosing || saving}}">{{generating ? '正在生成长图…' : '拼接并导出'}}</button>
+    </view>
+  </block>
+  <navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
+</view>
+
+<check-sheet
+  wx:if="{{result}}"
+  show="{{true}}"
+  imagePath="{{result.path}}"
+  format="{{result.format}}"
+  width="{{result.width}}"
+  height="{{result.height}}"
+  bytes="{{result.size}}"
+  ok="{{result.ok && !saving}}"
+  reason="{{result.reason || saveError}}"
+  bind:back="backFromCheck"
+  bind:save="saveResult"
+/>
+<work-canvas bind:canvasready="onCanvasReady" />
+<privacy-popup />

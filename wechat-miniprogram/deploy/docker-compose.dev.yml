@@ -1,0 +1,31 @@
+x-dev-environment: &dev-environment
+  APP_ENV: development
+  WX_MOCK_LOGIN: "true"
+  WX_APPID: ""
+  WX_SECRET: ""
+  TOKEN_SECRET: dise-local-development-token-secret
+  UID_PEPPER: dise-local-development-user-pepper
+
+services:
+  caddy:
+    profiles: [prod]
+
+  api:
+    environment: *dev-environment
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  cutout-worker:
+    environment: *dev-environment
+    volumes:
+      - type: bind
+        source: ../../models
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      replicas: 1
+
+  pdf-worker:
+    environment: *dev-environment

@@ -1,0 +1,152 @@
+<view class="export-page">
+  <stage empty="{{!hasSource}}" ratio="8/5">
+    <view class="stage-empty export-empty" slot="empty">
+      <text class="stage-empty-title">暂无照片</text>
+      <text>请返回证件照页选择照片。</text>
+      <navigator class="btn-secondary" url="/pages/cutout/index" open-type="switchTab">返回证件照</navigator>
+    </view>
+    <view class="export-stage-content">
+      <image
+        wx:if="{{previewPath}}"
+        class="export-preview"
+        style="width: {{previewWidth}}%; height: {{previewHeight}}%;"
+        src="{{previewPath}}"
+        mode="scaleToFill"
+        aria-label="导出构图预览"
+      />
+      <text wx:elif="{{sizeError}}">请填写有效的输出尺寸</text>
+      <text wx:elif="{{previewError}}">{{previewError}}</text>
+      <text wx:else>正在生成构图预览…</text>
+    </view>
+  </stage>
+
+  <block wx:if="{{hasSource}}">
+    <view wx:if="{{compositionNote}}" class="export-preview-caption">
+      <text class="export-preview-size">{{width}} × {{height}} px</text>
+      <text class="note">{{compositionNote}}</text>
+    </view>
+
+    <view class="panel export-form">
+      <view class="export-field">
+        <text class="export-label">图片格式</text>
+        <view class="export-segments" aria-label="图片格式">
+          <button
+            wx:for="{{formats}}"
+            wx:key="value"
+            class="btn-secondary export-option {{format === item.value ? 'export-option-selected' : ''}}"
+            aria-pressed="{{format === item.value}}"
+            data-value="{{item.value}}"
+            bindtap="changeFormat"
+          >{{item.label}}</button>
+        </view>
+      </view>
+
+      <view class="export-field">
+        <view class="export-row">
+          <text class="export-label">输出尺寸</text>
+          <picker mode="selector" range="{{presets}}" range-key="label" value="{{presetIndex}}" bindchange="changePreset">
+            <view class="export-picker">{{presets[presetIndex].label}}</view>
+          </picker>
+        </view>
+        <view class="export-dimensions">
+          <label class="export-dimension" for="export-width">
+            <text class="note">宽度（px）</text>
+            <input id="export-width" class="export-input" type="number" value="{{width || ''}}" bindinput="changeWidth" />
+          </label>
+          <label class="export-dimension" for="export-height">
+            <text class="note">高度（px）</text>
+            <input id="export-height" class="export-input" type="number" value="{{height || ''}}" bindinput="changeHeight" />
+          </label>
+        </view>
+        <label class="export-row" for="export-lock">
+          <text>锁定当前宽高比例</text>
+          <switch id="export-lock" checked="{{lockRatio}}" color="#245FB0" bindchange="changeLock" />
+        </label>
+      </view>
+
+      <view class="export-field">
+        <text class="export-label">比例不一致时</text>
+        <view class="export-segments" aria-label="比例不一致时的构图方式">
+          <button
+            wx:for="{{fits}}"
+            wx:key="value"
+            class="btn-secondary export-option {{fit === item.value ? 'export-option-selected' : ''}}"
+            aria-pressed="{{fit === item.value}}"
+            data-value="{{item.value}}"
+            bindtap="changeFit"
+          >{{item.label}}</button>
+        </view>
+        <view wx:if="{{showCrop}}" class="export-crop">
+          <view class="export-row">
+            <text>左右位置</text>
+            <slider
+              min="0" max="100" step="1" value="{{cropX * 100}}"
+              activeColor="#245FB0" backgroundColor="#DCE0E5" block-size="20"
+              aria-label="左右裁剪位置" bindchange="changeCropX"
+            />
+          </view>
+          <view class="export-row">
+            <text>上下位置</text>
+            <slider
+              min="0" max="100" step="1" value="{{cropY * 100}}"
+              activeColor="#245FB0" backgroundColor="#DCE0E5" block-size="20"
+              aria-label="上下裁剪位置" bindchange="changeCropY"
+            />
+          </view>
+        </view>
+      </view>
+
+      <view class="export-field">
+        <label class="export-row" for="export-limit-toggle">
+          <text class="export-label">限制文件大小</text>
+          <switch id="export-limit-toggle" checked="{{limitEnabled}}" color="#245FB0" bindchange="toggleLimit" />
+        </label>
+        <label wx:if="{{limitEnabled}}" class="export-limit-input" for="export-limit">
+          <input
+            id="export-limit"
+            class="export-input"
+            type="number"
+            value="{{limitKB || ''}}"
+            aria-label="文件大小上限 KB"
+            bindinput="changeLimit"
+          />
+          <text>KB 以内</text>
+        </label>
+        <view class="export-segments" aria-label="文件大小快捷值">
+          <button
+            wx:for="{{kbPresets}}"
+            wx:key="*this"
+            class="btn-secondary export-option export-kb-option {{limitKB === item ? 'export-option-selected' : ''}}"
+            aria-pressed="{{limitKB === item}}"
+            data-kb="{{item}}"
+            bindtap="chooseLimit"
+          >{{item}} KB</button>
+        </view>
+        <text class="note export-kb-note">{{format === 'jpg' ? 'JPG 自动调整画质，保留指定像素。' : 'PNG 保持无损；若超出上限，可改选 JPG 或减少像素。'}}1 KB = 1000 字节。</text>
+      </view>
+    </view>
+
+    <view class="export-actions">
+      <text wx:if="{{validationError || actionError}}" class="error-text">{{validationError || actionError}}</text>
+      <text wx:if="{{saved}}" class="note">已保存到相册。</text>
+      <button class="btn-primary" disabled="{{!canGenerate || saving}}" bindtap="generatePhoto">{{generating ? '正在生成…' : '生成并检查'}}</button>
+      <button class="btn-secondary" disabled="{{!canGenerate || saving}}" bindtap="generateTransparent">导出透明 PNG</button>
+    </view>
+  </block>
+</view>
+
+<check-sheet
+  wx:if="{{result}}"
+  show="{{true}}"
+  imagePath="{{result.path}}"
+  format="{{result.format}}"
+  width="{{result.width}}"
+  height="{{result.height}}"
+  bytes="{{result.size}}"
+  ok="{{result.ok && !saving}}"
+  reason="{{result.reason || saveError}}"
+  bind:back="backFromCheck"
+  bind:save="saveResult"
+/>
+<work-canvas bind:canvasready="onCanvasReady" />
+<privacy-popup />

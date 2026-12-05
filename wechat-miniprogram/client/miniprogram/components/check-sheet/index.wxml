@@ -1,0 +1,24 @@
+<view wx:if="{{show}}" class="modal-mask check-sheet-mask" bindtap="back">
+  <view class="check-sheet" catchtap="stopTap">
+    <image wx:if="{{imagePath}}" class="check-sheet-preview" src="{{imagePath}}" mode="aspectFit" aria-label="导出预览" />
+    <view class="check-sheet-metrics">
+      <view class="check-sheet-metric">
+        <text class="note">格式</text>
+        <text class="check-sheet-format">{{format}}</text>
+      </view>
+      <view class="check-sheet-metric">
+        <text class="note">像素</text>
+        <text>{{width}} × {{height}}</text>
+      </view>
+      <view class="check-sheet-metric">
+        <text class="note">文件大小</text>
+        <text>{{kilobytes}} KB</text>
+      </view>
+    </view>
+    <view wx:if="{{reason}}" class="error-text check-sheet-reason">{{reason}}</view>
+    <view class="check-sheet-actions">
+      <button class="btn-secondary check-sheet-action" bindtap="back">返回修改</button>
+      <button class="btn-primary check-sheet-action" disabled="{{!ok}}" bindtap="save">保存到相册</button>
+    </view>
+  </view>
+</view>

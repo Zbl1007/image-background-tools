@@ -1,0 +1,177 @@
+.pdf-page {
+  padding: 32rpx 32rpx calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.pdf-choose,
+.pdf-options,
+.pdf-results {
+  margin-top: 24rpx;
+}
+
+.pdf-file,
+.pdf-file-actions,
+.pdf-result-header,
+.pdf-choice-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.pdf-file,
+.pdf-result-header {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.pdf-choice-row {
+  align-items: stretch;
+}
+
+.pdf-file-detail,
+.pdf-options,
+.pdf-group,
+.pdf-field,
+.pdf-actions,
+.pdf-results,
+.pdf-result,
+.pdf-password-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.pdf-file-detail {
+  flex: 1;
+  min-width: 210rpx;
+  gap: 4rpx;
+}
+
+.pdf-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-label,
+.pdf-file-name {
+  font-weight: 600;
+}
+
+.pdf-options {
+  gap: 20rpx;
+}
+
+.pdf-field,
+.pdf-choice {
+  flex: 1;
+  min-width: 0;
+}
+
+.pdf-choice,
+.pdf-small {
+  height: 72rpx;
+  margin: 0;
+  padding: 0 14rpx;
+  font-size: 26rpx;
+}
+
+.pdf-selected {
+  border-color: var(--accent);
+  background: #F0F5FB;
+  color: var(--accent);
+}
+
+.pdf-input {
+  box-sizing: border-box;
+  height: 72rpx;
+  padding: 0 16rpx;
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--page);
+}
+
+.pdf-actions {
+  margin-top: 16rpx;
+}
+
+.pdf-results .pdf-actions {
+  margin-top: 0;
+}
+
+.pdf-wide {
+  width: 100%;
+  margin: 0;
+}
+
+.pdf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20rpx 12rpx;
+  padding: 20rpx;
+}
+
+.pdf-result {
+  gap: 6rpx;
+  text-align: center;
+  font-size: 24rpx;
+}
+
+.pdf-thumbnail,
+.pdf-page-save {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 10rpx;
+  background: #3B424A;
+  color: #F2F4F6;
+  font-size: 24rpx;
+}
+
+.pdf-thumbnail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200rpx;
+  overflow: hidden;
+}
+
+.pdf-thumbnail image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pdf-long-preview {
+  width: calc(100% - 40rpx);
+  height: 520rpx;
+  margin: 20rpx;
+}
+
+.pdf-page-save {
+  min-height: 64rpx;
+  line-height: 64rpx;
+}
+
+.pdf-thumbnail[disabled],
+.pdf-page-save[disabled] {
+  background: #3B424A;
+  color: #ABB4BD;
+}
+
+.pdf-thumbnail::after,
+.pdf-page-save::after {
+  border: 0;
+}
+
+.pdf-password-mask {
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+}
+
+.pdf-password-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640rpx;
+  gap: 16rpx;
+}

@@ -1,0 +1,178 @@
+.stitch-page {
+  padding: 32rpx 32rpx calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.stitch-empty-action {
+  margin-top: 24rpx;
+}
+
+.stitch-scroll {
+  height: 520rpx;
+}
+
+.stitch-preview {
+  display: flex;
+  justify-content: center;
+  padding: 24rpx 20rpx;
+}
+
+.stitch-strip {
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8rpx 28rpx rgba(0, 0, 0, .36);
+}
+
+.stitch-strip-transparent {
+  background-image:
+    linear-gradient(45deg, #CED3D9 25%, transparent 25%),
+    linear-gradient(-45deg, #CED3D9 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #CED3D9 75%),
+    linear-gradient(-45deg, transparent 75%, #CED3D9 75%);
+  background-position: 0 0, 0 16rpx, 16rpx -16rpx, -16rpx 0;
+  background-size: 32rpx 32rpx;
+}
+
+.stitch-slice,
+.stitch-stage-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+}
+
+.stitch-slice {
+  overflow: hidden;
+  color: var(--ink);
+}
+
+.stitch-slice image,
+.stitch-thumb image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stitch-stage-message {
+  min-height: 240rpx;
+}
+
+.stitch-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8rpx;
+  margin-top: 12rpx;
+  padding: 0 4rpx;
+}
+
+.stitch-panel,
+.stitch-group,
+.stitch-actions,
+.stitch-field {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.stitch-panel,
+.stitch-actions {
+  margin-top: 24rpx;
+}
+
+.stitch-status {
+  display: block;
+  margin-top: 12rpx;
+}
+
+.stitch-row,
+.stitch-fields,
+.stitch-item-info,
+.stitch-item-actions,
+.stitch-limit-input {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.stitch-row,
+.stitch-item-actions {
+  justify-content: space-between;
+}
+
+.stitch-source-heading > .note {
+  margin-right: auto;
+}
+
+.stitch-label {
+  font-weight: 600;
+}
+
+.stitch-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding: 16rpx 0;
+  border-top: 1rpx solid var(--line);
+}
+
+.stitch-number {
+  min-width: 32rpx;
+  text-align: center;
+  font-weight: 600;
+}
+
+.stitch-thumb {
+  width: 72rpx;
+  height: 72rpx;
+  overflow: hidden;
+  border-radius: 8rpx;
+  background: var(--stage);
+}
+
+.stitch-small,
+.stitch-format {
+  height: 64rpx;
+  margin: 0;
+  padding: 0 14rpx;
+  font-size: 26rpx;
+  white-space: nowrap;
+}
+
+.stitch-group {
+  margin-top: 10rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--line);
+}
+
+.stitch-field,
+.stitch-format {
+  flex: 1;
+  min-width: 0;
+}
+
+.stitch-format-selected {
+  border-color: var(--accent);
+  background: #F0F5FB;
+  color: var(--accent);
+}
+
+.stitch-input {
+  box-sizing: border-box;
+  height: 72rpx;
+  padding: 0 16rpx;
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--page);
+}
+
+.stitch-limit-input .stitch-input {
+  width: 176rpx;
+}
+
+.stitch-add,
+.stitch-actions .btn-primary {
+  width: 100%;
+  margin: 0;
+}

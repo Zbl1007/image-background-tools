@@ -1,0 +1,202 @@
+<view class="collage-page">
+  <view class="tool-title">拼图</view>
+  <view class="panel collage-panel">
+    <view class="collage-row collage-between">
+      <text class="collage-heading">模板</text>
+      <picker mode="selector" range="{{quantityOptions}}" value="{{countFilter}}" disabled="{{busy}}" bindchange="changeCount">
+        <view class="collage-picker" aria-label="按照片张数筛选">{{quantityOptions[countFilter]}} <text class="collage-caret">▾</text></view>
+      </picker>
+    </view>
+    <view class="collage-filters">
+      <button
+        wx:for="{{groupOptions}}" wx:key="*this" class="btn-secondary collage-filter {{groupFilter === item ? 'collage-chosen' : ''}}"
+        disabled="{{busy}}" data-group="{{item}}" bindtap="changeGroup"
+      >{{item || '全部风格'}}</button>
+    </view>
+    <scroll-view wx:if="{{groups.length}}" scroll-x class="collage-scroll" aria-label="按风格排列的拼图模板">
+      <view class="collage-template-track">
+        <view wx:for="{{groups}}" wx:for-item="group" wx:key="name" class="collage-template-group">
+          <text class="note">{{group.name}}</text>
+          <view class="collage-card-row">
+            <button
+              wx:for="{{group.cards}}" wx:for-item="card" wx:key="id"
+              class="btn-secondary collage-template {{templateId === card.id ? 'collage-chosen' : ''}}"
+              disabled="{{busy}}" data-id="{{card.id}}" bindtap="changeTemplate"
+            >
+              <view class="collage-figure">
+                <view class="collage-miniature" style="width: {{card.width}}rpx; height: {{card.height}}rpx;">
+                  <view wx:for="{{card.cells}}" wx:for-item="cell" wx:key="index" class="collage-mini-cell" style="{{cell.style}}" />
+                </view>
+              </view>
+              <text class="collage-template-name">{{card.name}}</text>
+              <text class="collage-template-count">{{card.label}}</text>
+            </button>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+    <view wx:else class="collage-row collage-between">
+      <text class="note">没有符合条件的模板。</text>
+      <button class="btn-text collage-small" disabled="{{busy}}" bindtap="resetFilters">查看全部</button>
+    </view>
+  </view>
+
+  <view class="collage-preview-section">
+    <view class="collage-row collage-between collage-preview-label">
+      <text class="collage-heading">{{templateName}}</text>
+      <text class="note">{{width}} × {{height}} px</text>
+    </view>
+    <stage>
+      <view class="collage-stage-bed">
+        <view class="collage-preview-paper" style="width: {{previewWidth}}rpx; aspect-ratio: {{width}} / {{height}};">
+          <canvas type="2d" id="collage-preview" class="collage-preview-canvas" />
+          <view
+            id="collage-touch" class="collage-preview-touch" aria-label="拼图预览，点按选择格子"
+            bindtouchstart="touchPreviewStart" catchtouchmove="touchPreviewMove"
+            bindtouchend="touchPreviewEnd" bindtouchcancel="touchPreviewCancel"
+          />
+        </view>
+      </view>
+    </stage>
+    <text class="note collage-preview-note">点空格添加照片，拖动格子里的照片可调整取景。{{isCross ? '拖动蓝点可调整交点。' : ''}}</text>
+    <text wx:if="{{photoError || previewError}}" class="error-text collage-preview-note">{{photoError || previewError}}</text>
+  </view>
+
+  <view class="panel collage-panel" wx:if="{{hasFrame || isCross}}">
+    <block wx:if="{{hasFrame}}">
+      <view class="collage-row collage-between">
+        <text class="collage-heading">调整取景</text>
+        <text class="note">第 {{selected + 1}} 格</text>
+      </view>
+      <view class="collage-control">
+        <text class="collage-control-label">缩放</text>
+        <slider class="collage-slider" min="100" max="300" step="1" value="{{zoom}}" activeColor="#245FB0" block-size="20" disabled="{{busy}}" bindchange="changeZoom" />
+        <text class="collage-value">{{zoom}}%</text>
+      </view>
+      <view class="collage-control">
+        <text class="collage-control-label">角度</text>
+        <slider class="collage-slider" min="-180" max="180" step="1" value="{{angle}}" activeColor="#245FB0" block-size="20" disabled="{{busy}}" bindchange="changeAngle" />
+        <text class="collage-value">{{angle}}°</text>
+      </view>
+      <view class="collage-actions">
+        <button class="btn-secondary collage-small" data-direction="-1" disabled="{{busy}}" bindtap="rotate">左转 90°</button>
+        <button class="btn-secondary collage-small" data-direction="1" disabled="{{busy}}" bindtap="rotate">右转 90°</button>
+        <button class="btn-secondary collage-small" disabled="{{busy}}" bindtap="resetFrame">重置取景</button>
+      </view>
+    </block>
+    <view wx:if="{{isCross}}" class="collage-junction {{hasFrame ? 'collage-divider' : ''}}">
+      <view class="collage-row collage-between">
+        <text class="collage-heading">交点</text>
+        <button class="btn-text collage-small" disabled="{{busy}}" bindtap="centerJunction">交点居中</button>
+      </view>
+      <view class="collage-control">
+        <text class="collage-control-label">横向</text>
+        <slider class="collage-slider" min="15" max="85" value="{{junctionX}}" data-axis="x" activeColor="#245FB0" block-size="20" disabled="{{busy}}" bindchange="changeJunction" />
+        <text class="collage-value">{{junctionX}}%</text>
+      </view>
+      <view class="collage-control">
+        <text class="collage-control-label">纵向</text>
+        <slider class="collage-slider" min="15" max="85" value="{{junctionY}}" data-axis="y" activeColor="#245FB0" block-size="20" disabled="{{busy}}" bindchange="changeJunction" />
+        <text class="collage-value">{{junctionY}}%</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="panel collage-panel">
+    <view class="collage-row collage-between">
+      <text class="collage-heading">素材</text>
+      <button class="btn-secondary collage-small" disabled="{{busy || full}}" bindtap="addPhotos">添加照片</button>
+    </view>
+    <block wx:if="{{tray.length}}">
+      <scroll-view scroll-x class="collage-scroll" aria-label="照片素材栏">
+        <view class="collage-tray">
+          <button
+            wx:for="{{tray}}" wx:key="id" class="btn-secondary collage-photo {{selected === item.slot && selected >= 0 ? 'collage-chosen' : ''}}"
+            disabled="{{busy}}" data-id="{{item.id}}" bindtap="usePhoto" aria-label="{{item.label}}，{{item.w}} × {{item.h}} 像素"
+          >
+            <view class="collage-thumb">
+              <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" lazy-load />
+            </view>
+            <text>{{item.label}}</text>
+          </button>
+        </view>
+      </scroll-view>
+      <view class="collage-row collage-between collage-tray-note">
+        <text class="note">点素材放入当前格或换位。</text>
+        <button wx:if="{{hasFrame}}" class="btn-text collage-small" disabled="{{busy}}" bindtap="removePhoto">移除选中照片</button>
+      </view>
+    </block>
+  </view>
+
+  <view class="panel collage-panel">
+    <text class="collage-heading">相纸设置</text>
+    <view class="collage-actions">
+      <button
+        wx:for="{{paperLooks}}" wx:key="value" class="btn-secondary collage-small collage-paper-choice {{look === item.value ? 'collage-chosen' : ''}}"
+        disabled="{{busy}}" data-look="{{item.value}}" bindtap="changeLook"
+      >
+        <view class="collage-swatch" style="background-color: {{item.paper}};" />
+        <text>{{item.name}}</text>
+      </button>
+    </view>
+    <view class="collage-fields">
+      <view class="collage-field">
+        <text>画幅</text>
+        <picker mode="selector" range="{{ratioOptions}}" range-key="name" value="{{ratioIndex}}" disabled="{{busy}}" bindchange="changeRatio">
+          <view class="collage-picker">{{ratioOptions[ratioIndex].name}} <text class="collage-caret">▾</text></view>
+        </picker>
+      </view>
+      <label class="collage-field" for="collage-paper-color">
+        <text>底色</text>
+        <input id="collage-paper-color" class="collage-input" value="{{paper}}" maxlength="7" disabled="{{busy}}" bindblur="changePaper" />
+      </label>
+    </view>
+    <text wx:if="{{paperError}}" class="error-text">{{paperError}}</text>
+    <view class="collage-control">
+      <text class="collage-control-label">外边距</text>
+      <slider class="collage-slider" min="0" max="12" step="1" value="{{margin}}" activeColor="#245FB0" block-size="20" disabled="{{busy}}" bindchange="changeMargin" />
+      <text class="collage-value">{{margin}}%</text>
+    </view>
+    <view class="collage-control">
+      <text class="collage-control-label">照片间距</text>
+      <slider class="collage-slider" min="0" max="12" step="1" value="{{gap * 2}}" activeColor="#245FB0" block-size="20" disabled="{{busy}}" bindchange="changeGap" />
+      <text class="collage-value">{{gap}}%</text>
+    </view>
+    <label class="collage-field" for="collage-caption">
+      <text>底部题字</text>
+      <input id="collage-caption" class="collage-input" value="{{caption}}" maxlength="50" placeholder="可选，例如：我们的周末" disabled="{{busy}}" bindinput="changeCaption" />
+    </label>
+  </view>
+
+  <view class="panel collage-panel">
+    <view class="collage-fields">
+      <view class="collage-field">
+        <text>格式</text>
+        <view class="collage-actions">
+          <button class="btn-secondary collage-small collage-option {{format === 'jpg' ? 'collage-chosen' : ''}}" data-format="jpg" disabled="{{busy}}" bindtap="changeFormat">JPG</button>
+          <button class="btn-secondary collage-small collage-option {{format === 'png' ? 'collage-chosen' : ''}}" data-format="png" disabled="{{busy}}" bindtap="changeFormat">PNG</button>
+        </view>
+      </view>
+      <view class="collage-field">
+        <text>长边（px）</text>
+        <view class="collage-actions">
+          <button class="btn-secondary collage-small collage-option {{longEdge === 1080 ? 'collage-chosen' : ''}}" data-edge="1080" disabled="{{busy}}" bindtap="changeLongEdge">1080</button>
+          <button class="btn-secondary collage-small collage-option {{longEdge === 2160 ? 'collage-chosen' : ''}}" data-edge="2160" disabled="{{busy}}" bindtap="changeLongEdge">2160</button>
+        </view>
+      </view>
+    </view>
+    <text wx:if="{{missing}}" class="note">还需要 {{missing}} 张照片才能保存。</text>
+    <text wx:if="{{exportError}}" class="error-text">{{exportError}}</text>
+    <text wx:if="{{saved}}" class="note">已保存到相册。</text>
+    <button class="btn-primary collage-generate" disabled="{{!canGenerate}}" bindtap="generate">{{generating ? '正在生成拼图…' : '生成并检查'}}</button>
+  </view>
+  <navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
+</view>
+
+<check-sheet
+  wx:if="{{result}}" show="{{true}}" imagePath="{{result.path}}" format="{{result.format}}"
+  width="{{result.width}}" height="{{result.height}}" bytes="{{result.size}}" ok="{{!saving}}" reason="{{saveError}}"
+  bind:back="backFromCheck" bind:save="saveResult"
+/>
+<work-canvas bind:canvasready="onWorkCanvasReady" />
+<privacy-popup />

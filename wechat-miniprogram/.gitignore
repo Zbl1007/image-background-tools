@@ -1,0 +1,6 @@
+/deploy/.env
+/deploy/models/
+/deploy/.verify/
+/client/node_modules/
+/client/.e2e/
+/server/.venv/
