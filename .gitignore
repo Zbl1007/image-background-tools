@@ -1,0 +1,7 @@
+.playwright-cli/
+.venv/
+__pycache__/
+tmp/
+vendor/
+output/
+models/
