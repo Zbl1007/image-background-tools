@@ -58,7 +58,7 @@
         const photo = visiblePhotos[i];
         if (photo) paintPhoto(ctx, c, photo.preview, { w: photo.w, h: photo.h, ...defaultView });
         else {
-          ctx.fillStyle = ['#e9ecef', '#dee2e6', '#e2e6ea', '#ebedf0'][i % 4];
+          ctx.fillStyle = ['#bbc6d4', '#d6dee7', '#cdd6e1', '#b6c3d3'][i % 4];
           traceCell(ctx, c);
           ctx.fill();
         }
@@ -188,7 +188,7 @@
     g.cells.forEach((c, i) => {
       if (photos[i]) paintPhoto(ctx, c, photos[i].preview, photos[i]);
       else {
-        ctx.fillStyle = ['#f1f3f5', '#edf0f2', '#f4f6f8', '#ebedf0'][i % 4];
+        ctx.fillStyle = ['#e3e9f0', '#dce4ed', '#e8edf3', '#d4dee9'][i % 4];
         traceCell(ctx, c);
         ctx.fill();
       }
@@ -208,7 +208,6 @@
       control.disabled = busy || !photo;
     }
     $('collRemove').hidden = !photo;
-    $('collRemove').disabled = busy;
     for (const button of $('collSlots').children)
       button.setAttribute('aria-pressed', String(Number(button.dataset.index) === selected));
     for (const button of $('collTray').children)
@@ -250,10 +249,8 @@
         '第 ' + (i + 1) + ' 格，' + (photo ? photo.file.name + '，可拖动或用方向键调整取景' : '添加照片')
       );
       if (!photo) {
-        const label = document.createElement('span');
-        label.className = 'coll-empty-label';
-        label.textContent = '＋ 照片';
-        button.append(label);
+        const empty = sheet.cells.length === 1 ? $('collEmptySheet') : $('collEmptySlot');
+        button.append(empty.content.cloneNode(true));
       }
       button.onclick = () => {
         if (busy) return;
@@ -300,24 +297,19 @@
     sheet = layout(template, total, s);
     const slots = sheet.cells.length;
     selected = Math.min(selected, slots - 1);
-    $('collSheet').style.width = Math.min(720, (470 * sheet.width) / sheet.height) + 'px';
+    $('collSheet').style.setProperty('--sheet-ratio', sheet.width / sheet.height);
+    $('collAdjust').hidden = !total;
     drawTemplateCards(available());
     $('collCurrentTemplate').textContent = template.name;
     $('collDimensions').textContent = sheet.width + ' × ' + sheet.height + ' px';
     $('collCount').textContent = total + ' 张';
     const used = photos.slice(0, slots).filter(Boolean).length,
       spare = total - used;
-    $('collHint').textContent = total
-      ? '已排入 ' +
-        used +
-        ' / ' +
-        slots +
-        ' 格' +
-        (spare ? '，另有 ' + spare + ' 张备选' : '') +
-        '。' +
-        (used < slots ? '还差 ' + (slots - used) + ' 张即可保存。' : '') +
-        '拖动画布中的照片可移动，拖入新照片可替换，也可从下方拖照片换位。'
-      : '从 Finder 拖入照片，或点击画布中的空位。支持 JPG、PNG、WebP。';
+    const remaining = slots - used;
+    const hints = [];
+    if (remaining && template.id !== 'auto') hints.push('还差 ' + remaining + ' 张');
+    if (spare) hints.push(spare + ' 张备选');
+    $('collHint').textContent = hints.join(' · ');
     for (const button of $('collTemplates').querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset.template === template.id));
       button.disabled = busy;

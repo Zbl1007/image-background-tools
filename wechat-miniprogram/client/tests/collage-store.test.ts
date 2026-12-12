@@ -223,7 +223,7 @@ test.each(['grid4', 'cover', 'x-split'])('%s exports the actual 2160-pixel layou
   }
   const { width, height } = expected
   expect(encode).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ canvas, width, height, destWidth: width, destHeight: height, fileType: 'jpg' }), undefined)
-  expect(store.state.result).toMatchObject({ path: 'result-0.jpeg', format: 'jpg', width, height, size: 48_000 })
+  expect(store.state.result).toMatchObject({ path: 'result-0.jpeg', format: 'jpg', width, height, size: 48_000, ok: true })
   expect([canvas!.width, canvas!.height]).toEqual([1, 1])
 })
 

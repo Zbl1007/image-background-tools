@@ -1,33 +1,130 @@
 <section id="pdfPanel" role="tabpanel" aria-labelledby="pdfTab" hidden>
   <div class="pdf-workbench">
-    <aside class="pdf-settings" aria-label="PDF 文件与图片设置">
-      <div class="stitch-section-heading"><h2>PDF 文件</h2><button id="pdfClear" type="button" class="text-btn" disabled>清空</button></div>
-      <div class="stitch-drop" id="pdfDrop"><p>从 Finder 拖入 PDF</p><button id="pdfChoose" type="button" class="primary">选择 PDF</button><span>拖到框内或页面空白处均可 · 最多 80 MB</span></div>
-      <p id="pdfFileInfo" class="pdf-file-info" hidden></p>
-      <p id="pdfLocalHint" class="small-note" hidden>此功能请双击桌面「人像抠图与换底色」应用使用。</p>
-      <div class="pdf-settings-fields">
-        <label for="pdfOutput">导出方式<select id="pdfOutput"><option value="pages">每页一张图片</option><option value="long">合并为一张长图</option></select></label>
-        <label for="pdfFormat">图片格式<select id="pdfFormat"><option value="png">PNG · 无损清晰</option><option value="jpeg">JPG · 文件较小</option></select></label>
-        <label id="pdfDpiLabel" for="pdfDpi">清晰度<select id="pdfDpi"><option value="150">标准 · 150 DPI</option><option value="200" selected>清晰 · 200 DPI</option><option value="300">高清 · 300 DPI</option></select></label>
-        <p id="pdfDpiHint" class="small-note">清晰度越高，图片尺寸和文件体积越大。</p>
-        <div id="pdfLongOptions" hidden><div class="pdf-long-fields"><label for="pdfLongWidth">长图宽度 <span>px</span><input id="pdfLongWidth" type="number" min="1" max="8192" step="1" value="1200" inputmode="numeric"></label><label for="pdfLongGap">页间距 <span>px</span><input id="pdfLongGap" type="number" min="0" max="500" step="1" value="0" inputmode="numeric"></label></div><p class="small-note">按所选页码从上到下拼接，等比例统一宽度，完整保留各页。宽度越大，文字越清晰，文件也越大。</p></div>
-        <fieldset><legend>转换页码</legend><label class="checkbox-row"><input type="radio" name="pdfPages" id="pdfAllPages" value="all" checked>全部页面</label><label class="checkbox-row"><input type="radio" name="pdfPages" id="pdfCustomPages" value="custom">指定页码</label><input id="pdfRange" type="text" placeholder="例如：1-3, 5, 8-10" aria-label="要转换的 PDF 页码" disabled><p class="small-note">按原页码顺序输出，重复页码只保留一次。每次最多 200 页。</p></fieldset>
+    <div class="pdf-results" id="pdfDrop">
+      <div class="segmented pdf-direction" role="group" aria-label="转换方向">
+        <button id="pdfExtractMode" type="button" aria-pressed="true">PDF 转图片</button>
+        <button id="pdfComposeMode" type="button" aria-pressed="false">图片转 PDF</button>
       </div>
-      <p id="pdfSelection" class="small-note">请选择一个 PDF 文件。</p>
-      <p id="pdfError" class="field-error" role="alert" hidden></p>
-      <div class="pdf-convert-actions"><button id="pdfConvert" type="button" class="primary" disabled>转换为图片</button><button id="pdfCancel" type="button" class="secondary" hidden>取消转换</button></div>
-      <progress id="pdfProgress" max="1" value="0" hidden aria-label="PDF 转换进度"></progress>
-      <p id="pdfStatus" class="small-note" role="status" aria-live="polite"></p>
-    </aside>
-    <div class="pdf-results">
-      <div class="pdf-results-heading"><div><h2 id="pdfResultsTitle">整页图片</h2><p id="pdfResultCount">转换后可查看每一页</p></div><button id="pdfDownloadAll" type="button" class="secondary" disabled>打包下载 ZIP</button></div>
-      <div id="pdfEmpty" class="pdf-empty"><span class="pdf-page-symbol" aria-hidden="true">PDF</span><h3 id="pdfEmptyTitle">一页 PDF，一张完整图片</h3><p id="pdfEmptyDescription">保留文字、表格和图片的原有排版。<br>转换后可单页保存，也可打包下载全部图片。</p></div>
-      <div id="pdfLongResult" hidden><div class="pdf-long-result-heading"><p id="pdfLongPages" class="small-note"></p><button id="pdfLongOpen" class="text-btn" type="button">放大查看</button></div><div class="pdf-long-preview" tabindex="0" role="region" aria-label="PDF 拼接长图预览，可上下滚动"><img id="pdfLongImage" alt="由所选 PDF 页面拼接而成的完整长图"></div><p class="small-note">可上下滚动检查全部页面，点击「保存长图」下载一张图片。</p></div>
-      <div id="pdfGallery" class="pdf-gallery" aria-label="转换完成的页面"></div>
+      <div id="pdfExtract" class="pdf-direction-stage">
+        <div class="file-start" id="pdfEmpty">
+          <i data-icon="file-text"></i>
+          <h2 id="pdfEmptyTitle">拖入 PDF 文件</h2>
+          <p id="pdfEmptyDescription">本机处理 · 单个文件最大 80 MB</p>
+          <button id="pdfChoose" type="button" class="primary"><i data-icon="plus"></i>选择 PDF</button>
+          <p id="pdfLocalHint" class="small-note" hidden>请双击桌面「人像抠图与换底色」应用使用。</p>
+        </div>
+        <div class="output-bar" id="pdfResultsHeading" hidden>
+          <h2 id="pdfResultsTitle">整页图片</h2>
+          <span id="pdfResultCount"></span>
+          <button id="pdfDownloadAll" type="button" class="primary" disabled><i data-icon="download"></i><span id="pdfDownloadLabel">打包下载 ZIP</span></button>
+        </div>
+        <div id="pdfLongResult" hidden>
+          <div class="pdf-long-result-heading">
+            <p id="pdfLongPages" class="small-note"></p>
+            <button id="pdfLongOpen" class="text-btn" type="button"><i data-icon="zoom-in"></i>放大查看</button>
+          </div>
+          <div class="pdf-long-preview" tabindex="0" role="region" aria-label="PDF 拼接长图预览，可上下滚动"><img id="pdfLongImage" alt="由所选 PDF 页面拼接而成的完整长图"></div>
+        </div>
+        <div id="pdfGallery" class="pdf-gallery" aria-label="转换完成的页面"></div>
+      </div>
+      <div id="pdfCompose" class="pdf-direction-stage" hidden>
+        <div class="file-start" id="pdfBookEmpty">
+          <i data-icon="image-plus"></i>
+          <h2>拖入图片</h2>
+          <p>本机合成 PDF · 每张一页，最多 20 张</p>
+          <button id="pdfBookChoose" type="button" class="primary"><i data-icon="plus"></i>选择图片</button>
+        </div>
+        <div id="pdfBookStage" hidden>
+          <div class="pdf-sheet"><canvas id="pdfBookPreview" aria-label="纸张预览"></canvas></div>
+          <div class="segmented pdf-book-tools" role="group" aria-label="调整当前页">
+            <button id="pdfBookPrev" type="button"><i data-icon="arrow-left"></i>前移</button>
+            <button id="pdfBookNext" type="button">后移<i data-icon="arrow-right"></i></button>
+            <button id="pdfBookRotate" type="button"><i data-icon="rotate-cw-square"></i>旋转 90°</button>
+            <button id="pdfBookRemove" type="button"><i data-icon="trash-2"></i>移除</button>
+          </div>
+        </div>
+      </div>
     </div>
+    <aside class="pdf-settings" aria-label="PDF 文件与图片设置">
+      <div id="pdfExtractControls" class="pdf-direction-controls">
+        <section id="pdfSource" hidden>
+          <div class="source-heading">
+            <h2>PDF 文件</h2>
+            <button id="pdfReplace" type="button" class="text-btn">更换</button>
+            <button id="pdfClear" type="button" class="text-btn" disabled>清空</button>
+          </div>
+          <p id="pdfFileInfo" class="small-note" hidden></p>
+        </section>
+        <h2 class="source-heading">转换设置</h2>
+        <div class="pdf-settings-fields">
+          <label class="output-field" for="pdfOutput">导出方式<select id="pdfOutput"><option value="pages">每页一张图片</option><option value="long">合并为一张长图</option></select></label>
+          <label class="output-field" for="pdfFormat">图片格式<select id="pdfFormat"><option value="png">PNG · 无损</option><option value="jpeg">JPG · 更小</option></select></label>
+          <label class="output-field" id="pdfDpiLabel" for="pdfDpi">清晰度<select id="pdfDpi"><option value="150">标准 · 150 DPI</option><option value="200" selected>清晰 · 200 DPI</option><option value="300">高清 · 300 DPI</option></select></label>
+          <div id="pdfLongOptions" class="pdf-long-fields" hidden>
+            <label for="pdfLongWidth">长图宽度 <span>px</span><input id="pdfLongWidth" type="number" min="1" max="8192" step="1" value="1200" inputmode="numeric"></label>
+            <label for="pdfLongGap">页间距 <span>px</span><input id="pdfLongGap" type="number" min="0" max="500" step="1" value="0" inputmode="numeric"></label>
+          </div>
+        </div>
+        <fieldset class="pdf-page-range">
+          <legend class="source-heading">转换页码</legend>
+          <button class="text-btn" type="button" id="pdfPick" hidden>看图选页</button>
+          <label class="checkbox-row"><input type="radio" name="pdfPages" id="pdfAllPages" value="all" checked>全部页面</label>
+          <label class="checkbox-row"><input type="radio" name="pdfPages" id="pdfCustomPages" value="custom">指定页码</label>
+          <input id="pdfRange" type="text" placeholder="例如 1-3, 5, 8-10" aria-label="要转换的 PDF 页码" disabled>
+          <p id="pdfSelection" class="small-note">每次最多 200 页</p>
+        </fieldset>
+        <p id="pdfError" class="field-error" role="alert" hidden></p>
+        <div class="output-actions">
+          <progress id="pdfProgress" max="1" value="0" hidden aria-label="PDF 转换进度"></progress>
+          <p id="pdfStatus" class="small-note" role="status" aria-live="polite"></p>
+          <button id="pdfConvert" type="button" class="primary" disabled><i data-icon="file-image"></i><span id="pdfConvertLabel">转换为图片</span></button>
+          <button id="pdfCancel" type="button" class="secondary" hidden>取消转换</button>
+        </div>
+      </div>
+      <div id="pdfBookControls" class="pdf-direction-controls" hidden>
+        <div class="source-heading">
+          <h2>页面顺序</h2><span id="pdfBookCount"></span>
+          <button id="pdfBookAdd" type="button" class="text-btn" hidden>添加图片</button>
+          <button id="pdfBookClear" type="button" class="text-btn" hidden>清空</button>
+        </div>
+        <p class="small-note" id="pdfBookHint">选择图片后，可调整顺序和方向。</p>
+        <div id="pdfBookList" aria-label="选择页面"></div>
+        <div class="pdf-book-paper">
+          <label class="output-field" for="pdfBookPaper">纸张尺寸
+            <select id="pdfBookPaper"><option value="portrait">A4 竖向</option><option value="landscape">A4 横向</option><option value="image">跟随图片比例</option></select>
+          </label>
+          <p class="small-note" id="pdfBookMargin"></p>
+        </div>
+        <div class="output-actions">
+          <p id="pdfBookError" class="field-error" role="alert"></p>
+          <p id="pdfBookStatus" class="small-note" role="status" aria-live="polite"></p>
+          <button id="pdfBookGenerate" type="button" class="primary" disabled><i data-icon="file-text"></i>生成 PDF</button>
+          <a id="pdfBookDownload" class="primary" download="图片合并.pdf" hidden><i data-icon="download"></i>下载 PDF</a>
+        </div>
+      </div>
+    </aside>
   </div>
   <input id="pdfInput" type="file" accept="application/pdf,.pdf" hidden>
+  <input id="pdfPhotos" type="file" accept="image/*" multiple hidden>
 </section>
+<dialog id="pdfPickDialog" aria-labelledby="pdfPickTitle">
+  <div class="dialog-heading">
+    <h2 id="pdfPickTitle">看图选页</h2>
+    <span id="pdfPickCount" class="small-note" aria-live="polite"></span>
+    <button id="pdfPickClear" type="button" class="text-btn">清空选择</button>
+  </div>
+  <div id="pdfPickGrid"></div>
+  <div class="pdf-pick-nav">
+    <button id="pdfPickPrev" type="button" class="text-btn"><i data-icon="arrow-left"></i>上一组</button>
+    <span id="pdfPickGroup" class="small-note"></span>
+    <button id="pdfPickNext" type="button" class="text-btn">下一组<i data-icon="arrow-right"></i></button>
+  </div>
+  <p class="field-error" role="alert" id="pdfPickError"></p>
+  <div class="dialog-actions">
+    <button id="pdfPickClose" type="button" class="secondary">取消</button>
+    <button id="pdfPickApply" type="button" class="primary">应用</button>
+  </div>
+</dialog>
 <dialog id="pdfPasswordDialog" aria-labelledby="pdfPasswordTitle">
   <form id="pdfPasswordForm"><div class="dialog-heading"><h2 id="pdfPasswordTitle">这个 PDF 需要密码</h2></div><p id="pdfPasswordMessage" class="small-note">请输入打开文档的密码，仅在本机解锁。</p><label class="pdf-password-label" for="pdfPassword">文档密码<input id="pdfPassword" type="password" autocomplete="off" required></label><div class="dialog-actions"><button id="pdfPasswordCancel" type="button" class="secondary">取消</button><button type="submit" class="primary">解锁 PDF</button></div></form>
 </dialog>

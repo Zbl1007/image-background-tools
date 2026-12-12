@@ -5,6 +5,7 @@ const jobsPath = '/v1/cutout/jobs'
 export interface CutoutStatus {
   status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'expired'
   position?: number
+  mask?: { width: number; height: number; bytes: number; elapsedMs: number }
   error?: { code: string; message: string }
 }
 

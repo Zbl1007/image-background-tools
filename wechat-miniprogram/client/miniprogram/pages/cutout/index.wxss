@@ -1,125 +1,180 @@
-.cutout-page {
-  padding: 36rpx 32rpx 48rpx;
-}
-
-.cutout-import {
-  display: flex;
-  gap: 16rpx;
-  margin-top: 24rpx;
-}
-
-.cutout-stage-preview {
-  position: relative;
+.portrait-bed {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  aspect-ratio: 4 / 5;
+  min-height: 400rpx;
+  padding: 36rpx 0 30rpx;
 }
 
-.cutout-preview {
+.spec-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding: 24rpx 32rpx;
+  background: var(--tint);
+  font-size: 26rpx;
+}
+.spec-heading { font-weight: 600; font-size: 30rpx; }
+.spec-choices, .portrait-retry, .portrait-links, .portrait-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24rpx;
+}
+.spec-choices { justify-content: flex-end; }
+.spec-choices button { height: 68rpx; font-size: 26rpx; }
+.spec-choices .error-text { flex: 1; }
+.portrait-retry .btn-primary { flex: 2; }
+.portrait-retry .btn-secondary { flex: 1; }
+.photo-pixels { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.portrait-links { margin-top: 16rpx; border-bottom: 1rpx solid var(--line); }
+.portrait-links .btn-text { font-size: 26rpx; }
+.portrait-footer .btn-text { padding: 0; color: var(--muted); font-weight: 400; font-size: 24rpx; }
+
+.portrait-sheet {
+  position: relative;
+  min-width: 1px;
+  min-height: 1px;
+  box-shadow: var(--photo-shadow);
+}
+
+.portrait-layer {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 8rpx 28rpx rgba(0, 0, 0, .36);
-}
-
-.cutout-preview-transparent {
-  background-color: #F2F4F6;
-  background-image:
-    linear-gradient(45deg, #CED3D9 25%, transparent 25%),
-    linear-gradient(-45deg, #CED3D9 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #CED3D9 75%),
-    linear-gradient(-45deg, transparent 75%, #CED3D9 75%);
-  background-position: 0 0, 0 16rpx, 16rpx -16rpx, -16rpx 0;
-  background-size: 32rpx 32rpx;
-}
-
-.cutout-preview-image {
-  display: block;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
 }
 
-.cutout-photo-row,
-.cutout-replace,
-.cutout-preview-controls,
-.cutout-pending {
+.compare-label {
+  position: absolute;
+  top: 16rpx;
+  padding: 6rpx 12rpx;
+  border-radius: 8rpx;
+  background: rgba(18, 25, 34, .6);
+  color: #FFFFFF;
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.compare-label.before { left: 16rpx; }
+.compare-label.after { right: 16rpx; }
+
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4rpx;
+  margin-left: -2rpx;
+  background: #FFFFFF;
+  box-shadow: 0 0 6rpx rgba(21, 31, 43, .23);
+}
+
+.compare-grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
+  justify-content: center;
+  gap: 4rpx;
+  width: 66rpx;
+  height: 66rpx;
+  border-radius: 50%;
+  box-shadow: 0 2rpx 14rpx rgba(22, 32, 46, .22);
+  background: #FFFFFF;
 }
 
-.cutout-replace .btn-text,
-.cutout-pending .btn-text {
-  height: 64rpx;
+.chevron {
+  width: 11rpx;
+  height: 11rpx;
+  border-top: 3rpx solid var(--ink);
+  border-right: 3rpx solid var(--ink);
+  transform: rotate(45deg);
+}
+
+.chevron.left { transform: rotate(-135deg); }
+
+/* The native control owns touch input. Its 24px thumb travels edge to edge. */
+.compare-slider {
+  position: absolute;
+  top: 50%;
+  left: -12px;
+  right: -12px;
   margin: 0;
-  padding: 0 8rpx;
-  font-size: 26rpx;
+  padding: 12px 0;
+  transform: translateY(-50%);
+  opacity: 0;
 }
 
-.cutout-note {
-  display: block;
-  margin-top: 12rpx;
+.portrait-modes {
+  align-self: center;
+  width: 526rpx;
+  margin: 0 auto 30rpx;
+  background: var(--surface);
+  box-shadow: 0 2rpx 12rpx rgba(22, 32, 46, .08);
 }
 
-.cutout-options {
-  margin-top: 16rpx;
+.portrait-modes .is-selected {
+  background: var(--tint);
+  box-shadow: none;
 }
 
-.cutout-preview-controls {
-  flex-wrap: wrap;
-}
-
-.cutout-modes,
-.cutout-feather {
+.portrait-import,
+.photo-tools,
+.portrait-feather,
+.mask-details,
+.portrait-pending {
   display: flex;
   align-items: center;
-  gap: 8rpx;
-}
-
-.cutout-mode {
-  height: 64rpx;
-  margin: 0;
-  padding: 0 16rpx;
-  font-size: 26rpx;
-}
-
-.cutout-mode-selected {
-  border-color: var(--accent);
-  background: #F0F5FB;
-  color: var(--accent);
-}
-
-.cutout-feather {
-  font-size: 26rpx;
-}
-
-.cutout-feather slider {
-  width: 112rpx;
-  margin: 0 6rpx;
-}
-
-.cutout-color-label {
-  margin: 24rpx 0 12rpx;
-  font-weight: 600;
-}
-
-.cutout-actions {
-  display: flex;
-  flex-direction: column;
   gap: 16rpx;
-  margin-top: 24rpx;
 }
 
-.cutout-actions > .btn-primary,
-.cutout-actions > .btn-secondary {
-  width: 100%;
-  margin: 0;
+.photo-tools {
+  padding: 0 32rpx 10rpx;
+  margin-top: -14rpx;
 }
 
-.cutout-error {
-  white-space: pre-line;
+.photo-tools .note,
+.mask-details .note,
+.portrait-pending text {
+  flex: 1;
+}
+
+.photo-tools button,
+.mask-details button,
+.portrait-pending button {
+  padding: 0 6rpx;
+  height: 72rpx;
+  font-size: 26rpx;
+}
+
+.portrait-controls { padding: 20rpx 32rpx 0; }
+.portrait-controls .btn-primary { width: 100%; }
+.portrait-notice { display: block; margin: 12rpx 0 24rpx; }
+.portrait-feather { margin-top: 22rpx; padding-top: 18rpx; border-top: 1rpx solid var(--line); }
+.portrait-feather slider { flex: 1; margin: 8rpx 12rpx; }
+.portrait-feather .note { min-width: 62rpx; text-align: right; }
+.example-note { margin: 26rpx 0; text-align: center; }
+.portrait-export { margin-top: 18rpx; }
+.portrait-import .btn-dark { flex: 1.7; }
+.portrait-import .btn-secondary { flex: 1; }
+
+.plus, .camera { position: relative; margin-right: 16rpx; }
+.plus, .plus::before { width: 30rpx; height: 3rpx; background: currentColor; }
+.plus::before { content: ''; display: block; transform: rotate(90deg); }
+.camera { width: 32rpx; height: 23rpx; border: 3rpx solid currentColor; border-radius: 6rpx; }
+.camera::before, .camera::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); }
+.camera::before { top: -8rpx; width: 16rpx; height: 5rpx; background: currentColor; border-radius: 4rpx 4rpx 0 0; }
+.camera::after { top: 4rpx; width: 10rpx; height: 10rpx; border-radius: 50%; border: 3rpx solid currentColor; }
+
+@media (max-height: 610px) {
+  .portrait-bed { min-height: 290rpx; padding: 16rpx 0 14rpx; }
+  .portrait-modes { margin-bottom: 12rpx; }
+  .photo-tools button, .mask-details button { height: 62rpx; }
+  .portrait-feather { margin-top: 8rpx; padding-top: 8rpx; }
+  .portrait-feather slider { margin: 0 12rpx; }
+  .portrait-export { margin-top: 8rpx; }
+  .example-note { margin: 16rpx 0; }
 }

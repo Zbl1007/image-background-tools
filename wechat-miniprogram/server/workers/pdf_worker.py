@@ -56,7 +56,7 @@ def _convert_pages(store: JobStore, data: JobData, job: Job, doc) -> None:
         if store.is_cancelled(job.id):
             return
         rendered = render_page(doc, page, dpi, fmt)
-        path = data.write("pdf", rendered.data, f".{fmt}")
+        path = data.write_pdf_result(rendered.data, f".{fmt}", rendered.thumbnail)
         entry = {"page": page, "path": str(path), **_info(rendered)}
         progress = [*published_pages, entry]
         try:
@@ -80,7 +80,7 @@ def _convert_long(store: JobStore, data: JobData, job: Job, doc) -> None:
     if rendered is None or store.is_cancelled(job.id):
         return
 
-    path = data.write("pdf", rendered.data, f".{fmt}")
+    path = data.write_pdf_result(rendered.data, f".{fmt}", rendered.thumbnail)
     try:
         store.finish(job.id, str(path), done=job.extra["total"], long=_info(rendered))
     finally:

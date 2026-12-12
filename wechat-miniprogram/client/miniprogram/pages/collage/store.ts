@@ -20,6 +20,7 @@ export interface CollagePhoto extends ChosenImage {
 type Slot = PhotoState & { photoId: string }
 
 interface CollageResult {
+  ok: true
   path: string
   size: number
   width: number
@@ -295,7 +296,7 @@ export class CollageStore {
       if (actual.width !== width || actual.height !== height || actual.type !== (snapshot.format === 'jpg' ? 'jpeg' : 'png')) {
         throw new Error('生成的拼图格式或尺寸与设置不符，请重新生成。')
       }
-      this.state = { ...this.state, result: { ...encoded, width, height, format: snapshot.format } }
+      this.state = { ...this.state, result: { ...encoded, width, height, format: snapshot.format, ok: true } }
       pendingPath = undefined
     } catch (error) {
       if (isCurrent()) throw error

@@ -10,19 +10,34 @@
 | `POST /v1/auth/login` | 传入 `{code}`，返回 `{token, expiresAt}`。 |
 | `GET /v1/me/quota` | 返回 `{cutout: {used, limit}, pdfJobs: {used, limit}, pdfPages: {used, limit}, resetAt}`，按北京时间自然日计数。 |
 | `POST /v1/cutout/jobs` | multipart 字段 `image`，返回 202 `{jobId, status: "queued", position}`。 |
-| `GET /v1/cutout/jobs/{id}` | 返回 `{status, position?, error?}`。 |
+| `GET /v1/cutout/jobs/{id}` | 返回 `{status, position?, mask?, error?}`。任务完成后，`mask` 提供 `{width, height, bytes, elapsedMs}`。旧任务可省略这个字段。 |
 | `GET /v1/cutout/jobs/{id}/mask` | 返回 `image/png`。蒙版为 8 位灰度，尺寸与经 EXIF 转正的原图一致。 |
 | `DELETE /v1/cutout/jobs/{id}` | 取消任务或删除结果，返回 204。下载后可立即调用。 |
 | `POST /v1/pdf/files` | multipart 字段 `file`，返回 201 `{fileId, encrypted, pageCount}`。需解锁时 `pageCount` 为 `null`。 |
 | `POST /v1/pdf/files/{id}/unlock` | 传入 `{password}`，返回 `{pageCount}`。 |
+| `GET /v1/pdf/files/{id}/pages/{page}/thumbnail` | 看图选页。直接渲染原件的第 `page` 页，返回长边最多 240 px 的 JPEG，`Cache-Control: no-store`。 |
 | `POST /v1/pdf/files/{id}/jobs` | 传入 `{mode, format, dpi?, width?, gap?, pages?}`，返回 202 `{jobId, position, total}`。 |
 | `GET /v1/pdf/jobs/{id}` | 返回 `{status, position?, done, total, pages, long?, error?}`。`pages` 元素为 `{page, width, height, bytes}`，`long` 为 `{width, height, bytes}`。 |
 | `GET /v1/pdf/jobs/{id}/pages/{page}` | 返回指定页的 `image/png` 或 `image/jpeg`。 |
+| `GET /v1/pdf/jobs/{id}/pages/{page}/thumbnail` | 返回该页的 JPEG 缩略图，长边最多 360 px。 |
 | `GET /v1/pdf/jobs/{id}/long` | 返回长图的 `image/png` 或 `image/jpeg`。 |
-| `DELETE /v1/pdf/jobs/{id}` | 取消未完成任务或删除已完成任务的图片，返回 204。 |
+| `GET /v1/pdf/jobs/{id}/long/thumbnail` | 返回长图的 JPEG 缩略图，宽度最多 360 px，高度最多 1440 px。 |
+| `POST /v1/pdf/jobs/{id}/cancel` | 停止转换，返回与查询任务相同的状态快照。重复请求保留已发布的结果。 |
+| `DELETE /v1/pdf/jobs/{id}?purge=true` | 清除任务，立即删除所有已发布的图片及缩略图，返回 204。仅在换源、更改设置、主动清除或离开时调用。 |
+| `DELETE /v1/pdf/jobs/{id}` | 兼容旧客户端，取消未完成任务或删除已完成任务的图片，返回 204。 |
 | `DELETE /v1/pdf/files/{id}` | 删除 PDF 原件及解锁密码，返回 204。 |
 
 任务状态为 `queued`、`running`、`done`、`failed`、`cancelled` 或 `expired`。客户端可每 1.5 秒查询一次，排队位置从 1 开始。失败或过期时，任务查询的 JSON 可包含 `error`。PDF 任务中已完成的单页可下载，取消后仍保留这些页。
+
+看图选页按 1 至总页数传递页码，越界返回 `PAGE_RANGE_INVALID`，未解锁返回 `PDF_PASSWORD_REQUIRED`。原件过期或属于其他用户时返回 `JOB_NOT_FOUND`。该预览沿用请求限流，按需生成后即释放，原件有效期和转换额度保持原值。
+
+停止转换在 Redis 事务内检查任务状态。排队或运行中的任务保留本次任务计数，只退回尚未产出的页数。若工作进程先完成，停止请求返回 `done` 和完整结果。主动清除可回收已取消任务的部分页面。
+
+`mask.width` 和 `mask.height` 表示蒙版的实际像素尺寸，`mask.bytes` 为 PNG 的字节数。`elapsedMs` 记录抠图 worker 领取任务至写出蒙版的处理耗时，单位为毫秒。
+
+PDF 结果列表按需请求缩略图，查看大图、转发和保存时下载原尺寸图片。缩略图按原比例缩小，小图保留原尺寸。两者都使用 `Cache-Control: no-store`，在内存中保留 30 分钟，删除输出图片时一并清理缩略图。
+
+原图仍在但缺少缩略图时，预览接口返回 404，客户端可下载原图生成预览。任务记录仍在但原图已过期时，原图和缩略图接口都返回 410 `JOB_EXPIRED`。任务记录过期后，两者都返回 404 `JOB_NOT_FOUND`。
 
 PDF 任务的 `mode` 为 `pages` 或 `long`，`format` 为 `png` 或 `jpeg`。`dpi` 可取 150、200、300，默认 200。长图宽度 `width` 为 1–2048 px，默认 1200，页间距 `gap` 为 0–500 px，默认 0。`pages` 接受 `"1-3,5"`，省略时选择全部页，默认每个任务最多 100 页。
 

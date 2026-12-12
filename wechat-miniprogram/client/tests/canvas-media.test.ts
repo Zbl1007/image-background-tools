@@ -108,6 +108,25 @@ test('encodeCanvas exports the registered component node at the requested size a
   expect(getFileInfo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ filePath: 'result.png' }))
 })
 
+test('encodeCanvas removes the new temp file if its size cannot be read', async () => {
+  const canvas = mockCanvas()
+  canvasService.registerWorkCanvas(canvas)
+  const unlink = vi.fn()
+  vi.stubGlobal('wx', {
+    canvasToTempFilePath: ({ success }: WechatMiniprogram.CanvasToTempFilePathOption) => {
+      success?.({ tempFilePath: 'wxfile://unreadable.png', errMsg: 'canvasToTempFilePath:ok' })
+    },
+    getFileSystemManager: () => ({
+      getFileInfo: ({ fail }: WechatMiniprogram.GetFileInfoOption) => {
+        fail?.({ errCode: 1300005, errMsg: 'getFileInfo:fail Input/output error' })
+      },
+      unlink,
+    }),
+  })
+  await expect(canvasService.encodeCanvas(canvas, 'png')).rejects.toThrow('无法读取生成图片的大小，请重新生成。')
+  expect(unlink).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ filePath: 'wxfile://unreadable.png' }))
+})
+
 test('work-canvas signals after registering its scoped node and unregisters on hide and detach', async () => {
   const defineComponent = vi.fn<(o: {
     lifetimes: Record<'attached' | 'ready' | 'detached', () => void>
@@ -201,4 +220,19 @@ test('selects PDFs from chat with the file type and pdf extension filter', async
 
   await expect(chooseOnePdf()).resolves.toEqual({ path: 'local.pdf', name: '文档.pdf', size: 32100 })
   expect(chooseMessageFile).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ count: 1, type: 'file', extension: ['pdf'] }))
+})
+
+test('releases the picker files when a selection fails metadata inspection', async () => {
+  const unlink = vi.fn()
+  vi.stubGlobal('wx', {
+    chooseMedia: ({ success }: WechatMiniprogram.ChooseMediaOption) => success?.({
+      tempFiles: ['one.jpg', 'broken.jpg'].map(tempFilePath => ({ tempFilePath } as WechatMiniprogram.MediaFile)),
+      type: 'image', errMsg: 'ok',
+    }),
+    getImageInfo: ({ fail }: WechatMiniprogram.GetImageInfoOption) => fail?.({ errMsg: 'invalid image' }),
+    getFileSystemManager: () => ({ unlink }),
+  })
+  const { chooseImages } = await import('../miniprogram/services/media')
+  await expect(chooseImages(2, ['album'])).rejects.toThrow('无法读取')
+  expect(unlink.mock.calls.map(([options]) => options.filePath)).toEqual(['one.jpg', 'broken.jpg'])
 })

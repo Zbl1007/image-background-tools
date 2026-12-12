@@ -30,6 +30,7 @@ window.PhotoFileDrop = (() => {
     // Some browser drag sources expose items without populating the FileList.
     return Array.from(transfer?.items || []).filter(item => item.kind === 'file').map(item => item.getAsFile?.()).filter(Boolean);
   }
+  const composing = () => document.getElementById('pdfCompose')?.hidden === false;
   function destination(files) {
     const kinds = files.map(kind);
     if (kinds.every(type => type === 'pdf')) {
@@ -38,6 +39,8 @@ window.PhotoFileDrop = (() => {
     }
     if (kinds.every(type => type === 'image')) {
       const current = active()?.id;
+      if (current === 'resize' && files.length === 1) return tools.get('resize');
+      if (current === 'pdf' && composing()) return tools.get('pdf');
       if (current === 'collage' || current === 'stitch') return tools.get(current);
       return tools.get(files.length > 1 ? 'stitch' : 'portrait');
     }
@@ -50,7 +53,7 @@ window.PhotoFileDrop = (() => {
       const tool = destination(files), reason = tool.blocked?.();
       if (reason) throw new Error(reason);
       if (document.getElementById(tool.id + 'Panel').hidden) document.getElementById(tool.id + 'Tab').click();
-      notice(tool.id === 'pdf' ? '已接收 PDF，正在读取…' : '已接收 ' + files.length + ' 张图片，正在读取…');
+      notice(kind(files[0]) === 'pdf' ? '已接收 PDF，正在读取…' : '已接收 ' + files.length + ' 张图片，正在读取…');
       await tool.onFiles(files, slot && tool.zone.contains(slot) ? slot : null);
     } catch (error) { notice(error.message || '文件导入失败，请重新拖入或使用选择按钮。', true); }
   }
@@ -67,6 +70,10 @@ window.PhotoFileDrop = (() => {
       : tool.id === 'collage' && types.length && types.every(type => type.startsWith('image/')) ? '松开，添加到自定义拼图'
       : items.length > 1 && types.every(type => type.startsWith('image/')) ? '松开，添加到长图拼接' : '松开鼠标，导入文件';
     hint.textContent = blocked ? '关闭预览或密码窗口后，再拖入文件。' : tool.id === 'collage' ? '图片将加入当前拼图，PDF 将打开 PDF 工具。' : 'PDF 自动进入 PDF 工具，多张图片自动进入长图拼接。';
+    if (!blocked && tool.id === 'pdf' && composing() && !types.includes('application/pdf')) {
+      title.textContent = '松开，添加到图片转 PDF';
+      hint.textContent = '每张图片生成一页，可调整顺序和方向。';
+    }
     if (tool.hitTest) {
       const canPlace = !blocked && !types.some(type => type && !type.startsWith('image/'));
       const slot = canPlace ? tool.hitTest(event) : null;

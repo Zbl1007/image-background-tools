@@ -1,41 +1,87 @@
 <section id="stitchPanel" role="tabpanel" aria-labelledby="stitchTab" hidden>
   <div class="stitch-workbench">
-    <div class="stitch-sources">
-      <div class="stitch-section-heading"><h2>待拼接图片 <span id="stitchCount">0 张</span></h2><button id="stitchClear" class="text-btn" type="button" disabled>清空</button></div>
-      <div class="stitch-drop" id="stitchDrop">
-        <p>从 Finder 拖入多张图片</p>
-        <button id="stitchAdd" class="primary" type="button">选择多张图片</button>
-        <span>拖入即可添加 · JPG / PNG / WebP</span>
+    <div class="stitch-result" id="stitchDrop">
+      <div class="file-start" id="stitchPreviewEmpty">
+        <i data-icon="images"></i>
+        <h2>拖入要拼接的图片</h2>
+        <p>JPG、PNG、WebP · 最多 50 张</p>
+        <button id="stitchChoose" class="primary" type="button"><i data-icon="plus"></i>选择多张图片</button>
       </div>
-      <p class="stitch-order-note">从上到下拼接，可用上移、下移调整顺序。</p>
-      <ol id="stitchList" class="stitch-list" aria-label="图片拼接顺序"></ol>
-      <p id="stitchEmptyList" class="small-note">尚未添加图片。可分多次添加，最多 50 张。</p>
+      <div class="output-bar" id="stitchPreviewHeading" hidden>
+        <h2>长图预览</h2><span id="stitchDimensions"></span>
+        <button id="stitchAdd" class="secondary" type="button"><i data-icon="plus"></i>添加图片</button>
+      </div>
+      <div id="stitchMaskHint" class="stitch-inline small-note" hidden>
+        在图片上拖动框选，重复消息请检查相邻截图。
+        <button id="stitchExitMask" class="text-btn" type="button">退出遮挡</button>
+      </div>
+      <div id="stitchPreviewStage" class="stitch-preview-stage" tabindex="0" role="region" aria-label="长图预览，可上下滚动" hidden>
+        <div id="stitchPreview" class="stitch-preview" hidden></div>
+        <p id="stitchHint" class="small-note" hidden>请检查拼接设置</p>
+      </div>
+    </div>
+    <aside class="stitch-sources" aria-label="图片顺序与拼接设置">
+      <section id="stitchOrder" hidden>
+        <div class="source-heading"><h2>图片顺序</h2><span id="stitchCount">0 张</span><button id="stitchClear" class="text-btn" type="button" disabled>清空</button></div>
+        <ol id="stitchList" class="stitch-list" aria-label="图片拼接顺序"></ol>
+        <template id="stitchActions">
+          <div class="stitch-item-actions">
+            <button type="button" data-action="up" title="上移"><i data-icon="arrow-up"></i></button>
+            <button type="button" data-action="down" title="下移"><i data-icon="arrow-down"></i></button>
+            <button type="button" data-action="remove" title="移除"><i data-icon="x"></i></button>
+          </div>
+        </template>
+        <div id="stitchEdits">
+          <div class="source-heading">
+            <h2>接缝与遮挡</h2><span id="stitchSelection"></span>
+            <button id="stitchDetect" class="text-btn" type="button">截图去重</button>
+          </div>
+          <p id="stitchSeams" class="small-note" role="status"></p>
+          <div class="stitch-crops">
+            <label>顶部裁去 <span>px</span><input id="stitchTop" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+            <label>底部裁去 <span>px</span><input id="stitchBottom" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+          </div>
+          <div class="stitch-inline">
+            <button id="stitchMask" class="secondary" type="button" aria-pressed="false">遮挡隐私</button>
+            <button id="stitchUndo" class="text-btn" type="button">撤销遮挡</button>
+            <button id="stitchRestore" class="text-btn" type="button">还原裁切</button>
+          </div>
+        </div>
+      </section>
       <p id="stitchImportStatus" class="small-note" role="status" aria-live="polite"></p>
       <ul id="stitchImportErrors" class="stitch-import-errors" hidden></ul>
-    </div>
-    <div class="stitch-result">
-      <div class="stitch-section-heading"><h2>长图预览</h2><span id="stitchDimensions">等待添加图片</span></div>
+      <h2 class="source-heading">拼接设置</h2>
       <div class="stitch-options">
         <label>输出宽度 <span>px</span><input id="stitchWidth" type="number" min="1" max="8192" step="1" value="1080" inputmode="numeric"></label>
         <label>图片间距 <span>px</span><input id="stitchGap" type="number" min="0" max="500" step="1" value="0" inputmode="numeric"></label>
-        <label>导出格式<select id="stitchFormat"><option value="png">PNG · 无损</option><option value="jpeg">JPG · 更小</option></select></label>
-        <label>背景颜色<input id="stitchColor" type="color" value="#ffffff"></label>
+        <label class="stitch-background">背景颜色<input id="stitchColor" type="color" value="#ffffff"></label>
+        <label class="checkbox-row"><input id="stitchTransparent" type="checkbox">保留透明</label>
       </div>
-      <div class="stitch-extra-options"><label class="checkbox-row"><input id="stitchTransparent" type="checkbox">保留透明（PNG）</label><label class="checkbox-row"><input id="stitchLimit" type="checkbox">限制文件大小</label><label class="stitch-kb"><input id="stitchKB" type="number" min="1" max="100000" step="1" value="2000" inputmode="numeric" aria-label="长图文件大小上限 KB" disabled><span>KB 以内</span></label></div>
-      <p id="stitchHint" class="small-note">统一宽度，等比例缩放，完整保留每张图片。</p>
+      <h2 class="source-heading">导出设置</h2>
+      <label class="output-field">图片格式<select id="stitchFormat"><option value="png">PNG · 无损</option><option value="jpeg">JPG · 更小</option></select></label>
+      <div class="stitch-extra-options">
+        <label class="checkbox-row"><input id="stitchLimit" type="checkbox">限制文件大小</label>
+        <label class="stitch-kb"><input id="stitchKB" type="number" min="1" max="100000" step="1" value="2000" inputmode="numeric" aria-label="长图文件大小上限 KB" disabled><span>KB</span></label>
+      </div>
       <p id="stitchError" class="field-error" role="status" hidden></p>
-      <div id="stitchPreviewStage" class="stitch-preview-stage" tabindex="0" role="region" aria-label="长图预览，可上下滚动">
-        <p id="stitchPreviewEmpty">添加图片后，长图会出现在这里。</p>
-        <div id="stitchPreview" class="stitch-preview" hidden></div>
+      <div id="stitchRecovery" class="stitch-inline" hidden>
+        <button id="stitchFit" class="secondary" type="button"></button>
+        <button id="stitchSplit" class="secondary" type="button"></button>
       </div>
-      <div class="stitch-export-row"><p id="stitchExportStatus" class="small-note" role="status" aria-live="polite"></p><button id="stitchExport" class="primary" type="button" disabled>拼接并导出</button></div>
-      <p class="small-note">PNG 无损保存；JPG 支持指定文件大小上限。</p>
-    </div>
+      <div id="stitchParts" hidden>
+        <div class="stitch-inline"><span id="stitchRange"></span><button id="stitchWhole" class="text-btn" type="button">返回整图</button></div>
+        <div id="stitchSegments" class="stitch-inline" role="group" aria-label="选择导出段落"></div>
+      </div>
+      <div class="output-actions">
+        <p id="stitchExportStatus" class="small-note" role="status" aria-live="polite"></p>
+        <button id="stitchExport" class="primary" type="button" disabled><i data-icon="download"></i><span id="stitchExportLabel">拼接并导出</span></button>
+      </div>
+    </aside>
   </div>
   <input id="stitchFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
 </section>
 <dialog id="stitchDialog" aria-labelledby="stitchDialogTitle">
-  <div class="dialog-heading"><h2 id="stitchDialogTitle">检查拼接长图</h2><button id="stitchClose" type="button" class="text-btn">关闭</button></div>
+  <div class="dialog-heading"><h2 id="stitchDialogTitle">检查拼接长图</h2><button id="stitchZoom" type="button" class="text-btn" aria-pressed="false">原始大小</button><button id="stitchClose" type="button" class="text-btn">关闭</button></div>
   <div class="stitch-encoded"><img id="stitchEncoded" alt="实际生成的拼接长图"></div>
   <dl class="export-facts"><div><dt>格式</dt><dd id="stitchActualFormat"></dd></div><div><dt>像素</dt><dd id="stitchActualDimensions"></dd></div><div><dt>文件大小</dt><dd id="stitchActualSize"></dd></div></dl>
   <p id="stitchVerdict" role="status"></p>

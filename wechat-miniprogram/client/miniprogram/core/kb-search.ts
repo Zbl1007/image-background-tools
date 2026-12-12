@@ -13,6 +13,7 @@ export async function encodeWithin(
   format: 'jpg' | 'png',
   limitBytes: number | null,
   onStep?: (i: number) => void,
+  minBytes = 0,
 ): Promise<EncodeResult> {
   let hi = 0.98
   const full = await encode(hi)
@@ -27,6 +28,7 @@ export async function encodeWithin(
 
   let lo = 0.10
   let best = await encode(lo)
+  let bestQuality = lo
   if (best.size > limitBytes) {
     return { ...best, quality: lo, ok: false, reason: `JPG 在最低画质下仍超过 ${limitKB} KB，请减少像素后重试。` }
   }
@@ -36,11 +38,16 @@ export async function encodeWithin(
     const quality = (lo + hi) / 2
     const candidate = await encode(quality)
     if (candidate.size <= limitBytes) {
-      best = candidate
+      // A JPEG encoder may produce fewer bytes at the next quality. Keep
+      // an earlier valid file in that case, while still searching upward.
+      if (candidate.size >= minBytes || best.size < minBytes) {
+        best = candidate
+        bestQuality = quality
+      }
       lo = quality
     } else {
       hi = quality
     }
   }
-  return { ...best, quality: lo, ok: true }
+  return { ...best, quality: bestQuality, ok: true }
 }

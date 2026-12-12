@@ -40,8 +40,13 @@ def process_one(
         if not store.is_cancelled(job.id):
             with decode_image(contents, max_bytes=settings.max_image_bytes) as image:
                 with predict_mask(image, session) as mask:
-                    result_path = data.write("results", encode_mask_png(mask), ".png")
-            store.finish(job.id, str(result_path), input_path=None)
+                    png = encode_mask_png(mask)
+                    result_path = data.write("results", png, ".png")
+                    info = {
+                        "width": mask.width, "height": mask.height, "bytes": len(png),
+                        "elapsedMs": round((monotonic() - started) * 1000),
+                    }
+            store.finish(job.id, str(result_path), input_path=None, mask=info)
             published = store.get(job.id, job.uid).status == "done"
     except ImageRejected as error:
         store.fail(job.id, error.code)

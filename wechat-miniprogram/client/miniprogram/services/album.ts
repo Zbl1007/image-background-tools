@@ -1,9 +1,14 @@
 type SaveResult = 'saved' | 'denied' | 'cancelled'
 
-export async function saveToAlbum(path: string): Promise<SaveResult> {
+export async function saveToAlbum(path: string, isCurrent: () => boolean = () => true): Promise<SaveResult> {
+  if (!isCurrent()) return 'cancelled'
   const result = await trySaveToAlbum(path)
   if (result !== 'denied') return result
-  return await requestAlbumPermission() ? trySaveToAlbum(path) : 'denied'
+  if (!isCurrent()) return 'cancelled'
+  const granted = await requestAlbumPermission(isCurrent)
+  // The user can leave the page or stop a batch while settings are open.
+  if (!isCurrent()) return 'cancelled'
+  return granted ? trySaveToAlbum(path) : 'denied'
 }
 
 function trySaveToAlbum(path: string): Promise<SaveResult> {
@@ -24,13 +29,13 @@ function trySaveToAlbum(path: string): Promise<SaveResult> {
   })
 }
 
-function requestAlbumPermission(): Promise<boolean> {
+function requestAlbumPermission(isCurrent: () => boolean): Promise<boolean> {
   return new Promise((resolve) => {
     wx.showModal({
       content: '需要相册权限才能保存图片。',
       confirmText: '去设置',
       success: ({ confirm }) => {
-        if (!confirm) {
+        if (!confirm || !isCurrent()) {
           resolve(false)
           return
         }

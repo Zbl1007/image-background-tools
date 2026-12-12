@@ -311,6 +311,55 @@
         }
       }
     },
+    "/v1/pdf/files/{id}/pages/{page}/thumbnail": {
+      "get": {
+        "summary": "Preview Pdf Source Page",
+        "operationId": "preview_pdf_source_page_v1_pdf_files__id__pages__page__thumbnail_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/pdf/files/{id}/jobs": {
       "post": {
         "summary": "Create Pdf Job",
@@ -410,11 +459,60 @@
               "type": "string",
               "title": "Id"
             }
+          },
+          {
+            "name": "purge",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Purge"
+            }
           }
         ],
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pdf/jobs/{id}/cancel": {
+      "post": {
+        "summary": "Cancel Pdf Job",
+        "operationId": "cancel_pdf_job_v1_pdf_jobs__id__cancel_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__routes__pdf___JobStatus"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -484,6 +582,55 @@
         }
       }
     },
+    "/v1/pdf/jobs/{id}/pages/{page}/thumbnail": {
+      "get": {
+        "summary": "Download Pdf Page Thumbnail",
+        "operationId": "download_pdf_page_thumbnail_v1_pdf_jobs__id__pages__page__thumbnail_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/pdf/jobs/{id}/long": {
       "get": {
         "summary": "Download Pdf Long",
@@ -509,6 +656,46 @@
                   "format": "binary"
                 }
               },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pdf/jobs/{id}/long/thumbnail": {
+      "get": {
+        "summary": "Download Pdf Long Thumbnail",
+        "operationId": "download_pdf_long_thumbnail_v1_pdf_jobs__id__long_thumbnail_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
               "image/jpeg": {
                 "schema": {
                   "type": "string",
@@ -774,6 +961,34 @@
         ],
         "title": "_JobRequest"
       },
+      "_MaskInfo": {
+        "properties": {
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "title": "Elapsedms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "width",
+          "height",
+          "bytes",
+          "elapsedMs"
+        ],
+        "title": "_MaskInfo"
+      },
       "_PageInfo": {
         "properties": {
           "width": {
@@ -936,6 +1151,9 @@
           "position": {
             "type": "integer",
             "title": "Position"
+          },
+          "mask": {
+            "$ref": "#/components/schemas/_MaskInfo"
           },
           "error": {
             "additionalProperties": true,

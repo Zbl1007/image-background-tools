@@ -1,4 +1,5 @@
 {
+  "navigationBarTitleText": "证件照换底",
   "usingComponents": {
     "work-canvas": "/components/work-canvas/index"
   }

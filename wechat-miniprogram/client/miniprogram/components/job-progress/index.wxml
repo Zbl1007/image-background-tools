@@ -1,7 +1,11 @@
-<view wx:if="{{text}}" class="panel job-progress">
+<view wx:if="{{text}}" class="job-progress">
   <view class="job-progress-copy">
     <text class="{{status === 'failed' || status === 'expired' ? 'error-text' : ''}}">{{text}}</text>
     <text wx:if="{{status === 'running' && etaSeconds > 0}}" class="note">预计还需 {{etaSeconds}} 秒</text>
+    <view wx:if="{{status === 'queued' || status === 'running'}}" class="job-track">
+      <view wx:if="{{kind === 'pdf' && status === 'running' && total > 0 && done > 0}}" class="job-bar" style="width: {{done * 100 / total}}%;" />
+      <view wx:else class="job-bar job-waiting" />
+    </view>
   </view>
   <button
     wx:if="{{status === 'queued' || status === 'running'}}"

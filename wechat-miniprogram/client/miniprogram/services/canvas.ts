@@ -1,3 +1,5 @@
+import { releaseTempFile } from './temp-files'
+
 const MISSING_WORK_CANVAS = '页面缺少 work-canvas 组件'
 
 let workCanvas: {
@@ -81,6 +83,9 @@ export async function encodeCanvas(
       success: ({ size }) => resolve(size),
       fail: () => reject(new Error('无法读取生成图片的大小，请重新生成。')),
     })
+  }).catch(error => {
+    releaseTempFile(path)
+    throw error
   })
   return { path, size }
 }

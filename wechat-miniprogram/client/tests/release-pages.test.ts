@@ -26,6 +26,7 @@ test.each(tools)('$name shares the tool page with the common title', async ({ na
   expect(registerPage.mock.calls[0][0].onShareAppMessage?.()).toEqual({
     title: '底色：证件照换底色、长图拼接、拼图、PDF 转图片',
     path: `/pages/${name}/index`,
+    ...(name === 'cutout' ? { imageUrl: '/assets/portrait.jpg' } : {}),
   })
 })
 
@@ -41,4 +42,24 @@ test('registers a privacy page that explains how each kind of data is handled', 
   for (const section of ['抠图上传的照片', '抠图蒙版', 'PDF 原文件', 'PDF 输出图片', 'PDF 密码', '使用额度', '访问日志']) {
     expect(explanation).toContain(section)
   }
+  for (const section of ['图片压缩', '分享规格', 'KB 上下限', '图片转 PDF', '看图选页']) {
+    expect(explanation).toContain(section)
+  }
+})
+
+test('opens resize from the photo tab with local drawing, output checks and a working retry action', () => {
+  const app = JSON.parse(readSource('app.json'))
+  expect(app.pages).toContain('pages/resize/index')
+  expect(readSource('pages/cutout/index.wxml')).toContain('url="/pages/resize/index"')
+  const config = JSON.parse(readSource('pages/resize/index.json'))
+  expect(config.usingComponents['work-canvas']).toBe('/components/work-canvas/index')
+  const markup = readSource('pages/resize/index.wxml')
+  for (const binding of ['<stage', '/assets/coast.jpg', '<work-canvas', 'bind:canvasready="onCanvasReady"',
+    '<check-sheet', 'ok="{{result.ok}}"', 'bind:retryjpg="retryJpg"', 'bind:save="save"',
+    '<privacy-popup', 'url="/pages/privacy/index"']) {
+    expect(markup).toContain(binding)
+  }
+  const button = markup.match(/<button\b[^>]*bindtap="generate"[^>]*>/)?.[0]
+  expect(button).toContain('validationError')
+  expect(button).not.toMatch(/\berror\b/)
 })

@@ -2,6 +2,32 @@
   display: flex;
   gap: 20rpx;
   align-items: center;
+  padding: 18rpx 0;
+}
+
+.job-track {
+  height: 7rpx;
+  margin-top: 18rpx;
+  background: var(--line);
+  border-radius: 4rpx;
+  overflow: hidden;
+}
+
+.job-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width .2s;
+}
+
+.job-waiting {
+  width: 36%;
+  animation: wait-for-job 1.35s ease-in-out infinite alternate;
+}
+
+@keyframes wait-for-job {
+  from { transform: translateX(0); }
+  to { transform: translateX(178%); }
 }
 
 .job-progress-copy {

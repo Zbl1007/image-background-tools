@@ -1,4 +1,4 @@
-import { placement, traceCell, type Cell, type Layout, type PhotoState } from '../../core/collage-layout'
+import { layout, placement, TEMPLATES, traceCell, type Cell, type Layout, type PhotoState } from '../../core/collage-layout'
 import { orientationTransform } from '../../core/orientation'
 import { encodeCanvas, loadImage, withWorkCanvas } from '../../services/canvas'
 import type { ChosenImage } from '../../services/media'
@@ -82,9 +82,28 @@ export function drawCell(
 
 export const PREVIEW_LONG_EDGE = 720
 
+// 只在预览画布上重排示例长图的三段，素材栏和导出流程始终只处理用户的照片。
+function drawExample(ctx: Context2D, image: WechatMiniprogram.Image, state: CollageState): void {
+  const auto = TEMPLATES.find(({ id }) => id === 'auto')!
+  const sheet = layout(auto, 3, { ...state, caption: !!state.caption.trim() })
+  const stripHeight = image.height / 3
+  const panels = [1, 0, 2]
+  for (const [index, cell] of sheet.cells.entries()) {
+    const panel = panels[index]
+    // 裁去海岸三联图的白色分隔线，按照片焦点居中裁切。
+    const scale = Math.max(cell.w / image.width, cell.h / (stripHeight - 6))
+    const width = cell.w / scale
+    const height = cell.h / scale
+    const left = Math.max(0, image.width * 0.38 - width / 2)
+    const top = panel * stripHeight + (stripHeight - height) / 2
+    ctx.drawImage(image, left, top, width, height, cell.x, cell.y, cell.w, cell.h)
+  }
+}
+
 export function drawPreview(
   canvas: WechatMiniprogram.Canvas, sheet: Layout, state: CollageState,
   imageFor: (id: string) => WechatMiniprogram.Image | undefined,
+  example?: WechatMiniprogram.Image,
 ): void {
   const scale = PREVIEW_LONG_EDGE / Math.max(sheet.width, sheet.height)
   const width = Math.round(sheet.width * scale)
@@ -98,6 +117,10 @@ export function drawPreview(
   ctx.setTransform(width / sheet.width, 0, 0, height / sheet.height, 0, 0)
   ctx.imageSmoothingEnabled = true
   drawPaper(ctx, sheet, state)
+  if (example && !state.photos.length && state.templateId === 'auto') {
+    drawExample(ctx, example, state)
+    return
+  }
 
   for (const [i, cell] of sheet.cells.entries()) {
     const frame = state.slots[i]

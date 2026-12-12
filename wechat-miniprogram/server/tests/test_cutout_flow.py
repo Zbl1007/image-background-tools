@@ -90,11 +90,17 @@ def test_full_cutout_flow(client, token, store, jobdata, fake_session, settings,
         assert not original.exists()
         return run(output_names, input_feed)
 
+    times = iter([10.0, 12.375])
+    monkeypatch.setattr("workers.cutout_worker.monotonic", lambda: next(times, 12.375))
     monkeypatch.setattr(fake_session, "run", check_input_removed)
     assert process_one(store, jobdata, fake_session, settings, "w1", 0.1)
     assert list((jobdata.root / "inputs").iterdir()) == []
-    assert client.get(path, headers=bearer(token)).json() == {"status": "done"}
+    status = client.get(path, headers=bearer(token)).json()
     mask = client.get(f"{path}/mask", headers=bearer(token))
+    assert status == {
+        "status": "done",
+        "mask": {"width": 300, "height": 200, "bytes": len(mask.content), "elapsedMs": 2375},
+    }
     assert mask.status_code == 200
     assert mask.headers["content-type"] == "image/png"
     with Image.open(io.BytesIO(mask.content)) as decoded:
@@ -105,6 +111,16 @@ def test_full_cutout_flow(client, token, store, jobdata, fake_session, settings,
     assert deleted.content == b""
     assert list((jobdata.root / "results").iterdir()) == []
     assert quota_used(client, token) == 1
+
+
+def test_old_cutout_job_without_metrics(client, token, store, jobdata):
+    path = submit(client, token)
+    job = store.claim("cutout", 0.1)
+    output = jobdata.write("results", b"old mask", ".png")
+    store.finish(job.id, str(output))
+
+    assert client.get(path, headers=bearer(token)).json() == {"status": "done"}
+    assert client.get(f"{path}/mask", headers=bearer(token)).content == b"old mask"
 
 
 def test_bad_image_rejected_without_quota(client, token, jobdata):

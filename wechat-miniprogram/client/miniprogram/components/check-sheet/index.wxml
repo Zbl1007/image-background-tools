@@ -1,6 +1,15 @@
 <view wx:if="{{show}}" class="modal-mask check-sheet-mask" bindtap="back">
   <view class="check-sheet" catchtap="stopTap">
-    <image wx:if="{{imagePath}}" class="check-sheet-preview" src="{{imagePath}}" mode="aspectFit" aria-label="导出预览" />
+    <view class="check-sheet-top">
+      <text>{{ok ? '导出预览' : '文件大小不符合要求'}}</text>
+      <button wx:if="{{imagePath}}" class="btn-text" bindtap="preview" disabled="{{saving}}">查看大图</button>
+    </view>
+    <view wx:if="{{imagePath}}" class="check-sheet-preview" bindtap="preview">
+      <view class="check-sheet-print {{format === 'png' ? 'checkerboard' : ''}}"
+        style="width: {{34 * width / height}}vh; aspect-ratio: {{width}} / {{height}};">
+        <image class="check-sheet-image" src="{{imagePath}}" mode="aspectFit" aria-label="导出预览" />
+      </view>
+    </view>
     <view class="check-sheet-metrics">
       <view class="check-sheet-metric">
         <text class="note">格式</text>
@@ -15,10 +24,11 @@
         <text>{{kilobytes}} KB</text>
       </view>
     </view>
-    <view wx:if="{{reason}}" class="error-text check-sheet-reason">{{reason}}</view>
+    <view wx:if="{{reason || previewError}}" class="error-text check-sheet-reason">{{reason || previewError}}</view>
     <view class="check-sheet-actions">
-      <button class="btn-secondary check-sheet-action" bindtap="back">返回修改</button>
-      <button class="btn-primary check-sheet-action" disabled="{{!ok}}" bindtap="save">保存到相册</button>
+      <button class="btn-secondary check-sheet-action" disabled="{{saving}}" bindtap="back">返回修改</button>
+      <button wx:if="{{!ok && canRetryJpg}}" class="btn-primary check-sheet-action" disabled="{{saving}}" bindtap="retryJpg">改用 JPG</button>
+      <button wx:else class="btn-primary check-sheet-action" disabled="{{!ok || saving}}" bindtap="save">{{saving ? '正在保存…' : '保存到相册'}}</button>
     </view>
   </view>
 </view>
