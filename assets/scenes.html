@@ -1,0 +1,45 @@
+<!-- scene:defs -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="photo-sea" viewBox="0 0 80 60"><rect width="80" height="60" fill="#8cc4e8"/><circle cx="60" cy="17" r="7" fill="#fff3cf"/><path d="M0 26 14 18 30 27 42 22 58 32H0Z" fill="#4b9a86"/><path d="M0 31H80V60H0Z" fill="#2f6fc4"/><path d="M8 40q6-4 12 0t12 0M40 48q6-4 12 0t12 0" fill="none" stroke="#bfe0f5" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="photo-hill" viewBox="0 0 80 60"><rect width="80" height="60" fill="#ffbe48"/><circle cx="24" cy="21" r="9" fill="#fff3cf"/><path d="M0 60V44L26 26 48 45 60 36 80 50V60Z" fill="#d9573d"/><path d="M0 60V53Q30 40 80 56V60Z" fill="#35203b"/></symbol>
+  <symbol id="photo-face" viewBox="0 0 60 80"><rect width="60" height="80" fill="#438edb"/><path d="M8 80Q9 58 30 57T52 80Z" fill="#c8322b"/><path d="M24 48H36V59Q30 64 24 59Z" fill="#eebd9b"/><path d="M14 47V32Q15 14 31 14T46 33V47Q39 51 36 44H24Q19 51 14 47Z" fill="#26302c"/><path d="M20 35Q32 34 36 27 40 32 40 38 39 52 30 53 21 51 20 38Z" fill="#f7cfb0"/><path d="M26 45q4 3 8 0" fill="none" stroke="#a8513c" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+<!-- scene:stitch -->
+<svg class="scene scene-stitch" viewBox="0 0 280 200" aria-hidden="true">
+  <path class="scene-ground" d="M20 190H260"/>
+  <g class="part strip-a"><path class="scene-paper" d="M94 8H186V70H94Z"/><use href="#photo-hill" x="100" y="13" width="80" height="54" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part strip-b"><path class="scene-paper" d="M94 68H186V130H94Z"/><use href="#photo-sea" x="100" y="72" width="80" height="54" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part strip-c"><path class="scene-paper" d="M94 128H186V190H94Z"/><use href="#photo-hill" x="100" y="131" width="80" height="54" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part tape"><path class="scene-tape" d="M82 62 112 58 114 74 84 78ZM168 122 198 118 200 134 170 138Z"/></g>
+</svg>
+<!-- scene:collage -->
+<svg class="scene scene-collage" viewBox="0 0 280 200" aria-hidden="true">
+  <g class="part mount-a"><path class="scene-paper" d="M44 14H136V92H44Z"/><use href="#photo-sea" x="50" y="20" width="80" height="66" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part mount-b"><path class="scene-paper" d="M146 14H236V122H146Z"/><use href="#photo-face" x="152" y="20" width="78" height="96" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part mount-c"><path class="scene-paper" d="M44 102H136V188H44Z"/><use href="#photo-hill" x="50" y="108" width="80" height="74" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part mount-d"><path class="scene-paper" d="M146 132H236V188H146Z"/><path d="M191 147V173M178 160H204" class="scene-red-line" stroke-width="5" stroke-linecap="round"/></g>
+</svg>
+<!-- scene:pdf -->
+<svg class="scene scene-pdf" viewBox="0 0 280 200" aria-hidden="true">
+  <path class="scene-ground" d="M20 190H260"/>
+  <g class="part page-a"><path class="scene-paper" d="M62 104H134V184H62Z"/><use href="#photo-sea" x="67" y="109" width="62" height="64" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part page-c"><path class="scene-paper" d="M146 104H218V184H146Z"/><use href="#photo-hill" x="151" y="109" width="62" height="64" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part page-b"><path class="scene-paper" d="M104 100H176V184H104Z"/><use href="#photo-face" x="109" y="105" width="62" height="68" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part sheet"><path class="scene-paper" d="M92 6H168L188 26V92H92Z"/><path d="M168 6V26H188Z" class="scene-fold"/><path d="M106 40H152M106 53H174M106 66H174" class="scene-line" stroke-width="5" stroke-linecap="round"/><path d="M106 20H138V30H106Z" class="scene-red"/></g>
+  <path d="M48 84H232Q240 84 240 92V104Q240 112 232 112H48Q40 112 40 104V92Q40 84 48 84Z" class="scene-machine"/><path d="M60 98H200" class="scene-slot" stroke-width="5" stroke-linecap="round"/><circle cx="222" cy="98" r="5" class="scene-ruler"/>
+</svg>
+<!-- scene:book -->
+<svg class="scene scene-book" viewBox="0 0 280 200" aria-hidden="true">
+  <path class="scene-ground" d="M20 190H260"/>
+  <path d="M70 62H120L130 74H210V188H70Z" class="scene-binder-back"/>
+  <g class="part leaf-a"><path class="scene-paper" d="M84 28H156V130H84Z"/><use href="#photo-sea" x="90" y="34" width="60" height="78" preserveAspectRatio="xMidYMid slice"/></g>
+  <g class="part leaf-b"><path class="scene-paper" d="M126 22H198V130H126Z"/><use href="#photo-face" x="132" y="28" width="60" height="82" preserveAspectRatio="xMidYMid slice"/></g>
+  <path d="M60 100H220L210 190H70Z" class="scene-binder"/><path d="M112 132H168V156H112Z" fill="#fff"/><path d="M121 144H159" class="scene-red-line" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<!-- scene:resize -->
+<svg class="scene scene-resize" viewBox="0 0 280 150" aria-hidden="true">
+  <path d="M58 10H198V118H58Z" fill="none" class="scene-line" stroke-width="2" stroke-dasharray="6 6"/>
+  <g class="part small-photo"><path class="scene-paper" d="M58 42H156V118H58Z"/><use href="#photo-sea" x="64" y="48" width="86" height="64" preserveAspectRatio="xMidYMid slice"/></g>
+  <path d="M190 18 166 36M166 24V36H180" fill="none" class="scene-red-line" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M46 126H234V144H46Z" class="scene-ruler"/><path d="M58 126V136M72 126V132M86 126V132M100 126V136M114 126V132M128 126V132M142 126V136M156 126V132M170 126V132M184 126V136M198 126V132M212 126V132M226 126V136" stroke="#6b4c10" stroke-width="2"/>
+</svg>

@@ -13,6 +13,7 @@
 </head>
 <body>
 <!-- icons -->
+<!-- scene:defs -->
 <main class="app">
   <header class="topbar">
     <h1 class="brand"><span class="brand-mark" aria-hidden="true"><span></span></span>底色</h1>
@@ -32,6 +33,10 @@
   <section id="portraitPanel" role="tabpanel" aria-labelledby="portraitTab">
     <div class="workbench">
       <div class="preview">
+        <div id="backdrop" class="backdrop" aria-hidden="true">
+          <div class="backdrop-roll"><svg><rect y="1" width="100%" height="13" rx="6.5" fill="#dcdad5"/><rect y="2" width="100%" height="4" rx="2" fill="#fff"/><rect x="-4" y="-2" width="13" height="19" rx="3" class="roll-cap"/><svg x="100%" overflow="visible"><rect x="-9" y="-2" width="13" height="19" rx="3" class="roll-cap"/></svg></svg></div>
+          <div class="backdrop-window"><div class="backdrop-paper"></div><div class="backdrop-paper backdrop-next" hidden></div></div>
+        </div>
         <div class="toolbar">
           <div class="file-tools">
             <button id="chooseFile" class="import-btn" type="button" title="导入照片，也可拖入或粘贴"><i data-icon="plus"></i>导入照片</button>
@@ -49,6 +54,7 @@
           <div class="canvas-wrap" id="canvasWrap" hidden>
             <div class="print">
               <canvas id="previewCanvas" role="img" aria-label="图片底色效果预览"></canvas>
+              <div id="shutter" class="shutter" aria-hidden="true" hidden><svg viewBox="-50 -50 100 100" preserveAspectRatio="xMidYMid slice"><g transform="rotate(0)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#2e2a26"/></g><g transform="rotate(60)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#1f1c19"/></g><g transform="rotate(120)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#2e2a26"/></g><g transform="rotate(180)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#1f1c19"/></g><g transform="rotate(240)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#2e2a26"/></g><g transform="rotate(300)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#1f1c19"/></g></svg></div>
               <div id="brushGuide" aria-hidden="true" hidden></div>
               <div id="comparison" hidden>
                 <div id="beforePhoto" aria-hidden="true"></div>

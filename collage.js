@@ -58,7 +58,7 @@
         const photo = visiblePhotos[i];
         if (photo) paintPhoto(ctx, c, photo.preview, { w: photo.w, h: photo.h, ...defaultView });
         else {
-          ctx.fillStyle = ['#bbc6d4', '#d6dee7', '#cdd6e1', '#b6c3d3'][i % 4];
+          ctx.fillStyle = ['#cfbfcb', '#e8dfe5', '#dccfd8', '#c3b0be'][i % 4];
           traceCell(ctx, c);
           ctx.fill();
         }
@@ -188,7 +188,7 @@
     g.cells.forEach((c, i) => {
       if (photos[i]) paintPhoto(ctx, c, photos[i].preview, photos[i]);
       else {
-        ctx.fillStyle = ['#e3e9f0', '#dce4ed', '#e8edf3', '#d4dee9'][i % 4];
+        ctx.fillStyle = ['#f0ebee', '#eae3e8', '#f4f0f2', '#e3dae0'][i % 4];
         traceCell(ctx, c);
         ctx.fill();
       }

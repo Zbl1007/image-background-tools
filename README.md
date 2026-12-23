@@ -2,9 +2,9 @@
 
 ## 界面样式
 
-人像换底、图片压缩、长图拼接、自定义拼图和 PDF 工具共用一个工作台。桌面窗口左侧是浅灰点阵画布，右侧是设置和导出操作。窗口宽度降到 760 px 及以下时，设置移到预览下方。棋盘格表示透明区域。
+人像换底、图片压缩、长图拼接、自定义拼图和 PDF 工具共用一个工作台。界面取自老照相馆：浅桃色顶栏，左侧是刷了珊瑚色墙裙的影棚，文字和深色按钮用茄紫，右侧是像冲印单一样的设置区。选择底色时，照片后面的背景纸会卷下对应的淡色。窗口宽度降到 760 px 及以下时，设置移到预览下方。棋盘格表示透明区域。
 
-`workbench.html` 定义主界面和人像编辑区，`theme.css` 定义共用样式并在最后加载。运行 `/usr/bin/python3 update_ui.py` 将各工具面板、样式、脚本和 `assets/` 中的 Lucide 图标、示例照片及蒙版打包进 `index.html`。打包时复用 `wechat-miniprogram/client/miniprogram/core/` 中的规格解析、冲印排版、截图编辑和图片转 PDF 逻辑。示例照片由图像生成工具制作，蒙版由本机人像模型生成，首次打开即可拖动对比线试用。保存、批量导出和冲印请先导入自己的照片。
+`workbench.html` 定义主界面和人像编辑区，`theme.css` 定义共用样式，配色变量集中在文件开头；`studio.css` 和 `studio.js` 负责背景纸、插画和操作动画，在最后加载。系统开启「减弱动态效果」时不播放动画。空状态插画在 `assets/scenes.html`。标题字体是[站酷小薇体](https://github.com/googlefonts/zcool-xiaowei)（SIL OFL 1.1，许可证在 `assets/title-font-OFL.txt`），只内嵌界面用到的字；标题里新增汉字后，用 `make_title_font.py` 重新生成。运行 `/usr/bin/python3 update_ui.py` 将各工具面板、样式、脚本和 `assets/` 中的 Lucide 图标、示例照片及蒙版打包进 `index.html`。打包时复用 `wechat-miniprogram/client/miniprogram/core/` 中的规格解析、冲印排版、截图编辑和图片转 PDF 逻辑。示例照片由图像生成工具制作，蒙版由本机人像模型生成，首次打开即可拖动对比线试用。保存、批量导出和冲印请先导入自己的照片。
 
 ## 版本设计
 

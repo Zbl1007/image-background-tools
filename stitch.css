@@ -12,8 +12,7 @@
   overflow-wrap: anywhere;
   text-align: center;
 }
-.file-start > svg { width: 46px; height: 46px; stroke-width: 1.4; color: var(--accent); }
-.file-start h2 { margin: 18px 0 6px; font-size: 20px; font-weight: 600; }
+.file-start h2 { margin: 26px 0 6px; font-size: 32px; line-height: 1.25; }
 .file-start p { color: var(--muted); font-size: 13px; }
 .file-start .primary { margin-top: 24px; min-height: 42px; padding-inline: 24px; }
 .output-bar, .source-heading {
@@ -37,7 +36,7 @@
 #stitchOrder, #pdfSource, .stitch-options, .pdf-settings-fields {
   padding-bottom: 22px;
   margin-bottom: 22px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px dashed var(--line-strong);
 }
 .output-field {
   display: grid;
@@ -160,7 +159,7 @@
 .stitch-encoded img { display: block; max-width: 100%; height: auto; margin: auto; }
 .stitch-encoded img.actual-size { max-width: none; }
 #stitchZoom { margin-left: auto; }
-#stitchVerdict { font-size: 13px; line-height: 1.8; color: var(--accent); }
+#stitchVerdict { font-size: 13px; line-height: 1.8; color: var(--ok); }
 #stitchVerdict.error { color: var(--error); }
 
 @media (max-width: 760px) {
