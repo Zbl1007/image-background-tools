@@ -16,9 +16,11 @@ from pydantic import (
 from app.errors import ApiError
 from app.jobs import Job, JobStore
 from app.ratelimit import limited_uid
-from app.storage import JobData
+from app.storage import JobData, pdf_thumbnail_path
 from app.uploads import read_upload, upload_request_schema
-from core.pdf_render import PDFIUM_LOCK, PdfError, inspect, open_document, page_size_points, parse_pages, plan_long
+from core.pdf_render import (
+    PDFIUM_LOCK, PdfError, inspect, open_document, page_size_points, parse_pages, plan_long, render_source_thumbnail,
+)
 
 
 router = APIRouter(prefix="/v1/pdf")
@@ -33,6 +35,9 @@ _IMAGE_RESPONSE = {
         mime: {"schema": {"type": "string", "format": "binary"}}
         for mime in ("image/png", "image/jpeg")
     }},
+}
+_THUMBNAIL_RESPONSE = {
+    200: {"content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}},
 }
 
 
@@ -110,16 +115,24 @@ def _image_info(result: dict) -> _ImageInfo:
     return {"width": result["width"], "height": result["height"], "bytes": result["bytes"]}
 
 
-def _download(data: JobData, job: Job, path: str | None) -> Response:
+def _page_path(job: Job, page: int) -> str | None:
+    return next((result["path"] for result in job.extra.get("pages", []) if result["page"] == page), None)
+
+
+def _download(data: JobData, job: Job, path: str | None, *, thumbnail: bool = False) -> Response:
     if path is None:
         raise ApiError(404, "JOB_NOT_FOUND")
-    if job.status == "expired":
+    original = Path(path)
+    if job.status == "expired" or (thumbnail and not original.is_file()):
         raise ApiError(410, "JOB_EXPIRED")
     try:
-        contents = data.read(Path(path))
+        contents = data.read(pdf_thumbnail_path(original) if thumbnail else original)
     except FileNotFoundError:
+        if thumbnail and original.is_file():
+            raise ApiError(404, "JOB_NOT_FOUND") from None
         raise ApiError(410, "JOB_EXPIRED") from None
-    return Response(contents, media_type=f"image/{job.extra['format']}", headers={"Cache-Control": "no-store"})
+    mime = "image/jpeg" if thumbnail else f"image/{job.extra['format']}"
+    return Response(contents, media_type=mime, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/files", status_code=201, openapi_extra=upload_request_schema("file"))
@@ -152,6 +165,22 @@ def unlock_pdf(id: str, body: _UnlockRequest, request: Request, uid: _Authorized
     return {"pageCount": info.page_count}
 
 
+@router.get("/files/{id}/pages/{page}/thumbnail", response_class=Response, responses=_THUMBNAIL_RESPONSE)
+def preview_pdf_source_page(id: str, page: int, request: Request, uid: _AuthorizedUid) -> Response:
+    files = request.app.state.jobs.pdf_files
+    file = files.get(id, uid)
+    if file.page_count is None:
+        raise ApiError(422, "PDF_PASSWORD_REQUIRED")
+    if not 1 <= page <= file.page_count:
+        raise ApiError(422, "PAGE_RANGE_INVALID")
+    try:
+        with PDFIUM_LOCK, open_document(files.read(file), file.password) as doc:
+            preview = render_source_thumbnail(doc, page)
+    except PdfError as error:
+        raise ApiError(422, error.code, error.message, **error.extra) from None
+    return Response(preview, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
 @router.post("/files/{id}/jobs", status_code=202)
 def create_pdf_job(id: str, body: _JobRequest, request: Request, uid: _AuthorizedUid) -> _CreatedJob:
     state = request.app.state
@@ -181,7 +210,16 @@ def create_pdf_job(id: str, body: _JobRequest, request: Request, uid: _Authorize
 @router.get("/jobs/{id}")
 def get_pdf_job(id: str, request: Request, uid: _AuthorizedUid) -> _JobStatus:
     store = request.app.state.jobs
-    job = _pdf_job(store, id, uid)
+    return _job_status(store, _pdf_job(store, id, uid))
+
+
+@router.post("/jobs/{id}/cancel")
+def cancel_pdf_job(id: str, request: Request, uid: _AuthorizedUid) -> _JobStatus:
+    store = request.app.state.jobs
+    return _job_status(store, store.cancel(id, uid, pdf_action="stop"))
+
+
+def _job_status(store: JobStore, job: Job) -> _JobStatus:
     status: _JobStatus = {
         "status": job.status, "done": job.extra.get("done", 0), "total": job.extra.get("total", 0),
         "pages": [{"page": result["page"], **_image_info(result)} for result in job.extra.get("pages", [])],
@@ -201,8 +239,14 @@ def get_pdf_job(id: str, request: Request, uid: _AuthorizedUid) -> _JobStatus:
 def download_pdf_page(id: str, page: int, request: Request, uid: _AuthorizedUid) -> Response:
     state = request.app.state
     job = _pdf_job(state.jobs, id, uid)
-    path = next((result["path"] for result in job.extra.get("pages", []) if result["page"] == page), None)
-    return _download(state.jobdata, job, path)
+    return _download(state.jobdata, job, _page_path(job, page))
+
+
+@router.get("/jobs/{id}/pages/{page}/thumbnail", response_class=Response, responses=_THUMBNAIL_RESPONSE)
+def download_pdf_page_thumbnail(id: str, page: int, request: Request, uid: _AuthorizedUid) -> Response:
+    state = request.app.state
+    job = _pdf_job(state.jobs, id, uid)
+    return _download(state.jobdata, job, _page_path(job, page), thumbnail=True)
 
 
 @router.get("/jobs/{id}/long", response_class=Response, responses=_IMAGE_RESPONSE)
@@ -212,11 +256,16 @@ def download_pdf_long(id: str, request: Request, uid: _AuthorizedUid) -> Respons
     return _download(state.jobdata, job, job.result_path)
 
 
+@router.get("/jobs/{id}/long/thumbnail", response_class=Response, responses=_THUMBNAIL_RESPONSE)
+def download_pdf_long_thumbnail(id: str, request: Request, uid: _AuthorizedUid) -> Response:
+    state = request.app.state
+    job = _pdf_job(state.jobs, id, uid)
+    return _download(state.jobdata, job, job.result_path, thumbnail=True)
+
+
 @router.delete("/jobs/{id}", status_code=204, response_class=Response)
-def delete_pdf_job(id: str, request: Request, uid: _AuthorizedUid) -> Response:
-    store = request.app.state.jobs
-    _pdf_job(store, id, uid)
-    store.cancel(id, uid)
+def delete_pdf_job(id: str, request: Request, uid: _AuthorizedUid, purge: bool = False) -> Response:
+    request.app.state.jobs.cancel(id, uid, pdf_action="purge" if purge else "legacy")
     return Response(status_code=204)
 
 

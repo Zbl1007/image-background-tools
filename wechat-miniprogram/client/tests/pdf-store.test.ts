@@ -8,6 +8,7 @@ const source = { path: 'source.pdf', name: '六页.pdf', size: 8192 }
 const uploaded = { fileId: 'f1', pageCount: 6, encrypted: false }
 const pages = [1, 2, 3].map((page) => ({ page, width: 1200, height: 1800, bytes: page * 1024 }))
 const long = { width: 900, height: 3600, bytes: 8192 }
+const missingRecord = { code: 'JOB_NOT_FOUND', status: 404, message: '任务不存在或已过期，请重新开始。' }
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -22,6 +23,12 @@ function setup() {
     createPdfJob: vi.fn<typeof PdfApi.createPdfJob>().mockResolvedValue({ jobId: 'j1', position: 2, total: 3 }),
     getPdfJob: vi.fn<typeof PdfApi.getPdfJob>()
       .mockResolvedValue({ status: 'running', done: 0, total: 3, pages: [] }),
+    cancelPdfJob: vi.fn<typeof PdfApi.cancelPdfJob>(),
+    downloadPdfSourceThumbnail: vi.fn<typeof PdfApi.downloadPdfSourceThumbnail>()
+      .mockImplementation(async (_, number) => `preview-${number}.jpg`),
+    getQuota: vi.fn<typeof PdfApi.getQuota>().mockResolvedValue({
+      cutout: { used: 1, limit: 3 }, pdfPages: { used: 3, limit: 100 }, pdfJobs: { used: 1, limit: 10 }, resetAt: '',
+    }),
     downloadPdfPage: vi.fn<typeof PdfApi.downloadPdfPage>().mockImplementation(async (_, page) => `page-${page}.png`),
     downloadPdfLong: vi.fn<typeof PdfApi.downloadPdfLong>().mockResolvedValue('long.png'),
     deletePdfJob: vi.fn<typeof PdfApi.deletePdfJob>().mockResolvedValue(undefined),
@@ -168,14 +175,13 @@ test('cancels conversion and keeps all pages published before the server cancell
   const { api, media, store } = setup()
   await store.choose()
   api.getPdfJob.mockResolvedValue({ status: 'running', done: 1, total: 3, pages: pages.slice(0, 1) })
-  api.deletePdfJob.mockImplementationOnce(async () => {
-    api.getPdfJob.mockResolvedValue({ status: 'cancelled', done: 2, total: 3, pages: pages.slice(0, 2) })
-  })
+  api.cancelPdfJob.mockResolvedValue({ status: 'cancelled', done: 2, total: 3, pages: pages.slice(0, 2) })
   await store.start()
   await vi.advanceTimersByTimeAsync(0)
 
   await store.cancel()
-  expect(api.deletePdfJob).toHaveBeenCalledExactlyOnceWith('j1')
+  expect(api.cancelPdfJob).toHaveBeenCalledExactlyOnceWith('j1')
+  expect(api.deletePdfJob).not.toHaveBeenCalled()
   expect(store.state).toMatchObject({
     job: { id: 'j1', status: 'cancelled', done: 2, total: 3 },
     results: pages.slice(0, 2),
@@ -196,10 +202,9 @@ test('keeps completed results when the job finishes before the cancellation requ
   await store.choose()
   await store.start()
   await vi.advanceTimersByTimeAsync(0)
-  api.getPdfJob.mockResolvedValue({ status: 'done', done: 3, total: 3, pages })
-
+  api.cancelPdfJob.mockResolvedValue({ status: 'done', done: 3, total: 3, pages })
   await store.cancel()
-
+  expect(api.cancelPdfJob).toHaveBeenCalledExactlyOnceWith('j1')
   expect(api.deletePdfJob).not.toHaveBeenCalled()
   expect(store.state).toMatchObject({ job: { status: 'done', done: 3 }, results: pages })
 })
@@ -207,7 +212,7 @@ test('keeps completed results when the job finishes before the cancellation requ
 test('continues polling and shows why cancellation failed', async () => {
   const { api, store } = setup()
   const message = '网络连接失败，请检查网络后重试。'
-  api.deletePdfJob.mockRejectedValueOnce({ code: 'NETWORK', message })
+  api.cancelPdfJob.mockRejectedValueOnce({ code: 'NETWORK', message })
   await store.choose()
   await store.start()
   await vi.advanceTimersByTimeAsync(0)
@@ -216,7 +221,8 @@ test('continues polling and shows why cancellation failed', async () => {
   await store.cancel()
   await vi.advanceTimersByTimeAsync(1500)
 
-  expect(api.deletePdfJob).toHaveBeenCalledExactlyOnceWith('j1')
+  expect(api.cancelPdfJob).toHaveBeenCalledExactlyOnceWith('j1')
+  expect(api.deletePdfJob).not.toHaveBeenCalled()
   expect(api.getPdfJob.mock.calls.length).toBeGreaterThan(pollCount + 1)
   expect(store.state).toMatchObject({ job: { status: 'running' }, cancelling: false, error: message })
 })
@@ -235,6 +241,192 @@ test('removes stale page metadata when the server reports that the result expire
   })
   await store.saveOne(1)
   expect(api.downloadPdfPage).not.toHaveBeenCalled()
+})
+
+test('keeps completed pages when start fires again without an option change', async () => {
+  const env = setup()
+  await completePages(env)
+  await env.store.start()
+
+  expect(env.api.createPdfJob).toHaveBeenCalledTimes(1)
+  expect(env.api.deletePdfJob).not.toHaveBeenCalled()
+  expect(env.store.state.results).toEqual(pages)
+})
+
+test('uses a server thumbnail once for a visible page and the original for viewing and saving', async () => {
+  const env = setup()
+  const { api, media, store } = env
+  const downloadPdfThumbnail = vi.fn<typeof PdfApi.downloadPdfThumbnail>().mockResolvedValue('small-2.jpg')
+  Object.assign(api, { downloadPdfThumbnail })
+  await completePages(env)
+  await store.loadThumbnail(2)
+  await store.loadThumbnail(2)
+  expect(downloadPdfThumbnail).toHaveBeenCalledExactlyOnceWith('j1', 2)
+  expect(api.downloadPdfPage).not.toHaveBeenCalled()
+  expect(media.makeThumbnail).not.toHaveBeenCalled()
+  expect(store.state.results[1].localPath).toBe('small-2.jpg')
+
+  await store.preview(2)
+  await store.saveOne(2)
+  expect(media.previewImage).toHaveBeenCalledExactlyOnceWith('page-2.png')
+  expect(media.saveToAlbum).toHaveBeenCalledExactlyOnceWith('page-2.png')
+  await store.reset()
+  expect(media.releaseTempFile).toHaveBeenCalledWith('small-2.jpg')
+})
+
+test('uses the long thumbnail for the gallery and forwards the full-size file', async () => {
+  const { api, media, store } = setup()
+  const downloadPdfThumbnail = vi.fn<typeof PdfApi.downloadPdfThumbnail>().mockResolvedValue('small-long.jpg')
+  Object.assign(api, { downloadPdfThumbnail })
+  await store.choose()
+  await store.setOptions({ mode: 'long' })
+  api.getPdfJob.mockResolvedValue({ status: 'done', done: 3, total: 3, pages: [], long })
+  await store.start()
+  await vi.advanceTimersByTimeAsync(0)
+  await store.loadThumbnail()
+  expect(downloadPdfThumbnail).toHaveBeenCalledExactlyOnceWith('j1', undefined)
+  expect(api.downloadPdfLong).not.toHaveBeenCalled()
+  expect(store.state.long).toEqual({ ...long, localPath: 'small-long.jpg' })
+
+  await store.shareLong()
+  expect(media.shareImageFile).toHaveBeenCalledExactlyOnceWith('long.png', 'PDF 长图.png')
+  await store.setOptions({ gap: 12 })
+  expect(media.releaseTempFile).toHaveBeenCalledWith('small-long.jpg')
+})
+
+test('falls back to the local thumbnail only when an older service returns 404', async () => {
+  const env = setup()
+  const { api, media, store } = env
+  const downloadPdfThumbnail = vi.fn<typeof PdfApi.downloadPdfThumbnail>()
+    .mockRejectedValueOnce({ status: 404 }).mockRejectedValueOnce({ code: 'NETWORK', status: 0 })
+  Object.assign(api, { downloadPdfThumbnail })
+  await completePages(env)
+  await store.loadThumbnail(1)
+  await store.loadThumbnail(2)
+
+  expect(downloadPdfThumbnail.mock.calls).toEqual([['j1', 1], ['j1', 2]])
+  expect(api.downloadPdfPage).toHaveBeenCalledExactlyOnceWith('j1', 1)
+  expect(media.makeThumbnail).toHaveBeenCalledExactlyOnceWith('page-1.png', pages[0])
+  expect(media.releaseTempFile).toHaveBeenCalledWith('page-1.png')
+  expect(store.state.results[0].localPath).toBe('thumb.jpg')
+  expect(store.state.results[1].localPath).toBeUndefined()
+  await store.preview(2)
+  expect(media.previewImage).toHaveBeenCalledExactlyOnceWith('page-2.png')
+})
+
+test('removes expired previews and stops fetching originals when a thumbnail returns 410', async () => {
+  const env = setup()
+  const { api, media, store } = env
+  const downloadPdfThumbnail = vi.fn<typeof PdfApi.downloadPdfThumbnail>()
+    .mockResolvedValueOnce('small-1.jpg').mockRejectedValueOnce({ status: 410, code: 'JOB_EXPIRED' })
+  Object.assign(api, { downloadPdfThumbnail })
+  await completePages(env)
+  await store.loadThumbnail(1)
+  await store.loadThumbnail(2)
+  await store.saveAll()
+
+  expect(store.state).toMatchObject({ job: { status: 'expired' }, results: [], error: '结果已过期，请重新处理。' })
+  expect(api.downloadPdfPage).not.toHaveBeenCalled()
+  expect(media.releaseTempFile).toHaveBeenCalledWith('small-1.jpg')
+})
+
+test('enables a new conversion if the original expires after the gallery is displayed', async () => {
+  const env = setup()
+  const { api, media, store } = env
+  await completePages(env)
+  await store.loadThumbnail(1)
+  api.downloadPdfPage.mockRejectedValueOnce({ code: 'JOB_EXPIRED', status: 410 })
+  await store.saveAll()
+
+  expect(store.state).toMatchObject({ job: { status: 'expired' }, results: [], error: '结果已过期，请重新处理。' })
+  expect(media.saveToAlbum).not.toHaveBeenCalled()
+  expect(media.releaseTempFile).toHaveBeenCalledWith('thumb.jpg')
+  await store.start()
+  expect(api.createPdfJob).toHaveBeenCalledTimes(2)
+})
+
+test.each(['preview', 'saveAll'] as const)('clears a missing job on %s and lets the same PDF convert again', async (action) => {
+  const env = setup()
+  const { api, media, store } = env
+  await completePages(env)
+  await store.loadThumbnail(1)
+  api.downloadPdfPage.mockRejectedValueOnce(missingRecord)
+
+  if (action === 'preview') await store.preview(1)
+  else await store.saveAll()
+
+  expect(store.state).toMatchObject({
+    job: { status: 'expired' }, file: { id: 'f1' }, results: [], saving: null, imageAction: null,
+    error: '结果已过期，请重新处理。',
+  })
+  expect(media.releaseTempFile).toHaveBeenCalledWith('thumb.jpg')
+  expect(media.previewImage).not.toHaveBeenCalled()
+  expect(media.saveToAlbum).not.toHaveBeenCalled()
+  await store.start()
+  expect(api.createPdfJob).toHaveBeenCalledTimes(2)
+  expect(api.deletePdfFile).not.toHaveBeenCalled()
+})
+
+test('checks the original after a missing thumbnail before treating the long result as expired', async () => {
+  const { api, media, store } = setup()
+  const downloadPdfThumbnail = vi.fn<typeof PdfApi.downloadPdfThumbnail>().mockRejectedValue(missingRecord)
+  Object.assign(api, { downloadPdfThumbnail })
+  await store.choose()
+  await store.setOptions({ mode: 'long' })
+  api.getPdfJob.mockResolvedValue({ status: 'done', done: 3, total: 3, pages: [], long })
+  await store.start()
+  await vi.advanceTimersByTimeAsync(0)
+  api.downloadPdfLong.mockRejectedValueOnce(missingRecord)
+  await store.loadThumbnail()
+
+  expect(downloadPdfThumbnail).toHaveBeenCalledExactlyOnceWith('j1', undefined)
+  expect(api.downloadPdfLong).toHaveBeenCalledExactlyOnceWith('j1')
+  expect(media.makeThumbnail).not.toHaveBeenCalled()
+  expect(store.state).toMatchObject({ job: { status: 'expired' }, long: null, error: '结果已过期，请重新处理。' })
+})
+
+test.each(['unlock', 'start'] as const)('asks for another file if the PDF source expires during %s', async (action) => {
+  const { api, store } = setup()
+  if (action === 'unlock') api.uploadPdf.mockResolvedValueOnce({ ...uploaded, encrypted: true, pageCount: null })
+  await store.choose()
+  if (action === 'unlock') {
+    api.unlockPdf.mockRejectedValueOnce(missingRecord)
+    await store.unlock('1234')
+  } else {
+    api.createPdfJob.mockRejectedValueOnce(missingRecord)
+    await store.start()
+  }
+
+  expect(store.state).toMatchObject({
+    file: null, job: null, needsPassword: false, unlocking: false, starting: false,
+    error: 'PDF 原文件已过期，请重新选择文件。',
+  })
+  api.uploadPdf.mockResolvedValueOnce({ ...uploaded, fileId: 'new' })
+  await store.choose()
+  expect(store.state).toMatchObject({ file: { id: 'new' }, error: null })
+})
+
+test('releases late server thumbnails after hiding and skips a pending fallback after reset', async () => {
+  const env = setup()
+  const { api, media, store } = env
+  const thumbnail = deferred<string>()
+  const downloadPdfThumbnail = vi.fn<typeof PdfApi.downloadPdfThumbnail>()
+    .mockReturnValueOnce(thumbnail.promise).mockRejectedValueOnce({ status: 404 })
+  Object.assign(api, { downloadPdfThumbnail })
+  await completePages(env)
+  const loading = store.loadThumbnail(1)
+  store.pause()
+  thumbnail.resolve('late.jpg')
+  await loading
+  expect(media.releaseTempFile).toHaveBeenCalledWith('late.jpg')
+  expect(store.state.results[0].localPath).toBeUndefined()
+
+  store.resume()
+  const fallback = store.loadThumbnail(2)
+  await store.reset()
+  await fallback
+  expect(api.downloadPdfPage).not.toHaveBeenCalled()
+  expect(store.state.results).toEqual([])
 })
 
 test('saves in order, stops at a denial, releases each download, and resumes at the failed page', async () => {
@@ -425,4 +617,110 @@ test('reset releases a late album download without opening the album or restorin
   expect(media.saveToAlbum).not.toHaveBeenCalled()
   expect(media.releaseTempFile).toHaveBeenCalledWith('late.png')
   expect(store.state).toMatchObject({ results: [], saving: null, imageAction: null })
+})
+
+test('loads only the visible source pages serially and commits the complete sorted draft', async () => {
+  const { store, api, media } = setup()
+  api.uploadPdf.mockResolvedValue({ ...uploaded, pageCount: 9 })
+  await store.choose()
+  expect(store.state.remaining).toEqual({ jobs: 9, pages: 97 })
+  expect(api.downloadPdfSourceThumbnail).not.toHaveBeenCalled()
+  const first = deferred<string>()
+  api.downloadPdfSourceThumbnail.mockReturnValueOnce(first.promise)
+  store.openPagePicker()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(api.downloadPdfSourceThumbnail).toHaveBeenCalledExactlyOnceWith('f1', 1)
+  expect(store.state.picker?.count).toBe(9)
+  first.resolve('preview-1.jpg')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(api.downloadPdfSourceThumbnail).toHaveBeenCalledTimes(6)
+  store.clearPickedPages()
+  store.applyPickedPages()
+  expect(store.state.picker?.count).toBe(0)
+  for (const number of [4, 1, 3]) store.togglePage(number)
+  store.movePageGroup(1)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(store.state.picker?.items.map(item => item.page)).toEqual([7, 8, 9])
+  expect(media.releaseTempFile).toHaveBeenCalledWith('preview-6.jpg')
+  store.togglePage(9)
+  store.applyPickedPages()
+  expect(store.state).toMatchObject({ range: '1, 3-4, 9', picker: null })
+  expect(media.releaseTempFile).toHaveBeenCalledWith('preview-9.jpg')
+  expect(api.createPdfJob).not.toHaveBeenCalled()
+  await store.start()
+  expect(api.createPdfJob).toHaveBeenCalledWith('f1', expect.objectContaining({ pages: '1, 3-4, 9' }))
+  expect(api.getQuota.mock.calls.length).toBeGreaterThan(1)
+})
+
+test('ignores a stale source preview after changing groups and keeps results on draft cancellation', async () => {
+  const env = setup()
+  const { store, api, media } = env
+  api.uploadPdf.mockResolvedValue({ ...uploaded, pageCount: 8 })
+  await completePages(env)
+  const first = deferred<string>()
+  api.downloadPdfSourceThumbnail.mockReturnValueOnce(first.promise).mockRejectedValueOnce(new Error('network'))
+  store.openPagePicker()
+  await vi.advanceTimersByTimeAsync(0)
+  store.movePageGroup(1)
+  first.resolve('late.jpg')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(api.downloadPdfSourceThumbnail.mock.calls).toEqual([['f1', 1], ['f1', 7], ['f1', 8]])
+  expect(media.releaseTempFile).toHaveBeenCalledWith('late.jpg')
+  expect(store.state.picker?.items[0]).toMatchObject({ page: 7, failed: true })
+  store.togglePage(7)
+  expect(store.state.picker?.count).toBe(7)
+  store.closePagePicker()
+  expect(media.releaseTempFile).toHaveBeenCalledWith('preview-8.jpg')
+  expect(store.state).toMatchObject({ picker: null, range: null, results: pages })
+  expect(api.deletePdfJob).not.toHaveBeenCalled()
+})
+
+test('rejects over-limit picks, falls back to an empty draft and handles expired PDF sources', async () => {
+  const { store, api } = setup()
+  api.uploadPdf.mockResolvedValue({ ...uploaded, pageCount: 101 })
+  api.getQuota.mockRejectedValue(new Error('network'))
+  await store.choose()
+  store.openPagePicker()
+  expect(store.state.picker?.count).toBe(0)
+  store.closePagePicker()
+  await store.setOptions({ range: '2-101' })
+  api.downloadPdfSourceThumbnail.mockRejectedValue(missingRecord)
+  store.openPagePicker()
+  store.togglePage(1)
+  expect(store.state.picker?.count).toBe(100)
+  expect(store.state.picker?.error).toContain('100 页')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(store.state).toMatchObject({ file: null, picker: null, remaining: null, error: 'PDF 原文件已过期，请重新选择文件。' })
+})
+
+test('ending a page picker session releases late thumbnails and stops the queue', async () => {
+  const { store, api, media } = setup()
+  const first = deferred<string>()
+  api.downloadPdfSourceThumbnail.mockReturnValueOnce(first.promise)
+  await store.choose()
+  store.openPagePicker()
+  await vi.advanceTimersByTimeAsync(0)
+  store.pause()
+  first.resolve('gone.jpg')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(media.releaseTempFile).toHaveBeenCalledWith('gone.jpg')
+  expect(api.downloadPdfSourceThumbnail).toHaveBeenCalledTimes(1)
+  expect(store.state.picker).toBeNull()
+})
+
+test('forwards the original page as a named file, retaining it until WeChat returns', async () => {
+  const env = setup()
+  const { store, api, media } = env
+  await completePages(env)
+  const share = deferred<void>()
+  media.shareImageFile.mockReturnValueOnce(share.promise)
+  const action = store.sharePage(2)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(api.downloadPdfPage).toHaveBeenCalledExactlyOnceWith('j1', 2)
+  expect(media.shareImageFile).toHaveBeenCalledExactlyOnceWith('page-2.png', 'PDF 第 2 页.png')
+  await store.reset()
+  expect(media.releaseTempFile).not.toHaveBeenCalledWith('page-2.png')
+  share.resolve()
+  await action
+  expect(media.releaseTempFile).toHaveBeenCalledWith('page-2.png')
 })

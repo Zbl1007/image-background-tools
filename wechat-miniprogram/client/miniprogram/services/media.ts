@@ -1,5 +1,6 @@
 import { orientationTransform, orientedSize, type Orientation } from '../core/orientation'
 import { encodeCanvas, loadImage, withWorkCanvas } from './canvas'
+import { releaseTempFile } from './temp-files'
 
 export interface ChosenImage {
   path: string
@@ -11,6 +12,17 @@ export interface ChosenImage {
 const UPLOAD_MAX_SIDE = 2048
 // wx.chooseMedia supports at most 20 files per selection on the project's base library.
 const MAX_MEDIA_PER_SELECTION = 20
+
+export function previewImage(path: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    wx.previewImage({
+      urls: [path],
+      current: path,
+      success: () => resolve(),
+      fail: () => reject(new Error('无法预览图片，请重试。')),
+    })
+  })
+}
 
 export function readImageInfo(path: string): Promise<WechatMiniprogram.GetImageInfoSuccessCallbackResult> {
   return new Promise((resolve, reject) => {
@@ -38,10 +50,15 @@ export async function chooseImages(count: number, source: ('album' | 'camera')[]
       },
     })
   })
-  return Promise.all(files.map(async ({ tempFilePath: path }) => {
-    const { width, height, orientation } = await readImageInfo(path)
-    return { path, width, height, orientation: orientation ?? 'up' }
-  }))
+  try {
+    return await Promise.all(files.map(async ({ tempFilePath: path }) => {
+      const { width, height, orientation } = await readImageInfo(path)
+      return { path, width, height, orientation: orientation ?? 'up' }
+    }))
+  } catch (error) {
+    for (const file of files) releaseTempFile(file.tempFilePath)
+    throw error
+  }
 }
 
 export async function prepareUpload(

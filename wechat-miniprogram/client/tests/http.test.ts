@@ -88,6 +88,22 @@ test('network failure maps to NETWORK', async () => {
   expect(wxMock.login).not.toHaveBeenCalled()
 })
 
+test('download discards unreadable error files and leaves successful images to the caller', async () => {
+  const unlink = vi.fn()
+  const readFile = vi.fn(({ fail }: WechatMiniprogram.ReadFileOption) => {
+    fail?.({ errCode: 1300005, errMsg: 'readFile:fail Input/output error' })
+  })
+  Object.assign(wxMock, { getFileSystemManager: () => ({ readFile, unlink }) })
+  wxMock.downloadFile
+    .mockImplementationOnce(({ success }) => success({ statusCode: 404, tempFilePath: 'missing.json' }))
+    .mockImplementationOnce(({ success }) => success({ statusCode: 200, tempFilePath: 'original.png' }))
+
+  await expect(http.download('/thumbnail')).rejects.toMatchObject({ code: 'JOB_NOT_FOUND', status: 404 })
+  await expect(http.download('/original')).resolves.toBe('original.png')
+  expect(readFile).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ filePath: 'missing.json' }))
+  expect(unlink).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ filePath: 'missing.json' }))
+})
+
 test('upload parses JSON errors and preserves the supplied message and fields', async () => {
   wxMock.uploadFile.mockImplementation(({ success }) => success({
     statusCode: 429,

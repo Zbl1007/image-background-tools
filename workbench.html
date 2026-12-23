@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="本机处理人像抠图、证件照换底、图片压缩、长图拼接、拼图与 PDF 互转。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>底色 · 图片与 PDF 工具</title>
+  <style>
+<!-- styles -->
+  </style>
+</head>
+<body>
+<!-- icons -->
+<!-- scene:defs -->
+<main class="app">
+  <header class="topbar">
+    <h1 class="brand"><span class="brand-mark" aria-hidden="true"><span></span></span>底色</h1>
+    <div id="toolTabs" class="tool-tabs" role="tablist" aria-label="图片工具">
+      <button id="portraitTab" type="button" role="tab" aria-selected="true" aria-controls="portraitPanel"><i data-icon="scan-face"></i>人像换底</button>
+      <button id="resizeTab" type="button" role="tab" aria-selected="false" aria-controls="resizePanel" tabindex="-1"><i data-icon="crop"></i>图片压缩</button>
+      <button id="stitchTab" type="button" role="tab" aria-selected="false" aria-controls="stitchPanel" tabindex="-1"><i data-icon="gallery-vertical-end"></i>长图拼接</button>
+      <button id="collageTab" type="button" role="tab" aria-selected="false" aria-controls="collagePanel" tabindex="-1"><i data-icon="layout-grid"></i>自定义拼图</button>
+      <button id="pdfTab" type="button" role="tab" aria-selected="false" aria-controls="pdfPanel" tabindex="-1"><i data-icon="file-image"></i>PDF 工具</button>
+    </div>
+    <div class="service-controls">
+      <span id="serviceLabel" title="文件仅在本机处理">本机处理</span>
+      <button id="quitTool" class="icon-btn" type="button" aria-label="退出工具" title="退出工具并停止本地服务" disabled><i data-icon="power"></i></button>
+    </div>
+  </header>
+
+  <section id="portraitPanel" role="tabpanel" aria-labelledby="portraitTab">
+    <div class="workbench">
+      <div class="preview">
+        <div id="backdrop" class="backdrop" aria-hidden="true">
+          <div class="backdrop-roll"><svg><rect y="1" width="100%" height="13" rx="6.5" fill="#dcdad5"/><rect y="2" width="100%" height="4" rx="2" fill="#fff"/><rect x="-4" y="-2" width="13" height="19" rx="3" class="roll-cap"/><svg x="100%" overflow="visible"><rect x="-9" y="-2" width="13" height="19" rx="3" class="roll-cap"/></svg></svg></div>
+          <div class="backdrop-window"><div class="backdrop-paper"></div><div class="backdrop-paper backdrop-next" hidden></div></div>
+        </div>
+        <div class="toolbar">
+          <div class="file-tools">
+            <button id="chooseFile" class="import-btn" type="button" title="导入照片，也可拖入或粘贴"><i data-icon="plus"></i>导入照片</button>
+            <button id="replaceFile" class="import-btn" type="button" hidden><i data-icon="image-plus"></i>更换照片</button>
+            <span id="fileInfo"><span id="fileName"></span><span id="fileSize"></span></span>
+          </div>
+          <div class="segmented modes" role="group" aria-label="预览模式">
+            <button id="compareView" type="button" aria-pressed="true" title="拖动分隔线对比原图和换底效果"><i data-icon="square-split-horizontal"></i>对比</button>
+            <button id="resultView" type="button" aria-pressed="false">换底</button>
+            <button id="transparentView" type="button" aria-pressed="false">透明</button>
+            <button id="originalView" type="button" aria-pressed="false">原图</button>
+          </div>
+        </div>
+        <div class="stage" id="dropZone">
+          <div class="canvas-wrap" id="canvasWrap" hidden>
+            <div class="print">
+              <canvas id="previewCanvas" role="img" aria-label="图片底色效果预览"></canvas>
+              <div id="shutter" class="shutter" aria-hidden="true" hidden><svg viewBox="-50 -50 100 100" preserveAspectRatio="xMidYMid slice"><g transform="rotate(0)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#2e2a26"/></g><g transform="rotate(60)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#1f1c19"/></g><g transform="rotate(120)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#2e2a26"/></g><g transform="rotate(180)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#1f1c19"/></g><g transform="rotate(240)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#2e2a26"/></g><g transform="rotate(300)"><rect class="blade" x="0" y="-150" width="300" height="300" fill="#1f1c19"/></g></svg></div>
+              <div id="brushGuide" aria-hidden="true" hidden></div>
+              <div id="comparison" hidden>
+                <div id="beforePhoto" aria-hidden="true"></div>
+                <span class="original-caption">原图</span><span class="result-caption">换底后</span>
+                <input id="divider" type="range" min="0" max="100" value="34" aria-label="原图显示百分比">
+                <span class="divider-line"><i data-icon="chevrons-left-right"></i></span>
+              </div>
+            </div>
+          </div>
+          <div id="composition" class="composition" hidden>
+            <canvas id="exportPreview" role="img" aria-label="导出构图预览" hidden></canvas>
+            <p id="exportPreviewEmpty"></p>
+          </div>
+        </div>
+        <div id="processing" class="processing" role="status" hidden><span class="spinner" aria-hidden="true"></span><div>正在识别人像和发丝<p id="processTime"></p></div></div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="brush-controls" id="brushControls" hidden>
+          <label for="brushSize">笔刷 <output id="brushSizeValue">40</output></label><input type="range" id="brushSize" min="2" max="160" value="40">
+          <label for="brushSoftness">软边 <output id="brushSoftnessValue">50%</output></label><input type="range" id="brushSoftness" min="0" max="100" value="50">
+        </div>
+        <div id="editToolbar" class="edit-toolbar" hidden>
+          <div class="segmented tools" role="group" aria-label="修边工具">
+            <button id="viewTool" aria-pressed="true" type="button" title="查看"><i data-icon="mouse-pointer-2"></i>查看</button>
+            <button id="eraseTool" aria-pressed="false" type="button" title="擦除背景"><i data-icon="eraser"></i>擦除</button>
+            <button id="restoreTool" aria-pressed="false" type="button" title="恢复原图细节"><i data-icon="brush"></i>恢复</button>
+            <span class="separator"></span>
+            <button class="icon-btn" id="undo" type="button" disabled title="撤销上一步 (⌘ Z)" aria-label="撤销"><i data-icon="undo-2"></i></button>
+          </div>
+          <div class="segmented zoom-tools" role="group" aria-label="缩放">
+            <button class="icon-btn" id="zoomOut" type="button" aria-label="缩小" title="缩小"><i data-icon="minus"></i></button>
+            <select id="zoom" aria-label="缩放比例"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>适应</option><option value="1.5">150%</option><option value="2">200%</option><option value="4">400%</option></select>
+            <button class="icon-btn" id="zoomIn" type="button" aria-label="放大" title="放大"><i data-icon="plus"></i></button>
+          </div>
+        </div>
+        <div id="compositionInfo" hidden><span id="exportDimensions"></span><span id="exportCompositionNote"></span><button type="button" id="backToEdit" class="secondary"><i data-icon="arrow-left"></i>返回编辑</button></div>
+      </div>
+
+      <aside class="settings" aria-label="抠图、底色与导出设置">
+        <div class="adjustments">
+          <section class="cutout-section">
+            <div class="section-heading">
+              <h2>人像抠图</h2>
+              <button class="text-btn" id="removeBackground" type="button" disabled><i data-icon="scan-line"></i><span>自动抠图</span></button>
+            </div>
+            <p id="modelStatus" class="small-note">正在连接本地人像模型…</p>
+            <a id="openLocal" href="http://127.0.0.1:18765/" hidden>打开本地人像工具</a>
+            <div class="feather-row"><label for="feather" title="细发丝建议保留 0">边缘柔化</label><input id="feather" type="range" min="0" max="3" step="1" value="0" disabled><output id="featherValue" for="feather">0</output></div>
+            <div class="reset-row">
+              <button id="resetMask" type="button" disabled title="返回最近一次抠图结果"><i data-icon="rotate-ccw"></i>重置修边</button>
+              <button id="resetOriginal" type="button" disabled title="移除全部蒙版"><i data-icon="image"></i>恢复原图</button>
+            </div>
+          </section>
+          <section class="colors">
+            <div class="section-heading"><h2>背景颜色</h2><span id="colorName">纯白</span></div>
+            <div class="swatches" id="swatches">
+              <button class="swatch" type="button" data-color="#FFFFFF" data-name="纯白" aria-label="纯白底色" aria-pressed="true"><span class="swatch-dot" style="--swatch:#ffffff"></span>纯白</button>
+              <button class="swatch" type="button" data-color="#438EDB" data-name="证件蓝" aria-label="证件蓝底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#438edb"></span>证件蓝</button>
+              <button class="swatch" type="button" data-color="#D94646" data-name="证件红" aria-label="证件红底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#d94646"></span>证件红</button>
+              <button class="swatch" type="button" data-color="#E4E7EB" data-name="浅灰" aria-label="浅灰底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#e4e7eb"></span>浅灰</button>
+              <button class="swatch" type="button" data-color="#F4EBDD" data-name="奶油" aria-label="奶油底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#f4ebdd"></span>奶油</button>
+              <button class="swatch" type="button" data-color="#DCE7D8" data-name="鼠尾草" aria-label="鼠尾草底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#dce7d8"></span>鼠尾草</button>
+              <button class="swatch" type="button" data-color="#F3DDE1" data-name="浅粉" aria-label="浅粉底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#f3dde1"></span>浅粉</button>
+              <button class="swatch" type="button" data-color="#242A26" data-name="深黑" aria-label="深黑底色" aria-pressed="false"><span class="swatch-dot" style="--swatch:#242a26"></span>深黑</button>
+            </div>
+            <div class="color-field">
+              <label for="colorPicker" title="打开颜色选择器"><i data-icon="pipette"></i>自定义</label>
+              <div><input type="color" id="colorPicker" value="#ffffff" aria-label="打开颜色选择器"><input type="text" id="hexColor" value="#FFFFFF" maxlength="7" autocomplete="off" spellcheck="false" aria-label="十六进制颜色" aria-describedby="colorError"></div>
+            </div>
+            <p class="field-error" id="colorError" hidden>请输入 3 位或 6 位色号，例如 #FFFFFF。</p>
+          </section>
+          <!-- export -->
+        </div>
+        <div class="export-actions">
+          <p class="small-note" id="transparentHint" hidden>先自动抠图或手动擦除背景，再导出透明 PNG。</p>
+          <p class="small-note" id="encodingStatus" role="status" aria-live="polite"></p>
+          <button class="primary" type="button" id="download" disabled><i data-icon="download"></i><span>预览并导出</span></button>
+          <button class="secondary" type="button" id="downloadTransparent" title="导出透明 PNG" aria-label="导出透明 PNG" disabled><i data-icon="blend"></i>透明 PNG</button>
+        </div>
+      </aside>
+    </div>
+    <input id="fileInput" type="file" accept="image/png,image/webp,image/jpeg,image/gif,image/avif,image/bmp" hidden>
+    <div hidden><img id="sampleImage" src="{{sample}}" alt=""><img id="sampleMask" src="{{mask}}" alt=""></div>
+  </section>
+  <!-- resize -->
+  <!-- stitch -->
+  <!-- collage -->
+  <!-- pdf -->
+</main>
+<dialog id="exportDialog" aria-labelledby="exportDialogTitle">
+  <div class="dialog-heading"><h2 id="exportDialogTitle">导出预览</h2><button id="closeExport" type="button" class="icon-btn" aria-label="关闭导出预览" title="关闭"><i data-icon="x"></i></button></div>
+  <div class="encoded-image" id="actualPreview" tabindex="0" role="button" aria-label="放大或缩小查看图片"><img id="encodedImage" alt="实际生成的导出照片"></div>
+  <dl class="export-facts">
+    <div><dt>格式</dt><dd id="actualFormat"></dd></div>
+    <div><dt>像素</dt><dd id="actualDimensions"></dd></div>
+    <div><dt>文件大小</dt><dd id="actualSize"></dd></div>
+  </dl>
+  <p id="exportVerdict" role="status"></p><p class="small-note" id="qualityNote"></p>
+  <div class="dialog-actions">
+    <button id="adjustExport" type="button" class="secondary">返回调整</button>
+    <button id="retryJpg" type="button" class="primary" hidden>改用 JPG</button>
+    <button id="saveExport" type="button" class="primary" disabled><i data-icon="download"></i>保存图片</button>
+  </div>
+</dialog>
+<script>
+<!-- scripts -->
+</script>
+</body>
+</html>

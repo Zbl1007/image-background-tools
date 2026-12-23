@@ -1,7 +1,6 @@
 window.PhotoExport = (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const kb = bytes => (Math.ceil(bytes / 100) / 10).toFixed(1);
   function geometry(sw, sh, tw, th, fit, x = .5, y = .5) {
     if (fit === 'cover') {
       const scale = Math.max(tw / sw, th / sh), cw = tw / scale, ch = th / scale;
@@ -24,7 +23,7 @@ window.PhotoExport = (() => {
     if (!transparent) { ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = source.color; ctx.fillRect(0, 0, output.width, output.height); }
     ctx.globalCompositeOperation = 'source-over';
   }
-  async function encode(canvas, format, limit, progress) {
+  async function encode(canvas, format, limit, progress, minimum = 0) {
     const mime = 'image/' + format;
     async function attempt(quality) {
       const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, quality));
@@ -40,54 +39,92 @@ window.PhotoExport = (() => {
     for (let i = 0; i < 10; i++) {
       progress('正在寻找符合大小上限的较高画质… ' + (i + 1) + '/10');
       const q = (lo + hi) / 2, candidate = await attempt(q);
-      if (candidate.blob.size <= limit) { best = candidate; lo = q; } else hi = q;
+      if (candidate.blob.size <= limit) {
+        if (candidate.blob.size >= minimum || best.blob.size < minimum) best = candidate;
+        lo = q;
+      } else hi = q;
     }
     return best;
   }
-  function create({ getSource, isBusy, validColor, setBusy, status }) {
-    let ratio = 1, revision = 0, result = null, url = null, generating = false, frame = 0;
-    const ids = ['sizePreset', 'exportWidth', 'exportHeight', 'lockRatio', 'exportFit', 'cropX', 'cropY', 'limitFileSize', 'maxKB'];
+  function create({ getSource, isBusy, validColor, setBusy, status, setColor, showComposition }) {
+    let ratio = 1, revision = 0, generating = false, frame = 0;
+    const ids = ['sizePreset', 'exportWidth', 'exportHeight', 'lockRatio', 'exportFit', 'cropX', 'cropY', 'limitFileSize', 'minKB', 'maxKB'];
+    const resetBatch = PhotoTools.create({ getSource, settings, setColor, apply, draw, status });
     function settings() {
       const width = Number($('exportWidth').value), height = Number($('exportHeight').value);
-      if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 16384 || height > 16384 || width * height > 32000000) throw new Error('宽高须为 1–16384 的整数，总像素不超过 3200 万。');
-      const maxKB = Number($('maxKB').value), limited = $('limitFileSize').checked;
-      if (limited && (!Number.isInteger(maxKB) || maxKB < 1 || maxKB > 100000)) throw new Error('文件大小上限须为 1–100000 的整数 KB。');
-      return { width, height, fit: $('exportFit').value, x: Number($('cropX').value) / 100, y: Number($('cropY').value) / 100,
-        limit: limited ? maxKB * 1000 : null, format: document.querySelector('input[name=format]:checked').value };
+      ExportCheck.dimensions(width, height);
+      const bounds = ExportCheck.limits($('minKB'), $('maxKB'), $('limitFileSize').checked);
+      return { width, height, ...bounds, fit: $('exportFit').value, x: Number($('cropX').value) / 100,
+        y: Number($('cropY').value) / 100, format: document.querySelector('input[name=format]:checked').value };
+    }
+    function apply(spec) {
+      const size = `${spec.width}x${spec.height}`;
+      if (spec.width !== Number($('exportWidth').value) || spec.height !== Number($('exportHeight').value) || spec.fit !== $('exportFit').value) {
+        $('sizePreset').value = PhotoSpec.PHOTO_SPECS.some(item => item.id === size) ? size : 'custom';
+        $('exportWidth').value = spec.width;
+        $('exportHeight').value = spec.height;
+        ratio = spec.width / spec.height;
+        $('exportFit').value = spec.fit;
+        $('cropX').value = $('cropY').value = '50';
+      }
+      $('minKB').value = spec.minKB ?? '';
+      $('maxKB').value = spec.limitKB ?? '';
+      $('limitFileSize').checked = !!(spec.minKB || spec.limitKB);
+      document.querySelector(`input[name=format][value=${spec.format === 'jpg' ? 'jpeg' : 'png'}]`).checked = true;
+      showComposition(true);
     }
     function update() {
       const source = getSource(), unavailable = !source.image || isBusy();
-      let error = '';
-      try { settings(); } catch (e) { if (source.image) error = e.message; }
+      let error = '', options;
+      try { options = settings(); } catch (e) { if (source.image) error = e.message; }
       $('exportError').textContent = error; $('exportError').hidden = !error;
-      $('download').disabled = unavailable || !!error || !validColor();
-      $('downloadTransparent').disabled = unavailable || !!error;
-      $('download').textContent = generating ? '正在生成…' : '预览并导出';
-      for (const id of ids) $(id).disabled = unavailable || (id === 'maxKB' && !$('limitFileSize').checked);
+      const blocked = unavailable || !!error || !validColor();
+      for (const id of ['download', 'requirements', 'copySpec']) $(id).disabled = blocked;
+      $('versions').disabled = $('printPhoto').disabled = blocked || source.isSample;
+      $('printSummary').textContent = source.isSample ? '导入自己的照片后，可保存、生成多版本或冲印。' : '';
+      if (options && source.image && !source.isSample) {
+        try { $('printSummary').textContent = PhotoTools.printInfo(options, source.image); }
+        catch (e) { $('printPhoto').disabled = true; $('printSummary').textContent = e.message; }
+      }
+      $('downloadTransparent').disabled = unavailable || !!error || !source.hasAlpha;
+      $('transparentHint').hidden = !source.image || !!source.hasAlpha;
+      $('download').querySelector('span').textContent = generating ? '正在生成…' : source.isSample ? '预览示例' : '预览并导出';
+      for (const id of ids) $(id).disabled = unavailable;
+      $('photoBounds').hidden = !$('limitFileSize').checked;
       document.querySelectorAll('input[name=format],button[data-kb]').forEach(e => e.disabled = unavailable);
       document.querySelectorAll('button[data-kb]').forEach(e => e.setAttribute('aria-pressed', String($('limitFileSize').checked && e.dataset.kb === $('maxKB').value)));
+      $('exportNote').hidden = !$('limitFileSize').checked;
       $('exportNote').textContent = document.querySelector('input[name=format]:checked').value === 'jpeg'
-        ? 'JPG 自动调整画质，保留指定像素。1 KB = 1000 字节。'
-        : 'PNG 保持无损；若超出上限，可改选 JPG 或减少像素。1 KB = 1000 字节。';
+        ? 'JPG 自动调整画质，1 KB = 1000 字节。'
+        : 'PNG 无损，超出上限可改用 JPG。';
     }
     function preview() {
       const source = getSource(), canvas = $('exportPreview');
       if (!source.image) return;
       try {
-        const options = settings(), scale = Math.min(1, 440 / options.width, 280 / options.height);
-        canvas.width = Math.max(1, Math.round(options.width * scale)); canvas.height = Math.max(1, Math.round(options.height * scale));
+        const options = settings();
+        const mismatch = Math.abs(source.image.naturalWidth / source.image.naturalHeight - options.width / options.height) > .001;
+        $('fitRow').hidden = !mismatch;
+        $('cropPosition').hidden = options.fit !== 'cover' || !mismatch;
+        if ($('composition').hidden) return;
+        const scale = Math.min(1, 1600 / Math.max(options.width, options.height));
+        canvas.width = Math.max(1, Math.round(options.width * scale));
+        canvas.height = Math.max(1, Math.round(options.height * scale));
         draw(canvas, source, options, false);
         canvas.hidden = false; $('exportPreviewEmpty').hidden = true;
         $('exportDimensions').textContent = options.width + ' × ' + options.height + ' px';
-        const mismatch = Math.abs(source.image.naturalWidth / source.image.naturalHeight - options.width / options.height) > .001;
-        $('cropPosition').hidden = options.fit !== 'cover' || !mismatch;
-        $('exportCompositionNote').textContent = mismatch ? options.fit === 'cover' ? '已裁剪填满。调整左右／上下位置，检查头顶和肩部是否完整。' : '完整保留照片，多余区域填底色；透明 PNG 则保留透明。' : '照片比例匹配，按指定像素输出。';
-      } catch (_) { canvas.hidden = true; $('exportPreviewEmpty').hidden = false; $('exportPreviewEmpty').textContent = '请填写有效的尺寸和大小要求'; $('exportDimensions').textContent = '请检查设置'; }
+        $('exportCompositionNote').textContent = mismatch ? options.fit === 'cover' ? '裁剪填满' : '完整留白' : '原图比例';
+      } catch (_) {
+        canvas.hidden = true; $('exportPreviewEmpty').hidden = false;
+        $('exportPreviewEmpty').textContent = '请填写有效的尺寸和大小要求';
+        $('exportDimensions').textContent = $('exportCompositionNote').textContent = '';
+      }
     }
     function invalidate() {
-      revision++; result = null; $('saveExport').disabled = true;
-      if (url) { URL.revokeObjectURL(url); url = null; }
-      if ($('exportDialog').open) $('exportDialog').close();
+      revision++;
+      resetBatch();
+      if (!$('portraitPanel').hidden) ExportCheck.discard();
+      $('encodingStatus').textContent = '';
       if (!frame) frame = requestAnimationFrame(() => { frame = 0; preview(); });
       update();
     }
@@ -102,7 +139,7 @@ window.PhotoExport = (() => {
     $('sizePreset').addEventListener('change', () => {
       const value = $('sizePreset').value, image = getSource().image;
       if (value === 'original') { $('exportWidth').value = image.naturalWidth; $('exportHeight').value = image.naturalHeight; }
-      else if (value !== 'custom') { const [w, h] = value.split('x'); $('exportWidth').value = w; $('exportHeight').value = h; }
+      else if (value !== 'custom') { const [w, h] = value.split('x'); $('exportWidth').value = w; $('exportHeight').value = h; $('exportFit').value = 'cover'; }
       ratio = Number($('exportWidth').value) / Number($('exportHeight').value); invalidate();
     });
     for (const id of ['exportWidth', 'exportHeight']) $(id).addEventListener('input', () => {
@@ -114,47 +151,59 @@ window.PhotoExport = (() => {
       invalidate();
     });
     $('lockRatio').addEventListener('change', () => { ratio = Number($('exportWidth').value) / Number($('exportHeight').value); invalidate(); });
-    for (const id of ['exportFit', 'cropX', 'cropY', 'limitFileSize', 'maxKB']) $(id).addEventListener('input', invalidate);
+    for (const id of ['exportFit', 'cropX', 'cropY', 'limitFileSize', 'minKB', 'maxKB']) $(id).addEventListener('input', invalidate);
     document.querySelectorAll('input[name=format]').forEach(e => e.addEventListener('change', invalidate));
     document.querySelectorAll('button[data-kb]').forEach(e => e.addEventListener('click', () => { $('limitFileSize').checked = true; $('maxKB').value = e.dataset.kb; invalidate(); }));
-    async function generate(transparent) {
-      if (!getSource().image || isBusy() || (!transparent && !validColor())) return;
+    async function generate(transparent, print = false) {
+      const source = getSource();
+      if (!source.image || isBusy() || (print && source.isSample) || (transparent ? !source.hasAlpha : !validColor())) return;
       let options;
       try { options = settings(); } catch (error) { status(error.message, true); return; }
       if (transparent) options.format = 'png';
-      const source = getSource(), version = revision;
-      generating = true; setBusy(true); update();
-      const output = Object.assign(document.createElement('canvas'), { width: options.width, height: options.height });
-      $('encodingStatus').textContent = '正在生成并核对真实文件…';
+      const version = revision;
+      generating = true;
+      setBusy(true);
+      const tile = Object.assign(document.createElement('canvas'), { width: options.width, height: options.height });
+      let output = tile;
+      const progress = message => { if (version === revision) $('encodingStatus').textContent = message; };
+      progress('正在生成并核对真实文件…');
       try {
-        draw(output, source, options, transparent);
-        const encoded = await encode(output, options.format, options.limit, message => $('encodingStatus').textContent = message);
-        if (version !== revision || source.loadId !== getSource().loadId) { $('encodingStatus').textContent = '图片或设置已变化，请重新生成。'; return; }
-        const passes = !options.limit || encoded.blob.size <= options.limit;
+        draw(tile, source, options, transparent);
+        if (print) {
+          output = PhotoTools.printCanvas(tile);
+          options = { width: output.width, height: output.height, format: 'jpeg', minKB: null, limitKB: null };
+        }
+        const file = await ExportCheck.inspect(output, options, progress);
+        if (version !== revision || source.loadId !== getSource().loadId) {
+          URL.revokeObjectURL(file.url);
+          return;
+        }
         const extension = options.format === 'jpeg' ? 'jpg' : 'png';
-        result = { ...encoded, passes, version, filename: source.filename.replace(/\.[^.]+$/, '') + (transparent ? '-透明' : '-底色' + source.color.slice(1)) + '-' + options.width + 'x' + options.height + '.' + extension };
-        if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(encoded.blob);
-        $('encodedImage').src = url; $('actualFormat').textContent = transparent ? '透明 PNG' : extension.toUpperCase();
-        $('actualDimensions').textContent = options.width + ' × ' + options.height;
-        $('actualSize').textContent = kb(encoded.blob.size) + ' KB'; $('actualSize').title = encoded.blob.size + ' 字节';
-        $('exportVerdict').classList.toggle('error', !passes);
-        $('exportVerdict').textContent = passes ? options.limit ? '符合要求：文件不超过 ' + (options.limit / 1000) + ' KB，像素尺寸保持不变。' : '已生成，可确认构图和实际大小后保存。'
-          : options.format === 'png' ? '超出 ' + options.limit / 1000 + ' KB 上限。PNG 无损文件无法满足此要求，请返回改选 JPG 或减小像素尺寸。'
-          : '在指定像素下压缩后仍超过 ' + options.limit / 1000 + ' KB。请返回减小像素尺寸或提高大小上限。';
-        $('qualityNote').textContent = encoded.quality === null ? 'PNG 无损编码。' : 'JPG 编码画质约 ' + Math.round(encoded.quality * 100) + '%。' + (encoded.quality < .4 ? '压缩较强，请放大检查面部清晰度。' : '');
-        $('saveExport').disabled = !passes;
-        $('encodingStatus').textContent = (passes ? '已生成：' : '未满足大小要求：') + options.width + ' × ' + options.height + ' px · ' + kb(encoded.blob.size) + ' KB';
-        $('exportDialog').showModal();
-      } catch (error) { status(error.message || '导出失败，请重试。', true); $('encodingStatus').textContent = '生成失败，请检查设置后重试。'; }
-      finally { output.width = output.height = 0; generating = false; setBusy(false); update(); }
+        const label = print ? '六寸冲印' : transparent ? '透明' : `底色${source.color.slice(1)}`;
+        const filename = `${source.filename.replace(/\.[^.]+$/, '')}-${label}-${options.width}x${options.height}.${extension}`;
+        progress(`${options.width} × ${options.height} px · ${ExportCheck.kb(file.bytes)} KB`);
+        ExportCheck.show(file, options, {
+          filename: source.isSample ? null : filename, transparent,
+          note: source.isSample ? '示例仅供预览，请导入自己的照片后保存。' : print ? '按六寸满幅冲印，关闭自动裁切和缩放。排版按 300 ppi 计算。' : '',
+          onSave: name => status(`已保存 ${name}。`),
+          retry: () => {
+            document.querySelector('input[name=format][value=jpeg]').checked = true;
+            invalidate();
+            generate(false);
+          },
+        });
+      } catch (error) {
+        progress(error.message || '生成失败，请检查设置后重试。');
+      } finally {
+        tile.width = tile.height = output.width = output.height = 0;
+        generating = false;
+        setBusy(false);
+      }
     }
-    $('download').addEventListener('click', () => generate(false)); $('downloadTransparent').addEventListener('click', () => generate(true));
-    for (const id of ['closeExport', 'adjustExport']) $(id).addEventListener('click', () => $('exportDialog').close());
-    $('saveExport').addEventListener('click', () => {
-      if (!result?.passes || result.version !== revision || !url) return;
-      const link = document.createElement('a'); link.href = url; link.download = result.filename; document.body.appendChild(link); link.click(); link.remove();
-      status('已保存 ' + result.filename + '（' + kb(result.blob.size) + ' KB）。');
-    });
+    $('download').addEventListener('click', () => generate(false));
+    $('downloadTransparent').addEventListener('click', () => generate(true));
+    $('printPhoto').addEventListener('click', () => generate(false, true));
+    document.addEventListener('toolmodechange', () => { if ($('portraitPanel').hidden) invalidate(); });
     update();
     return { invalidate, imageLoaded, update };
   }

@@ -2,6 +2,7 @@ import { ensureToken, relogin } from './auth'
 import { API_BASE } from './env'
 import { ApiError, isSuccess, parseJson, responseError, sendRequest } from './http-transport'
 import type { AuthorizationHeader, JsonRequest } from './http-transport'
+import { releaseTempFile } from './temp-files'
 
 export { ApiError } from './http-transport'
 
@@ -70,5 +71,5 @@ function readDownloadError(path: string): Promise<unknown> {
       success: ({ data }) => resolve(data),
       fail: reject,
     })
-  }).catch(() => undefined)
+  }).catch(() => undefined).finally(() => releaseTempFile(path))
 }

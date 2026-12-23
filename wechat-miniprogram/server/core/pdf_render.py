@@ -48,6 +48,7 @@ class Rendered:
     width: int
     height: int
     mime: str
+    thumbnail: bytes | None = None
 
 
 def inspect(data: bytes, password: str | None = None) -> PdfInfo:
@@ -211,13 +212,33 @@ def _raster_page(doc, page: int, width: int, height: int) -> Image.Image:
         raise PdfError("PDF_INVALID") from None
 
 
-def _encode(image: Image.Image, fmt: Literal["png", "jpeg"]) -> Rendered:
+def _encode(image: Image.Image, fmt: Literal["png", "jpeg"], *, preview_bounds: tuple[int, int]) -> Rendered:
     with BytesIO() as output:
         if fmt == "jpeg":
             image.save(output, format="JPEG", quality=90)
         else:
             image.save(output, format="PNG")
-        return Rendered(output.getvalue(), image.width, image.height, f"image/{fmt}")
+        rendered = Rendered(output.getvalue(), image.width, image.height, f"image/{fmt}")
+
+    # Reuse the raster after encoding the original to avoid decoding it again on each phone.
+    try:
+        image.thumbnail(preview_bounds, Image.Resampling.LANCZOS)
+        with BytesIO() as preview:
+            image.save(preview, format="JPEG", quality=80)
+            rendered.thumbnail = preview.getvalue()
+    except OSError:
+        # The full result is already encoded and remains usable without a thumbnail.
+        pass
+    return rendered
+
+
+def render_source_thumbnail(doc, page: int) -> bytes:
+    width, height = page_size_points(doc, page)
+    scale = 240 / max(width, height)
+    with _raster_page(doc, page, max(1, round(width * scale)), max(1, round(height * scale))) as image:
+        with BytesIO() as preview:
+            image.save(preview, format="JPEG", quality=80)
+            return preview.getvalue()
 
 
 def page_size_pixels(doc, page: int, dpi: int) -> tuple[int, int]:
@@ -234,7 +255,7 @@ def page_size_pixels(doc, page: int, dpi: int) -> tuple[int, int]:
 def render_page(doc, page: int, dpi: int, fmt: Literal["png", "jpeg"]) -> Rendered:
     width, height = page_size_pixels(doc, page, dpi)
     with _raster_page(doc, page, width, height) as image:
-        return _encode(image, fmt)
+        return _encode(image, fmt, preview_bounds=(360, 360))
 
 
 def render_long(doc, pages: list[int], plan: LongPlan, fmt, cancelled: Callable[[], bool]) -> Rendered | None:
@@ -249,4 +270,4 @@ def render_long(doc, pages: list[int], plan: LongPlan, fmt, cancelled: Callable[
             with _raster_page(doc, page, plan.width, height) as part:
                 image.paste(part, (0, y))
             y += height + plan.gap
-        return _encode(image, fmt)
+        return _encode(image, fmt, preview_bounds=(360, 1440))

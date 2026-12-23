@@ -1,5 +1,6 @@
 import { progressText } from '../../core/job-text'
 import { parsePages } from '../../core/page-range'
+import { formatPdfRange } from '../../core/pdf-compose'
 import { Poller, retryTransient, type Timer } from '../../core/poller'
 import { saveToAlbum } from '../../services/album'
 import { chooseOnePdf } from '../../services/media'
@@ -13,9 +14,16 @@ type Job = Pick<PdfJobStatus, 'status' | 'position' | 'done' | 'total'> & { id: 
 // Keep only the thumbnail in page data. Save and share actions download the original.
 type Thumbnail = { localPath?: string }
 type ImageAction = 'save' | 'preview' | 'share'
+type SourcePage = { page: number; selected: boolean; localPath?: string; failed?: boolean }
+type PagePicker = { first: number; last: number; items: SourcePage[]; count: number; error: string }
+type PdfApi = Omit<typeof pdfApi, 'downloadPdfThumbnail'> & {
+  downloadPdfThumbnail?: typeof pdfApi.downloadPdfThumbnail
+}
 
 export interface PdfState extends Options {
   file: { id: string; name: string; pageCount: number | null; encrypted: boolean } | null
+  picker: PagePicker | null
+  remaining: { jobs: number; pages: number } | null
   needsPassword: boolean
   job: Job | null
   results: (PdfPageInfo & Thumbnail)[]
@@ -39,13 +47,19 @@ const timer: Timer = {
 const defaults: Options = { mode: 'pages', format: 'png', dpi: 200, width: 1200, gap: 0, range: null }
 const expired = progressText({ kind: 'pdf', status: 'expired' })
 const permissionDenied = '请在设置中允许写入相册后重试。'
+const GROUP_SIZE = 6
 
 export function isPending(status?: PdfJobStatus['status']): boolean {
   return status === 'queued' || status === 'running'
 }
 
-function errorDetails(error: unknown): { code?: string; message?: string; extra?: Record<string, unknown> } {
+function errorDetails(error: unknown): { code?: string; status?: number; message?: string; extra?: Record<string, unknown> } {
   return typeof error === 'object' && error !== null ? error : {}
+}
+
+function isExpired(error: unknown): boolean {
+  const { code, status } = errorDetails(error)
+  return code === 'JOB_NOT_FOUND' || code === 'JOB_EXPIRED' || status === 410
 }
 
 function messageFor(error: unknown, fallback: string): string {
@@ -59,7 +73,7 @@ export class PdfStore {
     ...defaults,
     file: null, needsPassword: false, job: null, results: [], long: null, saving: null,
     suggestedMaxWidth: null, choosing: false, unlocking: false, starting: false, cancelling: false,
-    imageAction: null, error: null, notice: null,
+    imageAction: null, error: null, notice: null, picker: null, remaining: null,
   }
 
   private poller?: Poller<PdfJobStatus>
@@ -67,10 +81,14 @@ export class PdfStore {
   private revision = 0
   private selection?: object
   private previewPath?: string
+  private quotaRequest = 0
+  private readonly picked = new Set<number>()
+  private groupRevision = 0
+  private loadingSource = false
   private readonly listeners = new Set<(state: PdfState) => void>()
 
   constructor(
-    private readonly api: typeof pdfApi = pdfApi,
+    private readonly api: PdfApi = pdfApi,
     private readonly media: typeof pdfMedia = pdfMedia,
   ) {}
 
@@ -92,7 +110,7 @@ export class PdfStore {
         if (this.selection !== selection) return
         if (size > 50_000_000) throw new Error('文件太大，请换一个较小的文件。')
         const previousFileId = this.state.file?.id
-        const jobId = this.clearJob({ file: null, range: null, needsPassword: false, unlocking: false })
+        const jobId = this.clearJob({ file: null, range: null, needsPassword: false, unlocking: false, remaining: null })
         void this.deleteResources(jobId, previousFileId)
 
         const { fileId, encrypted, pageCount } = await this.api.uploadPdf(path)
@@ -101,6 +119,7 @@ export class PdfStore {
           return
         }
         this.update({ file: { id: fileId, name, pageCount, encrypted }, needsPassword: encrypted && pageCount === null })
+        void this.refreshQuota()
       } finally {
         this.media.releaseTempFile(path)
       }
@@ -126,13 +145,128 @@ export class PdfStore {
         file: { ...file, pageCount }, needsPassword: false, unlocking: false,
       })
     } catch (error) {
-      if (this.state.file === file) this.update({ error: messageFor(error, '无法解锁 PDF，请重试。'), unlocking: false })
+      if (this.state.file !== file) return
+      if (isExpired(error)) return this.clearExpiredFile()
+      this.update({ error: messageFor(error, '无法解锁 PDF，请重试。'), unlocking: false })
     }
   }
 
   async setOptions(options: Partial<Options>): Promise<void> {
     const changed = (Object.keys(options) as (keyof Options)[]).some((key) => this.state[key] !== options[key])
     if (changed) await this.deleteResources(this.clearJob(options))
+  }
+
+  openPagePicker(): void {
+    const { file, range, choosing, starting, imageAction, job, picker } = this.state
+    if (!file?.pageCount || choosing || starting || imageAction || isPending(job?.status) || picker || this.paused) return
+    try {
+      for (const number of parsePages(range ?? `1-${file.pageCount}`, file.pageCount)) this.picked.add(number)
+    } catch {
+      // Invalid or over-limit text starts with an empty draft.
+    }
+    this.showGroup(1)
+  }
+
+  movePageGroup(step: number): void {
+    if (this.state.picker) this.showGroup(this.state.picker.first + step * GROUP_SIZE)
+  }
+
+  togglePage(page: number): void {
+    const picker = this.state.picker
+    if (!picker?.items.some(item => item.page === page)) return
+    if (this.picked.has(page)) this.picked.delete(page)
+    else if (this.picked.size >= 100) {
+      this.update({ picker: { ...picker, error: '每次最多转换 100 页，请先取消部分选择。' } })
+      return
+    } else this.picked.add(page)
+    this.refreshPickedPages()
+  }
+
+  clearPickedPages(): void {
+    this.picked.clear()
+    this.refreshPickedPages()
+  }
+
+  applyPickedPages(): void {
+    if (!this.state.picker || !this.picked.size) return
+    const range = this.picked.size === this.state.file?.pageCount ? null : formatPdfRange(this.picked)
+    this.closePagePicker()
+    void this.setOptions({ range })
+  }
+
+  closePagePicker(): void {
+    if (!this.state.picker) return
+    this.releaseGroup()
+    this.picked.clear()
+    this.update({ picker: null })
+  }
+
+  private refreshPickedPages(): void {
+    const picker = this.state.picker
+    if (!picker) return
+    const items = picker.items.map(item => ({ ...item, selected: this.picked.has(item.page) }))
+    this.update({ picker: { ...picker, items, count: this.picked.size, error: '' } })
+  }
+
+  private releaseGroup(): void {
+    this.groupRevision++
+    for (const item of this.state.picker?.items ?? []) {
+      if (item.localPath) this.media.releaseTempFile(item.localPath)
+    }
+  }
+
+  private showGroup(first: number): void {
+    const total = this.state.file?.pageCount
+    if (!total || first < 1 || first > total) return
+    this.releaseGroup()
+    const last = Math.min(first + GROUP_SIZE - 1, total)
+    const items = Array.from({ length: last - first + 1 }, (_, i) => ({ page: first + i, selected: this.picked.has(first + i) }))
+    this.update({ picker: { first, last, items, count: this.picked.size, error: '' } })
+    void this.loadSourceGroup()
+  }
+
+  private async loadSourceGroup(): Promise<void> {
+    // Only one download in flight, including when the user quickly switches groups.
+    if (this.loadingSource) return
+    this.loadingSource = true
+    try {
+      while (this.state.picker && this.state.file && !this.paused) {
+        const item = this.state.picker.items.find(page => !page.localPath && !page.failed)
+        if (!item) break
+        const revision = this.groupRevision
+        const fileId = this.state.file.id
+        let localPath: string | undefined
+        try {
+          localPath = await this.api.downloadPdfSourceThumbnail(fileId, item.page)
+        } catch (error) {
+          if (revision === this.groupRevision && isExpired(error)) return this.clearExpiredFile()
+        }
+        if (revision !== this.groupRevision || fileId !== this.state.file?.id) {
+          if (localPath) this.media.releaseTempFile(localPath)
+          continue
+        }
+        const picker = this.state.picker
+        const items = picker.items.map(page => page.page === item.page ? { ...page, localPath, failed: !localPath } : page)
+        this.update({ picker: { ...picker, items } })
+      }
+    } finally {
+      this.loadingSource = false
+    }
+  }
+
+  private async refreshQuota(): Promise<void> {
+    const fileId = this.state.file?.id
+    if (!fileId) return
+    const request = ++this.quotaRequest
+    try {
+      const { pdfJobs, pdfPages } = await this.api.getQuota()
+      if (this.state.file?.id !== fileId || request !== this.quotaRequest) return
+      this.update({ remaining: {
+        jobs: Math.max(0, pdfJobs.limit - pdfJobs.used), pages: Math.max(0, pdfPages.limit - pdfPages.used),
+      } })
+    } catch {
+      if (this.state.file?.id === fileId && request === this.quotaRequest) this.update({ remaining: null })
+    }
   }
 
   async applySuggestedWidth(): Promise<void> {
@@ -143,6 +277,8 @@ export class PdfStore {
   async start(): Promise<void> {
     const { file, mode, format, dpi, width, gap, range, choosing, starting, job, cancelling, imageAction } = this.state
     if (!file || file.pageCount === null || choosing || starting || isPending(job?.status) || cancelling || imageAction) return
+    // Choosing another file or changing any conversion option already invalidates this job.
+    if (job?.status === 'done' && (this.state.results.length || this.state.long)) return
 
     try {
       parsePages(range ?? `1-${file.pageCount}`, file.pageCount)
@@ -168,9 +304,11 @@ export class PdfStore {
         return
       }
       this.update({ job: { id: jobId, status: 'queued', position, done: 0, total }, starting: false })
+      void this.refreshQuota()
       this.startPolling()
     } catch (error) {
       if (revision !== this.revision) return
+      if (isExpired(error)) return this.clearExpiredFile()
       const { code, extra } = errorDetails(error)
       const suggested = extra?.suggestedMaxWidth
       const suggestedMaxWidth = code === 'LONG_IMAGE_TOO_LARGE' && typeof suggested === 'number'
@@ -181,6 +319,7 @@ export class PdfStore {
 
   pause(): void {
     this.paused = true
+    this.closePagePicker()
     this.poller?.pause()
   }
 
@@ -197,19 +336,7 @@ export class PdfStore {
     this.stopPolling()
     this.update({ cancelling: true, error: null })
     try {
-      // DELETE removes the output of a finished job. Check for completion since the last poll.
-      const latest = await this.api.getPdfJob(job.id).catch(() => undefined)
-      if (revision !== this.revision) return
-      if (latest && !isPending(latest.status)) {
-        this.showStatus(job.id, latest)
-        return
-      }
-
-      await this.api.deletePdfJob(job.id)
-      if (revision !== this.revision) return
-      if (latest) this.showStatus(job.id, { ...latest, status: 'cancelled' })
-      else this.update({ job: { ...job, status: 'cancelled' } })
-      const cancelled = await this.api.getPdfJob(job.id)
+      const cancelled = await this.api.cancelPdfJob(job.id)
       if (revision === this.revision) this.showStatus(job.id, cancelled)
     } catch (error) {
       if (revision === this.revision) this.update({ error: messageFor(error, '无法确认取消结果，请重试。') })
@@ -228,7 +355,7 @@ export class PdfStore {
     const revision = this.revision
     const current = () => revision === this.revision && !this.paused && !!this.resultFor(page)
     try {
-      const thumbnail = await this.withDownload(job.id, page, current, (path) => this.media.makeThumbnail(path, image))
+      const thumbnail = await this.fetchThumbnail(job.id, page, image, current)
       if (!thumbnail) return
       if (!current() || this.resultFor(page)?.localPath) {
         this.media.releaseTempFile(thumbnail)
@@ -238,9 +365,24 @@ export class PdfStore {
         const results = this.state.results.map((item) => item.page === page ? { ...item, localPath: thumbnail } : item)
         this.update({ results })
       }
-    } catch {
-      // The original can still be opened from the grid when thumbnail generation fails.
+    } catch (error) {
+      if (current() && !this.state.imageAction) this.handleImageError(error)
     }
+  }
+
+  private async fetchThumbnail(
+    id: string, page: number | undefined, image: PdfImageInfo, current: () => boolean,
+  ): Promise<string | undefined> {
+    if (this.api.downloadPdfThumbnail) {
+      try {
+        return await this.api.downloadPdfThumbnail(id, page)
+      } catch (error) {
+        // A 404 covers older services and jobs published without a thumbnail.
+        if (errorDetails(error).status !== 404) throw error
+        if (!current() || this.state.imageAction) return
+      }
+    }
+    return this.withDownload(id, page, current, (path) => this.media.makeThumbnail(path, image))
   }
 
   async preview(page?: number): Promise<void> {
@@ -284,10 +426,15 @@ export class PdfStore {
   }
 
   async shareLong(): Promise<void> {
-    if (!this.state.long) return
+    return this.sharePage()
+  }
+
+  async sharePage(page?: number): Promise<void> {
+    if (!this.resultFor(page)) return
     const extension = this.state.format === 'jpeg' ? 'jpg' : 'png'
-    await this.runImageAction('share', '无法转发长图，请重试。', async (id, current) => {
-      await this.withDownload(id, undefined, current, (path) => this.media.shareImageFile(path, `PDF 长图.${extension}`))
+    const name = page === undefined ? 'PDF 长图' : `PDF 第 ${page} 页`
+    await this.runImageAction('share', '无法转发图片，请重试。', async (id, current) => {
+      await this.withDownload(id, page, current, (path) => this.media.shareImageFile(path, `${name}.${extension}`))
     })
   }
 
@@ -295,7 +442,7 @@ export class PdfStore {
     this.selection = undefined
     const fileId = this.state.file?.id
     const jobId = this.clearJob({
-      ...defaults, file: null, needsPassword: false, choosing: false, unlocking: false,
+      ...defaults, file: null, needsPassword: false, choosing: false, unlocking: false, remaining: null,
     })
     await this.deleteResources(jobId, fileId)
   }
@@ -331,6 +478,7 @@ export class PdfStore {
   }
 
   private showStatus(id: string, { status, position = 1, done, total, pages, long, error }: PdfJobStatus): void {
+    if (status !== this.state.job?.status) void this.refreshQuota()
     let message = isPending(status) ? this.state.error : null
     if (status === 'expired') message = expired
     if (status === 'failed') message = messageFor(error, '转换失败，请重试。')
@@ -368,10 +516,28 @@ export class PdfStore {
     try {
       await execute(job.id, current)
     } catch (error) {
-      if (current()) this.update({ error: messageFor(error, fallback) })
+      if (current()) this.handleImageError(error, fallback)
     } finally {
       if (current()) this.update({ imageAction: null })
     }
+  }
+
+  private handleImageError(error: unknown, fallback?: string): void {
+    const { job } = this.state
+    if (job && isExpired(error)) {
+      this.clearJob({ job: { ...job, status: 'expired' }, error: expired })
+    } else if (fallback) {
+      // A missing thumbnail alone still allows tapping the button to preview the original.
+      this.update({ error: messageFor(error, fallback) })
+    }
+  }
+
+  private clearExpiredFile(): void {
+    const jobId = this.clearJob({
+      file: null, range: null, needsPassword: false, unlocking: false, remaining: null,
+      error: 'PDF 原文件已过期，请重新选择文件。',
+    })
+    void this.deleteResources(jobId)
   }
 
   private async withDownload<T>(
@@ -386,6 +552,7 @@ export class PdfStore {
   }
 
   private clearJob(patch: Partial<PdfState>): string | undefined {
+    this.closePagePicker()
     const { job, results, long } = this.state
     this.revision++
     this.stopPolling()

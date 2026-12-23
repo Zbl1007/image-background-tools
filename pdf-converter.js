@@ -8,7 +8,7 @@
   let archiveURL = null, longResult = null;
   const busy = () => phase !== 'idle';
   const isLong = () => $('pdfOutput').value === 'long';
-  const sizeText = bytes => bytes >= 1000000 ? (bytes / 1000000).toFixed(2) + ' MB' : (Math.ceil(bytes / 100) / 10).toFixed(1) + ' KB';
+  const { sizeText } = window.PdfBook;
   const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   function error(message = '') { $('pdfError').textContent = message; $('pdfError').hidden = !message; }
   function status(message) { $('pdfStatus').textContent = message; }
@@ -45,40 +45,153 @@
     return { width, gap };
   }
   function pageSummary(pages) {
-    const ranges = [];
-    for (let i = 0; i < pages.length; i++) {
-      const first = pages[i]; let last = first;
-      while (pages[i + 1] === last + 1) last = pages[++i];
-      ranges.push(first === last ? String(first) : first + '–' + last);
-    }
-    return ranges.join('、');
+    return window.PdfCompose.formatPdfRange(pages).replaceAll('-', '–').replaceAll(', ', '、');
   }
+  const picked = new Set();
+  const picker = $('pdfPickDialog');
+  const groupSize = 6;
+  let groupFirst = 1, groupRevision = 0, pendingGroup = Promise.resolve(), previewTask = null;
+  function releaseGroup() {
+    groupRevision++;
+    previewTask?.cancel();
+    for (const image of $('pdfPickGrid').querySelectorAll('img')) URL.revokeObjectURL(image.src);
+    $('pdfPickGrid').replaceChildren();
+  }
+  function updatePicked() {
+    $('pdfPickCount').textContent = `已选 ${picked.size} 页`;
+    $('pdfPickClear').disabled = $('pdfPickApply').disabled = !picked.size;
+    $('pdfPickError').textContent = '';
+    for (const button of $('pdfPickGrid').children) {
+      const number = Number(button.dataset.page);
+      const selected = picked.has(number);
+      button.setAttribute('aria-pressed', String(selected));
+      button.lastElementChild.textContent = `${selected ? '✓ ' : ''}第 ${number} 页`;
+    }
+  }
+  function togglePage(number) {
+    if (picked.has(number)) picked.delete(number);
+    else if (picked.size >= 200) {
+      $('pdfPickError').textContent = '每次最多转换 200 页，请先取消部分选择。';
+      return;
+    } else picked.add(number);
+    updatePicked();
+  }
+  async function loadGroup(source, revision, buttons) {
+    const current = () => groupRevision === revision && pdf === source && picker.open;
+    for (const button of buttons) {
+      if (!current()) return;
+      let page;
+      const canvas = document.createElement('canvas');
+      const slot = button.firstElementChild;
+      try {
+        page = await source.getPage(Number(button.dataset.page));
+        if (!current()) return;
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: 240 / Math.max(base.width, base.height) });
+        canvas.width = Math.max(1, Math.round(viewport.width));
+        canvas.height = Math.max(1, Math.round(viewport.height));
+        previewTask = page.render({ canvas, viewport });
+        await previewTask.promise;
+        if (!current()) return;
+        const blob = await blobFrom(canvas, 'image/jpeg', 0.8);
+        if (!current()) return;
+        const image = new Image();
+        image.alt = '';
+        image.src = URL.createObjectURL(blob);
+        slot.replaceChildren(image);
+      } catch {
+        if (current()) slot.textContent = '暂无预览';
+      } finally {
+        previewTask = null;
+        canvas.width = canvas.height = 0;
+        page?.cleanup();
+      }
+    }
+  }
+  function showGroup(first) {
+    if (!pdf || first < 1 || first > pdf.numPages) return;
+    releaseGroup();
+    groupFirst = first;
+    const last = Math.min(pdf.numPages, first + groupSize - 1);
+    $('pdfPickGroup').textContent = `${first}–${last} / ${pdf.numPages} 页`;
+    $('pdfPickPrev').disabled = first === 1;
+    $('pdfPickNext').disabled = last === pdf.numPages;
+    for (let number = first; number <= last; number++) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.page = String(number);
+      const slot = document.createElement('span');
+      slot.textContent = '正在读取…';
+      button.append(slot, document.createElement('span'));
+      button.addEventListener('click', () => togglePage(number));
+      $('pdfPickGrid').append(button);
+    }
+    updatePicked();
+    const buttons = [...$('pdfPickGrid').children], source = pdf, revision = groupRevision;
+    pendingGroup = pendingGroup.then(() => loadGroup(source, revision, buttons));
+  }
+  function closePicker() {
+    releaseGroup();
+    picked.clear();
+    picker.close();
+  }
+  $('pdfPick').addEventListener('click', () => {
+    if (!pdf || busy()) return;
+    picked.clear();
+    try { selectedPages().forEach(number => picked.add(number)); }
+    catch { /* Invalid and over-limit ranges start with an empty draft. */ }
+    picker.showModal();
+    showGroup(1);
+  });
+  $('pdfPickPrev').addEventListener('click', () => showGroup(groupFirst - groupSize));
+  $('pdfPickNext').addEventListener('click', () => showGroup(groupFirst + groupSize));
+  $('pdfPickClear').addEventListener('click', () => { picked.clear(); updatePicked(); });
+  $('pdfPickClose').addEventListener('click', closePicker);
+  picker.addEventListener('cancel', event => { event.preventDefault(); closePicker(); });
+  $('pdfPickApply').addEventListener('click', () => {
+    if (!picked.size || !pdf) return;
+    const all = picked.size === pdf.numPages;
+    const range = all ? '' : window.PdfCompose.formatPdfRange(picked);
+    const changed = $('pdfAllPages').checked !== all || $('pdfRange').value !== range;
+    $('pdfAllPages').checked = all;
+    $('pdfCustomPages').checked = !all;
+    $('pdfRange').value = range;
+    closePicker();
+    if (changed) $('pdfRange').dispatchEvent(new Event('input'));
+  });
+  window.addEventListener('pagehide', () => { if (picker.open) closePicker(); });
   function update() {
     let selectionError = '', pages = [], optionsError = '';
     const merged = isLong();
     try { pages = selectedPages(); } catch (e) { selectionError = e.message; }
     if (merged) { try { longOptions(); } catch (e) { optionsError = e.message; } }
-    $('pdfChoose').disabled = busy() || isLocalFile; $('pdfInput').disabled = busy() || isLocalFile;
-    $('pdfChoose').textContent = pdf ? '更换 PDF' : '选择 PDF';
+    $('pdfChoose').disabled = $('pdfReplace').disabled = $('pdfInput').disabled = busy() || isLocalFile;
+    $('pdfExtractMode').disabled = $('pdfComposeMode').disabled = busy() || window.PdfBook.busy();
+    $('pdfPick').hidden = !pdf;
+    $('pdfPick').disabled = busy();
+    $('pdfSource').hidden = !pdf;
+    $('pdfChoose').hidden = !!pdf || isLocalFile;
     $('pdfClear').disabled = busy() || !pdf;
     for (const id of ['pdfOutput', 'pdfFormat', 'pdfDpi', 'pdfAllPages', 'pdfCustomPages', 'pdfLongWidth', 'pdfLongGap']) $(id).disabled = busy() || isLocalFile;
     $('pdfDpi').disabled = busy() || isLocalFile || merged;
-    $('pdfDpiLabel').hidden = $('pdfDpiHint').hidden = merged; $('pdfLongOptions').hidden = !merged;
+    $('pdfDpiLabel').hidden = merged; $('pdfLongOptions').hidden = !merged;
     $('pdfRange').disabled = busy() || isLocalFile || $('pdfAllPages').checked;
     $('pdfConvert').disabled = busy() || !pdf || !!selectionError || !!optionsError;
-    $('pdfConvert').textContent = merged ? phase === 'merging' ? '正在生成长图…' : '生成长图' : phase === 'rendering' ? '正在转换…' : '转换为图片';
+    $('pdfConvertLabel').textContent = merged ? phase === 'merging' ? '正在生成长图…' : '生成长图' : phase === 'rendering' ? '正在转换…' : '转换为图片';
     $('pdfCancel').hidden = !busy(); $('pdfCancel').textContent = phase === 'archiving' ? '取消打包' : '取消转换'; $('pdfCancel').disabled = cancelled;
-    $('pdfSelection').textContent = pdf ? selectionError || optionsError || '共 ' + pdf.numPages + ' 页，将' + (merged ? '合并 ' + pages.length + ' 页为一张长图。' : '转换 ' + pages.length + ' 页。') : '请选择一个 PDF 文件。';
+    $('pdfSelection').textContent = pdf ? selectionError || optionsError || '共 ' + pdf.numPages + ' 页，已选 ' + pages.length + ' 页' : '每次最多 200 页';
+    $('pdfSelection').classList.toggle('error', !!(selectionError || optionsError));
     $('pdfRange').setAttribute('aria-invalid', String(!!selectionError));
     $('pdfDownloadAll').disabled = busy() || (merged ? !longResult : !results.length);
-    $('pdfDownloadAll').textContent = merged ? '保存长图' : phase === 'archiving' ? '正在打包…' : !results.length ? '打包下载 ZIP' : (results.length === targetCount ? '打包下载全部' : '打包下载已完成') + '（' + results.length + ' 页）';
+    $('pdfDownloadLabel').textContent = merged ? '保存长图' : phase === 'archiving' ? '正在打包…' : !results.length ? '打包下载 ZIP' : (results.length === targetCount ? '打包下载全部' : '打包下载已完成') + '（' + results.length + ' 页）';
     $('pdfResultCount').textContent = merged ? longResult ? longResult.pages.length + ' 页 → 1 张 · ' + longResult.width + ' × ' + longResult.height + ' px · ' + sizeText(longResult.blob.size) : '所选页面将合并为一张图片'
       : results.length ? '已完成 ' + results.length + ' / ' + targetCount + ' 页 · ' + sizeText(results.reduce((sum, item) => sum + item.blob.size, 0)) : '转换后可查看每一页';
     $('pdfResultsTitle').textContent = merged ? '拼接长图' : '整页图片';
-    $('pdfEmptyTitle').textContent = merged ? '选几页，直接拼成一张长图' : '一页 PDF，一张完整图片';
-    $('pdfEmptyDescription').textContent = merged ? '选择页码和宽度，即可完成转换与拼接。每一页都会完整保留。' : '保留文字、表格和图片的原有排版。转换后可单页保存，也可打包下载全部图片。';
-    $('pdfGallery').hidden = merged; $('pdfLongResult').hidden = !merged || !longResult;
+    $('pdfEmptyTitle').textContent = pdf ? filename : '拖入 PDF 文件';
+    $('pdfEmptyDescription').textContent = pdf ? (merged ? '合并为一张长图' : '每页一张图片') : '本机处理 · 单个文件最大 80 MB';
+    $('pdfGallery').hidden = merged || !results.length; $('pdfLongResult').hidden = !merged || !longResult;
     $('pdfEmpty').hidden = merged ? !!longResult : !!results.length;
+    $('pdfResultsHeading').hidden = !$('pdfEmpty').hidden;
   }
   function closePreview() {
     $('pdfPreviewDialog').close(); $('pdfPreviewImage').removeAttribute('src'); previewIndex = -1;
@@ -92,6 +205,7 @@
     $('pdfProgress').hidden = true; $('pdfProgress').value = 0; update();
   }
   async function destroyDocument() {
+    if (picker.open) closePicker();
     const old = loadingTask; loadingTask = null; pdf = null;
     if (old) await old.destroy().catch(() => {});
   }
@@ -104,7 +218,8 @@
     status(phase === 'archiving' ? '正在取消打包…' : phase === 'merging' ? '正在取消长图生成…' : '正在取消，已完成页面会保留。'); update();
   }
   async function openPDF(files) {
-    if (busy() || !files.length) return;
+    if (busy() || window.PdfBook.busy() || !files.length) return;
+    window.PdfBook.show(false);
     if (isLocalFile) { error('请双击桌面「人像抠图与换底色」应用，再使用 PDF 转图片。'); return; }
     if (files.length !== 1) { error('请一次选择一个 PDF 文件；每个文档可以批量转换多页。'); return; }
     const file = files[0];
@@ -130,7 +245,7 @@
       if (cancelled) { await destroyDocument(); return; }
       filename = file.name; $('pdfFileInfo').textContent = filename + ' · ' + pdf.numPages + ' 页 · ' + sizeText(file.size); $('pdfFileInfo').hidden = false;
       $('pdfAllPages').checked = true; $('pdfRange').value = '';
-      status('PDF 已就绪，选择导出方式和页码后开始转换。');
+      status('');
     } catch (e) {
       await destroyDocument();
       if (!cancelled) error(e.name === 'InvalidPDFException' ? '无法读取这个 PDF，文件可能损坏。请重新导出后再试。' : e.message || 'PDF 读取失败，请尝试其他文件。');
@@ -304,16 +419,16 @@
     } catch (e) { status(e.message || '打包失败，仍可单页保存图片。'); }
     finally { phase = 'idle'; update(); }
   });
-  $('pdfChoose').addEventListener('click', () => $('pdfInput').click());
+  for (const id of ['pdfChoose', 'pdfReplace']) $(id).addEventListener('click', () => $('pdfInput').click());
   $('pdfInput').addEventListener('change', event => { openPDF([...event.target.files]); event.target.value = ''; });
   $('pdfClear').addEventListener('click', async () => {
     if (busy()) return;
     phase = 'loading'; clearResults(); error(); await destroyDocument(); filename = ''; $('pdfFileInfo').hidden = true;
-    phase = 'idle'; status('已清空，请选择另一个 PDF。'); update();
+    phase = 'idle'; status(''); update();
   });
   for (const id of ['pdfOutput', 'pdfDpi', 'pdfFormat', 'pdfAllPages', 'pdfCustomPages', 'pdfRange', 'pdfLongWidth', 'pdfLongGap']) $(id).addEventListener('input', () => {
     if (busy()) return;
-    clearResults(); error(); status(pdf ? '输出设置已更新，请重新转换。' : '请选择 PDF 文件。'); update();
+    clearResults(); error(); status(''); update();
   });
   $('pdfConvert').addEventListener('click', convert); $('pdfCancel').addEventListener('click', cancel);
   $('pdfPasswordCancel').addEventListener('click', cancel);
@@ -326,7 +441,17 @@
   $('pdfPreviewDialog').addEventListener('cancel', event => { event.preventDefault(); closePreview(); });
   $('pdfPreviewSave').addEventListener('click', () => { const item = previewIndex === -2 ? longResult : results[previewIndex]; if (item) download(item.url, item.filename); });
   $('pdfLongOpen').addEventListener('click', () => showPreview(-2));
-  window.PhotoFileDrop.register({ id: 'pdf', zone: 'pdfDrop', input: 'pdfInput', onFiles: openPDF,
-    blocked: () => isLocalFile ? 'PDF 拖入请先双击桌面「人像抠图与换底色」应用。' : busy() ? 'PDF 正在处理，请等待完成或先取消，再拖入新文件。' : '' });
+  window.PhotoFileDrop.register({
+    id: 'pdf', zone: 'pdfDrop', input: 'pdfInput',
+    onFiles: files => {
+      const source = files[0];
+      if (!source || source.type === 'application/pdf' || /\.pdf$/i.test(source.name)) return openPDF(files);
+      return window.PdfBook.add(files);
+    },
+    blocked: () => {
+      if (busy() || window.PdfBook.busy()) return 'PDF 正在处理，请等待完成或先取消，再拖入新文件。';
+      return isLocalFile && $('pdfCompose').hidden ? 'PDF 拖入请先双击桌面「人像抠图与换底色」应用。' : '';
+    },
+  });
   $('pdfLocalHint').hidden = !isLocalFile; update();
 })();

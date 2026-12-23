@@ -20,9 +20,17 @@ class _CreatedJob(TypedDict):
     position: int
 
 
+class _MaskInfo(TypedDict):
+    width: int
+    height: int
+    bytes: int
+    elapsedMs: int
+
+
 class _JobStatus(TypedDict):
     status: str
     position: NotRequired[int]
+    mask: NotRequired[_MaskInfo]
     error: NotRequired[dict]
 
 
@@ -73,6 +81,8 @@ def get_cutout_job(id: str, request: Request, uid: _AuthorizedUid) -> _JobStatus
         position = store.position(job)
         if position is not None:
             status["position"] = position
+    if job.status == "done" and "mask" in job.extra:
+        status["mask"] = job.extra["mask"]
     if job.error is not None:
         status["error"] = job.error
     return status

@@ -1,6 +1,40 @@
+import { URL } from 'node:url'
 import { installWxMock } from './wx-mock'
 
 afterEach(() => vi.unstubAllGlobals())
+
+test('uses distinct authenticated routes for source thumbnails, stop and purge', async () => {
+  const wxMock = installWxMock()
+  const api = await import('../miniprogram/services/pdf-api')
+  const status = { status: 'cancelled', done: 0, pages: [], total: 3 }
+  wxMock.downloadFile.mockImplementation(({ success }) => success({ statusCode: 200, tempFilePath: 'page.jpg' }))
+  wxMock.request.mockImplementationOnce(({ success }) => success({ statusCode: 200, data: status }))
+    .mockImplementationOnce(({ success }) => success({ statusCode: 204 }))
+  await expect(api.downloadPdfSourceThumbnail('f/2', 4)).resolves.toBe('page.jpg')
+  expect(wxMock.downloadFile.mock.calls[0][0]).toMatchObject({
+    url: 'http://localhost:8000/v1/pdf/files/f%2F2/pages/4/thumbnail', header: { Authorization: 'Bearer cached-token' },
+  })
+  await expect(api.cancelPdfJob('j/2')).resolves.toEqual(status)
+  await api.deletePdfJob('j/2')
+  expect(wxMock.request.mock.calls.map(([o]) => [o.method, o.url])).toEqual([
+    ['POST', 'http://localhost:8000/v1/pdf/jobs/j%2F2/cancel'],
+    ['DELETE', 'http://localhost:8000/v1/pdf/jobs/j%2F2?purge=true'],
+  ])
+})
+
+test('page and long thumbnails use authenticated downloads with the job ID encoded', async () => {
+  const wxMock = installWxMock()
+  const api = await import('../miniprogram/services/pdf-api')
+  wxMock.downloadFile.mockImplementation(({ success }) => success({ statusCode: 200, tempFilePath: 'small.jpg' }))
+
+  await expect(api.downloadPdfThumbnail('job/1', 6)).resolves.toBe('small.jpg')
+  await expect(api.downloadPdfThumbnail('job/1')).resolves.toBe('small.jpg')
+
+  expect(wxMock.downloadFile.mock.calls.map(([o]) => [new URL(o.url).pathname, o.header?.Authorization])).toEqual([
+    ['/v1/pdf/jobs/job%2F1/pages/6/thumbnail', 'Bearer cached-token'],
+    ['/v1/pdf/jobs/job%2F1/long/thumbnail', 'Bearer cached-token'],
+  ])
+})
 
 test('PDF requests use the distinct file and job routes', async () => {
   const wxMock = installWxMock()

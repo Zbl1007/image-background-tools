@@ -1,0 +1,99 @@
+/* The photo studio: painted wall, hanging backdrop paper, illustrations and feedback. */
+@font-face { font-family: 'Studio Title'; src: url('{{title-font}}') format('woff2'); font-display: block; }
+
+/* Backdrop paper. It hangs behind the photo and never takes part in canvas sizing. */
+.preview > .toolbar, .preview > .stage, .preview > .edit-toolbar, .preview > .brush-controls, .preview > #compositionInfo { position: relative; z-index: 1; }
+.preview > .processing, .preview > .status { z-index: 2; }
+.backdrop { position: absolute; inset: 70px 9% 22px; pointer-events: none; }
+.backdrop-roll { position: absolute; z-index: 1; inset: 0 -20px auto; height: 15px; }
+.backdrop-roll svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.roll-cap { fill: var(--brass); }
+.backdrop-window { position: absolute; inset: 8px 0 0; overflow: hidden; border-radius: 0 0 5px 5px; box-shadow: 0 10px 22px rgb(var(--shade) / .15); }
+.backdrop-paper {
+  --paper-color: #fff;
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgb(var(--shade) / .19), transparent 16px),
+    linear-gradient(0deg, rgb(var(--shade) / .08), transparent 84px),
+    color-mix(in srgb, var(--paper-color) 30%, #faf9f8);
+}
+.backdrop-next { box-shadow: 0 3px 10px rgb(var(--shade) / .25); }
+
+.shutter { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.shutter svg { width: 100%; height: 100%; display: block; }
+
+/* Illustrations settle into place when shown, and respond to a pointer or an incoming file. */
+.scene { display: block; width: min(340px, 74vw); height: auto; margin: 0 auto; overflow: visible; }
+.scene-paper { fill: #fff; filter: drop-shadow(0 2px 3px rgb(var(--shade) / .22)); }
+.scene-machine { fill: var(--dark); }
+.scene-slot { stroke: #0006; }
+.scene-binder { fill: var(--action); }
+.scene-binder-back { fill: var(--action-hover); }
+.scene-line { stroke: var(--line-strong); }
+.scene-fold { fill: var(--line-strong); }
+.scene-red { fill: var(--action); }
+.scene-red-line { stroke: var(--action); }
+.scene-ruler { fill: #ffbe48; }
+.scene-ground { stroke: rgb(var(--shade) / .18); stroke-width: 3; stroke-linecap: round; }
+.scene-tape { fill: var(--tape); }
+.scene .part { transform-box: fill-box; transform-origin: center; transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); animation: settle .55s cubic-bezier(.25, 1.1, .4, 1) backwards; }
+.scene .part:nth-of-type(2) { animation-delay: .06s; }
+.scene .part:nth-of-type(3) { animation-delay: .12s; }
+.scene .part:nth-of-type(4) { animation-delay: .18s; }
+@keyframes settle { from { opacity: 0; transform: translateY(-26px) rotate(-5deg); } }
+.strip-a { transform: translate(-9px, -5px) rotate(-3deg); }
+.strip-b { transform: translate(7px, 0) rotate(2deg); }
+.strip-c { transform: translate(-4px, 3px) rotate(-1.5deg); }
+.mount-a { transform: rotate(-5deg); }
+.mount-b { transform: translate(4px, -2px) rotate(4deg); }
+.mount-c { transform: translate(-3px, 3px) rotate(3deg); }
+.mount-d { transform: translate(3px, 4px) rotate(-3deg); }
+.leaf-a { transform: rotate(-7deg); }
+.leaf-b { transform: rotate(5deg); }
+:is(.file-start, .coll-slot):hover :is(.strip-a, .strip-b, .strip-c, .mount-a, .mount-b, .mount-c, .mount-d),
+.file-dragging :is(.strip-a, .strip-b, .strip-c, .mount-a, .mount-b, .mount-c, .mount-d) { transform: none; }
+.file-start:hover .page-a, .file-dragging .page-a { transform: translate(-30px, 2px) rotate(-7deg); }
+.file-start:hover .page-c, .file-dragging .page-c { transform: translate(30px, 2px) rotate(7deg); }
+.file-start:hover .sheet, .file-dragging .sheet { transform: translateY(16px); }
+.file-start:hover .leaf-a, .file-dragging .leaf-a { transform: translateY(20px) rotate(-3deg); }
+.file-start:hover .leaf-b, .file-dragging .leaf-b { transform: translateY(22px) rotate(2deg); }
+.scene-resize .small-photo { transform-origin: 0 100%; }
+.settings:has(#resizeGenerate:hover) .small-photo { transform: scale(.72); }
+.resize-scene { display: grid; place-items: center; }
+.resize-scene .scene { width: 210px; }
+.adjustments > .resize-scene { border-top: 0; }
+@media (max-height: 800px), (max-width: 760px) { .resize-scene { display: none; } }
+.coll-empty-sheet .scene { width: min(260px, 44cqw, 60cqh); height: auto; margin-bottom: 14px; }
+
+/* A finished photo comes up out of the paper. */
+dialog[open] #encodedImage { animation: develop 1s ease-out; }
+dialog[open] #stitchEncoded { animation: appear .6s ease-out; }
+@keyframes develop { from { opacity: .08; filter: sepia(.8) brightness(1.7) contrast(.35); } 55% { opacity: 1; } to { opacity: 1; filter: none; } }
+@keyframes appear { from { opacity: 0; } }
+dialog[open] { animation: dialog-in .24s ease-out; }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(14px); } }
+
+#resizeCaption { color: var(--ink); }
+@media (max-width: 935px) {
+  /* The file details wrap below the import button here. */
+  .backdrop { inset: 98px 14px 22px; }
+  .backdrop-roll { inset-inline: -7px; }
+}
+@media (max-height: 775px) and (min-width: 761px) {
+  :root { --wainscot: 46px; }
+  .file-start .scene { width: 230px; }
+  .app .file-start { padding-block: 16px; }
+  .app .file-start h2 { margin-top: 14px; font-size: 27px; }
+}
+@media (max-width: 760px) {
+  :root { --wainscot: 34px; }
+  .backdrop { inset: 58px 14px 12px; }
+  .file-start .scene { width: min(210px, 60vw); }
+  .app .file-start { padding-bottom: 60px; }
+}
+@media (max-width: 550px) {
+  .backdrop { top: 80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene .part, dialog[open], dialog[open] #encodedImage, dialog[open] #stitchEncoded { animation: none; }
+}

@@ -1,0 +1,109 @@
+<stage empty="{{!path}}">
+  <view slot="empty" class="resize-example">
+    <view class="example-source">
+      <image class="example-original" src="/assets/coast.jpg" mode="aspectFit" aria-label="示例原图" />
+      <text>原图 640 × 960</text>
+    </view>
+    <view class="scale-arrow" />
+    <view class="example-source">
+      <image class="example-half" src="/assets/coast.jpg" mode="aspectFit" aria-label="示例缩小至一半" />
+      <text>50% · 320 × 480</text>
+    </view>
+  </view>
+  <view class="resize-bed">
+    <button class="resize-preview checkerboard" style="width: {{previewWidth}}rpx; height: {{previewHeight}}rpx;"
+      aria-label="查看原图" bindtap="preview" disabled="{{generating || choosing}}">
+      <image wx:if="{{path}}" src="{{path}}" mode="aspectFit" />
+    </button>
+  </view>
+  <view class="resize-row source-info">
+    <text class="note">原图 {{original.width}} × {{original.height}} px{{sourceSize ? ' · ' + sourceSize : ''}}</text>
+    <button class="btn-text" bindtap="choose" disabled="{{choosing || generating || saving}}">更换图片</button>
+  </view>
+</stage>
+
+<view wx:if="{{!path}}" class="panel resize-import">
+  <text class="note">上图为等比缩小示例。压缩、改尺寸和转换格式都在手机上完成。</text>
+  <text wx:if="{{error}}" class="error-text">{{error}}</text>
+  <button class="btn-dark" bindtap="choose" disabled="{{choosing}}">{{choosing ? '正在读取…' : '从相册选择图片'}}</button>
+</view>
+<block wx:else>
+  <view class="panel resize-form">
+    <view class="resize-field">
+      <view class="resize-row">
+        <text class="resize-label">输出尺寸</text>
+        <label class="ratio-lock" for="resize-lock">
+          <text>锁定比例</text>
+          <switch id="resize-lock" checked="{{locked}}" color="#245FB0" bindchange="lock" />
+        </label>
+      </view>
+      <view class="resize-row">
+        <label class="resize-input" for="resize-width">
+          <text class="note">宽</text>
+          <input id="resize-width" type="number" aria-label="宽度（像素）" value="{{width || ''}}" data-field="width" bindinput="edit" />
+          <text class="note">px</text>
+        </label>
+        <text class="note">×</text>
+        <label class="resize-input" for="resize-height">
+          <text class="note">高</text>
+          <input id="resize-height" type="number" aria-label="高度（像素）" value="{{height || ''}}" data-field="height" bindinput="edit" />
+          <text class="note">px</text>
+        </label>
+      </view>
+      <text wx:if="{{!locked}}" class="note">宽高可单独修改，比例与原图不同时图片会被拉伸。</text>
+      <view class="resize-row scale-options" aria-label="按原图尺寸缩放">
+        <button wx:for="{{percentages}}" wx:key="*this" class="btn-secondary" data-percent="{{item}}" bindtap="scale">{{item === 100 ? '恢复原尺寸' : item + '%'}}</button>
+      </view>
+    </view>
+
+    <view class="resize-field">
+      <view class="resize-row">
+        <text class="resize-label">图片格式</text>
+        <view class="segments resize-formats" aria-label="图片格式">
+          <button wx:for="{{formats}}" wx:key="*this" class="segment {{format === item ? 'is-selected' : ''}}"
+            aria-pressed="{{format === item}}" data-format="{{item}}" bindtap="formatChanged">{{item === 'jpg' ? 'JPG' : 'PNG'}}</button>
+        </view>
+      </view>
+      <text class="note">{{format === 'jpg' ? '透明区域会填成白色。' : 'PNG 保留透明区域，按无损文件的实际大小检查。'}}</text>
+    </view>
+
+    <view class="resize-field">
+      <view class="resize-row">
+        <text class="resize-label">文件大小</text>
+        <text class="note">留空不限 · 1 KB = 1000 字节</text>
+      </view>
+      <view class="segments" aria-label="文件大小上限（KB）">
+        <button wx:for="{{limits}}" wx:key="*this" class="segment {{limitKB === item ? 'is-selected' : ''}}"
+          aria-pressed="{{limitKB === item}}" data-kb="{{item}}" bindtap="limit">{{item}} KB</button>
+        <button class="segment {{limitKB === null ? 'is-selected' : ''}}" aria-pressed="{{limitKB === null}}" data-kb="0" bindtap="limit">无上限</button>
+      </view>
+      <view class="resize-row">
+        <label class="resize-input" for="resize-min">
+          <text class="note">下限</text>
+          <input id="resize-min" type="number" aria-label="文件大小下限（KB）" placeholder="不限"
+            value="{{minKB === null ? '' : minKB}}" data-field="minKB" bindinput="edit" />
+          <text class="note">KB</text>
+        </label>
+        <text class="note">–</text>
+        <label class="resize-input" for="resize-max">
+          <text class="note">上限</text>
+          <input id="resize-max" type="number" aria-label="文件大小上限（KB）" placeholder="不限"
+            value="{{limitKB === null ? '' : limitKB}}" data-field="limitKB" bindinput="edit" />
+          <text class="note">KB</text>
+        </label>
+      </view>
+    </view>
+  </view>
+</block>
+<navigator class="privacy-link" url="/pages/privacy/index">文件怎么处理</navigator>
+<view wx:if="{{path}}" class="resize-actions">
+  <text wx:if="{{validationError || error}}" class="error-text">{{validationError || error}}</text>
+  <text wx:elif="{{saved}}" class="note">已保存到相册。</text>
+  <button class="btn-primary" bindtap="generate" disabled="{{!!validationError || !ready || choosing || generating || saving}}">{{generating ? '正在生成…' : '生成并检查'}}</button>
+</view>
+
+<check-sheet wx:if="{{result}}" show="{{true}}" imagePath="{{result.path}}" format="{{result.format}}"
+  width="{{result.width}}" height="{{result.height}}" bytes="{{result.size}}" ok="{{result.ok}}" saving="{{saving}}"
+  reason="{{result.reason || saveError}}" canRetryJpg="{{result.canRetryJpg}}" bind:retryjpg="retryJpg" bind:back="back" bind:save="save" />
+<work-canvas bind:canvasready="onCanvasReady" />
+<privacy-popup />

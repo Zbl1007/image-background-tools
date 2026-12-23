@@ -16,6 +16,11 @@ test('running PDF jobs show the page count', () => {
     .toBe('正在转换第 2/5 页…')
 })
 
+test('PDF queues count jobs, without the portrait model time estimate', () => {
+  expect(progressText({ kind: 'pdf', status: 'queued', position: 4 })).toBe('排队中，前面还有 3 个任务')
+  expect(progressText({ kind: 'pdf', status: 'running', done: 0, total: 3 })).toBe('正在准备转换 3 页…')
+})
+
 test('failed jobs display the server message as given', () => {
   const message = '现在排队的人较多，请过几分钟再试。'
   expect(progressText({ kind: 'cutout', status: 'failed', message })).toBe(message)

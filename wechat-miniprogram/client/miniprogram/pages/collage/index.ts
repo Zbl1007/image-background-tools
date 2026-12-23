@@ -7,6 +7,13 @@ import { collageStore, MAX_COLLAGE_PHOTOS, type CollageState } from './store'
 
 const GROUPS = ['', ...new Set(TEMPLATES.map(({ group }) => group))]
 const QUANTITIES = ['不限张数', ...Array.from({ length: 9 }, (_, i) => `${i + 1} 张`)]
+const TOOLS = [
+  { value: 'template', label: '模板' },
+  { value: 'photos', label: '素材' },
+  { value: 'frame', label: '取景' },
+  { value: 'paper', label: '相纸' },
+  { value: 'export', label: '导出' },
+]
 const RATIOS: { name: string; value: CollageState['ratio'] }[] = [
   { name: '跟随模板', value: 'template' },
   { name: '1:1 方形', value: 1 },
@@ -23,7 +30,7 @@ function miniatureCell({ x, y, w, h, points }: Cell): string {
 }
 
 const cards = TEMPLATES.map((template) => {
-  const mini = layout(template, 5, { longEdge: 76, ratio: 'template', margin: 4, gap: 3, caption: false })
+  const mini = layout(template, 3, { longEdge: 84, ratio: 'template', margin: 4, gap: 4, caption: false })
   const quantity = count(template, 0)
   return {
     id: template.id, name: template.name, group: template.group, quantity,
@@ -33,11 +40,9 @@ const cards = TEMPLATES.map((template) => {
   }
 })
 
-function templateGroups(groupFilter: string, countFilter: number) {
-  const visible = cards.filter((card) => (!groupFilter || card.group === groupFilter)
+function visibleCards(groupFilter: string, countFilter: number) {
+  return cards.filter((card) => (!groupFilter || card.group === groupFilter)
     && (!countFilter || card.id === 'auto' || card.quantity === countFilter))
-  return GROUPS.slice(1).map((group) => ({ name: group, cards: visible.filter((card) => card.group === group) }))
-    .filter((group) => group.cards.length)
 }
 
 interface PreviewPhoto {
@@ -65,17 +70,20 @@ interface CollagePage {
   saving: boolean
   previews: Map<string, PreviewPhoto | null>
   canvas?: WechatMiniprogram.Canvas
+  example?: WechatMiniprogram.Image
   frame?: number
   gesture?: Gesture
 }
 
 Page({
   data: {
+    tools: TOOLS,
+    activeTool: 'template',
     groupOptions: GROUPS,
     quantityOptions: QUANTITIES,
     ratioOptions: RATIOS,
     paperLooks: PAPER_LOOKS,
-    groups: templateGroups('', 0),
+    cards: visibleCards('', 0),
     groupFilter: '',
     countFilter: 0,
     templateId: 'auto',
@@ -89,7 +97,8 @@ Page({
     junctionY: 50,
     width: 2160,
     height: 2160,
-    previewWidth: 520,
+    previewWidth: 548,
+    maxPreviewWidth: 41,
     ratioIndex: 0,
     margin: 4,
     gap: 1.5,
@@ -133,6 +142,15 @@ Page({
       if (!page || this.collagePage !== page) return
       page.canvas = result?.node as WechatMiniprogram.Canvas | undefined
       this.refresh()
+      if (page.canvas) {
+        void loadImage(page.canvas, '/assets/coast.jpg').then((image) => {
+          if (this.collagePage !== page) return
+          page.example = image
+          this.schedulePreview()
+        }, () => {
+          // 示例加载失败时仍可直接点空格添加照片。
+        })
+      }
     }).exec()
   },
 
@@ -206,12 +224,16 @@ Page({
     const frame = state.slots[selected]
     const missing = collageStore.missing
     const busy = state.generating || page.choosing || page.saving
+    const { activeTool } = this.data
+    const needsPhoto = activeTool === 'photos' || (activeTool === 'frame' && !cross)
     const unavailable = [...occupied.keys()].some((id) => page.previews.get(id) === null || page.previews.get(id)?.decodeFailed)
     this.setData({
+      activeTool: needsPhoto && !tray.length ? 'template' : activeTool,
       templateId: state.templateId, templateName: collageStore.template.name, selected, hasFrame: !!frame,
       zoom: Math.round((frame?.zoom ?? 1) * 100), angle: frame?.angle ?? 0,
       isCross: !!cross, junctionX: Math.round(state.junction.x * 100), junctionY: Math.round(state.junction.y * 100),
-      width, height, previewWidth: 520 * width / height, tray, full: state.photos.length >= MAX_COLLAGE_PHOTOS,
+      width, height, previewWidth: Math.min(650, 548 * width / height), maxPreviewWidth: 41 * width / height,
+      tray, full: state.photos.length >= MAX_COLLAGE_PHOTOS,
       ratioIndex: RATIOS.findIndex(({ value }) => value === state.ratio),
       margin: state.margin, gap: state.gap, caption: state.caption, look: state.look, paper: state.paper,
       longEdge: state.longEdge, format: state.format, result: state.result,
@@ -224,7 +246,12 @@ Page({
 
   refreshFilters() {
     const { groupFilter, countFilter } = collageStore.state
-    this.setData({ groupFilter, countFilter, groups: templateGroups(groupFilter, countFilter) })
+    this.setData({ groupFilter, countFilter, cards: visibleCards(groupFilter, countFilter) })
+  },
+
+  switchTool(event: WechatMiniprogram.BaseEvent) {
+    const { tool } = event.currentTarget.dataset
+    if (!this.data.busy && TOOLS.some(({ value }) => value === tool)) this.setData({ activeTool: tool })
   },
 
   schedulePreview() {
@@ -234,7 +261,7 @@ Page({
     page.frame = canvas.requestAnimationFrame(() => {
       page.frame = undefined
       if (page.visible && this.collagePage === page) {
-        drawPreview(canvas, collageStore.plan(), collageStore.state, (id) => page.previews.get(id)?.image)
+        drawPreview(canvas, collageStore.plan(), collageStore.state, (id) => page.previews.get(id)?.image, page.example)
       }
     })
   },
@@ -382,8 +409,12 @@ Page({
   finishPreviewTouch(gesture: Gesture) {
     this.touchPreviewCancel()
     const target = gesture.target
-    if (target?.kind === 'photo' && !gesture.moved && !collageStore.state.slots[target.index]) {
-      void this.choosePhotos(target.index)
+    if (target?.kind !== 'photo' || gesture.moved) return
+    if (!collageStore.state.slots[target.index]) {
+      const auto = !this.data.tray.length && this.data.templateId === 'auto'
+      void this.choosePhotos(auto ? null : target.index)
+    } else if (this.data.activeTool !== 'photos') {
+      this.setData({ activeTool: 'frame' })
     }
   },
 

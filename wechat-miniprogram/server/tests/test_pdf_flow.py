@@ -163,6 +163,83 @@ def test_long_flow(client, token, store, jobdata, settings, six):
     }
 
 
+@pytest.mark.parametrize("mode,options,output,expected", [
+    ("pages", {"pages": "2", "dpi": 150}, "/pages/2", (360, 225)),
+    ("long", {"pages": "2", "width": 120, "format": "jpeg"}, "/long", (120, 75)),
+    ("long", {"pages": "1,2", "width": 600, "gap": 20}, "/long", (360, 746)),
+    ("long", {"pages": "1-4", "width": 720, "gap": 100}, "/long", (320, 1440)),
+])
+def test_pdf_thumbnail_is_private_and_follows_output(
+    client, token, store, jobdata, settings, six, mode, options, output, expected,
+):
+    url = submit(client, token, upload_file(client, token, six), mode=mode, **options)
+    thumbnail = f"{url}{output}/thumbnail"
+    assert_error(client.get(thumbnail, headers=bearer(token)), 404, "JOB_NOT_FOUND")
+    assert process_one(store, jobdata, settings, "w", 0.1)
+    other = client.post("/v1/auth/login", json={"code": "other"}).json()["token"]
+    assert_error(client.get(thumbnail), 401, "AUTH_REQUIRED")
+    assert_error(client.get(thumbnail, headers=bearer(other)), 404, "JOB_NOT_FOUND")
+
+    response = client.get(thumbnail, headers=bearer(token))
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
+    assert response.headers["cache-control"] == "no-store"
+    with Image.open(BytesIO(response.content)) as preview:
+        assert preview.format == "JPEG"
+        assert preview.size == expected
+        if mode == "pages":
+            # Page 2 has a blue square at its top-left corner.
+            assert preview.getpixel((5, 5))[2] > 230 and preview.getpixel((5, 5))[0] < 20
+    original = client.get(url + output, headers=bearer(token))
+    assert original.status_code == 200
+    status = client.get(url, headers=bearer(token)).json()
+    item = status["long"] if mode == "long" else status["pages"][0]
+    assert item["bytes"] == len(original.content)
+    with Image.open(BytesIO(original.content)) as image:
+        assert image.size == (item["width"], item["height"])
+    assert client.delete(url, headers=bearer(token)).status_code == 204
+    assert_error(client.get(thumbnail, headers=bearer(token)), 404, "JOB_NOT_FOUND")
+    assert [path.suffix for path in (jobdata.root / "pdf").iterdir()] == [".pdf"]
+
+
+def test_missing_thumbnail_still_serves_original(client, token, store, jobdata, settings, six):
+    url = submit(client, token, upload_file(client, token, six), pages="2")
+    assert process_one(store, jobdata, settings, "w", 0.1)
+    preview, = (jobdata.root / "pdf").glob("*.jpg")
+    preview.unlink()
+    assert store.expire_results() == 0
+    assert_error(client.get(f"{url}/pages/2/thumbnail", headers=bearer(token)), 404, "JOB_NOT_FOUND")
+    assert client.get(f"{url}/pages/2", headers=bearer(token)).status_code == 200
+
+
+def test_pdf_preview_encoding_failure_keeps_full_result(client, token, store, jobdata, settings, six, monkeypatch):
+    url = submit(client, token, upload_file(client, token, six), pages="2")
+
+    def fail_resize(*args, **kwargs):
+        raise OSError("thumbnail unavailable")
+
+    monkeypatch.setattr(Image.Image, "thumbnail", fail_resize)
+    assert process_one(store, jobdata, settings, "w", 0.1)
+    assert client.get(url, headers=bearer(token)).json()["status"] == "done"
+    assert_error(client.get(f"{url}/pages/2/thumbnail", headers=bearer(token)), 404, "JOB_NOT_FOUND")
+    assert client.get(f"{url}/pages/2", headers=bearer(token)).status_code == 200
+
+
+def test_orphan_thumbnail_expires_with_missing_page(client, token, store, jobdata, settings, clock, six):
+    url = submit(client, token, upload_file(client, token, six), pages="1,2")
+    assert process_one(store, jobdata, settings, "w", 0.1)
+    job = store.get(url.rsplit("/", 1)[-1], make_uid(_USER, settings.uid_pepper))
+    pages = [Path(result["path"]) for result in job.extra["pages"]]
+    pages[0].unlink()
+    assert_error(client.get(f"{url}/pages/1/thumbnail", headers=bearer(token)), 410, "JOB_EXPIRED")
+    now = clock.now().timestamp()
+    assert jobdata.sweep(now) == 1
+    assert client.get(f"{url}/pages/2/thumbnail", headers=bearer(token)).status_code == 200
+    os.utime(pages[1], (now - 1801,) * 2)
+    assert jobdata.sweep(now) == 2
+    assert not list((jobdata.root / "pdf").glob("*.jpg"))
+
+
 @pytest.mark.parametrize("mode", ["pages", "long"])
 def test_pdf_outputs_survive_601_seconds(client, token, store, jobdata, settings, clock, six, mode):
     url = submit(client, token, upload_file(client, token, six), mode=mode, pages="1,2", width=300)
@@ -181,13 +258,16 @@ def test_pdf_outputs_survive_601_seconds(client, token, store, jobdata, settings
     assert client.get(url, headers=bearer(token)).json()["status"] == "done"
     for suffix in suffixes:
         assert client.get(url + suffix, headers=bearer(token)).status_code == 200
+        assert client.get(url + suffix + "/thumbnail", headers=bearer(token)).status_code == 200
     for path in outputs:
         os.utime(path, (now - 1801, now - 1801))
     janitor.run_once(store, jobdata)
     assert all(not path.exists() for path in outputs)
+    assert not list((jobdata.root / "pdf").glob("*.jpg"))
     assert client.get(url, headers=bearer(token)).json()["status"] == "expired"
     for suffix in suffixes:
         assert_error(client.get(url + suffix, headers=bearer(token)), 410, "JOB_EXPIRED")
+        assert_error(client.get(url + suffix + "/thumbnail", headers=bearer(token)), 410, "JOB_EXPIRED")
     ungenerated = "/long" if mode == "pages" else "/pages/1"
     assert_error(client.get(url + ungenerated, headers=bearer(token)), 404, "JOB_NOT_FOUND")
     assert quota_used(client, token) == {"pdfJobs": 1, "pdfPages": 2}
@@ -217,8 +297,11 @@ def test_cancel_midway_keeps_done_pages_and_refunds_rest(client, token, store, j
     assert client.delete(url, headers=bearer(token)).status_code == 204
     assert client.get(f"{url}/pages/1", headers=bearer(token)).status_code == 200
     assert_error(client.get(f"{url}/pages/2", headers=bearer(token)), 404, "JOB_NOT_FOUND")
+    assert client.get(f"{url}/pages/1/thumbnail", headers=bearer(token)).status_code == 200
+    assert_error(client.get(f"{url}/pages/2/thumbnail", headers=bearer(token)), 404, "JOB_NOT_FOUND")
     assert quota_used(client, token) == {"pdfJobs": 1, "pdfPages": 1}
     assert len(list((jobdata.root / "pdf").glob("*.png"))) == 1
+    assert len(list((jobdata.root / "pdf").glob("*.jpg"))) == 1
 
 
 def test_cancel_queued_pdf_consumes_only_task_quota(client, token, store, jobdata, settings, six):
@@ -368,6 +451,7 @@ def test_pdf_worker_failure_refunds_all_and_removes_partial_output(client, token
     assert failed["pages"] == []
     assert_error(client.get(f"{url}/pages/1", headers=bearer(token)), 404, "JOB_NOT_FOUND")
     assert len(saved) == 1 and not saved[0].exists()
+    assert not list((jobdata.root / "pdf").glob("*.jpg"))
     assert quota_used(client, token) == {"pdfJobs": 0, "pdfPages": 0}
 
 
@@ -386,6 +470,7 @@ def test_pdf_worker_publication_failure_removes_unpublished_output(
     assert client.get(url, headers=bearer(token)).json()["status"] == "failed"
     assert quota_used(client, token) == {"pdfJobs": 0, "pdfPages": 0}
     assert list((jobdata.root / "pdf").glob("*.png")) == []
+    assert not list((jobdata.root / "pdf").glob("*.jpg"))
 
 
 def test_worker_rejects_oversized_page_and_refunds(client, token, store, jobdata, settings, six):
@@ -427,3 +512,130 @@ def test_pdf_file_and_job_ownership(client, token, store, jobdata, settings, six
     ):
         assert_error(client.request(method, path, headers=bearer(other), json=body), 404, "JOB_NOT_FOUND")
     assert client.get(f"{url}/long", headers=bearer(token)).status_code == 200
+
+
+def test_source_thumbnail_is_read_only(client, token, jobdata, redis, six):
+    url = upload_file(client, token, six)
+    file_id = url.rsplit("/", 1)[1]
+    key = f"pdffile:{file_id}"
+    source = jobdata.root / "pdf" / f"{file_id}.pdf"
+    redis.expire(key, 300)
+    os.utime(source, (1, 1))
+    response = client.get(f"{url}/pages/2/thumbnail", headers=bearer(token))
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
+    assert response.headers["cache-control"] == "no-store"
+    with Image.open(BytesIO(response.content)) as preview:
+        assert preview.format == "JPEG"
+        assert preview.size == (240, 150)
+        assert preview.getpixel((5, 5))[2] > 230 and preview.getpixel((5, 5))[0] < 20
+    assert 0 < redis.ttl(key) <= 300
+    assert source.stat().st_mtime == 1
+    assert list((jobdata.root / "pdf").iterdir()) == [source]
+    assert redis.keys("job:*") == []
+    assert quota_used(client, token) == {"pdfJobs": 0, "pdfPages": 0}
+
+
+def test_source_thumbnail_auth_range_password_and_expiry(client, token, locked):
+    url = upload_file(client, token, locked)
+    path = f"{url}/pages/1/thumbnail"
+    other = client.post("/v1/auth/login", json={"code": "other"}).json()["token"]
+    assert_error(client.get(path), 401, "AUTH_REQUIRED")
+    assert_error(client.get(path, headers=bearer(other)), 404, "JOB_NOT_FOUND")
+    assert_error(client.get(path, headers=bearer(token)), 422, "PDF_PASSWORD_REQUIRED")
+    assert client.post(f"{url}/unlock", headers=bearer(token), json={"password": "1234"}).status_code == 200
+    assert client.get(path, headers=bearer(token)).status_code == 200
+    for number in (0, 7):
+        assert_error(client.get(f"{url}/pages/{number}/thumbnail", headers=bearer(token)), 422, "PAGE_RANGE_INVALID")
+    assert client.delete(url, headers=bearer(token)).status_code == 204
+    assert_error(client.get(path, headers=bearer(token)), 404, "JOB_NOT_FOUND")
+
+
+def test_source_thumbnail_obeys_rate_limit(client, token, settings, six):
+    url = upload_file(client, token, six)
+    client.app.state.settings = replace(settings, rate_limit_per_min=1)
+    assert_error(client.get(f"{url}/pages/1/thumbnail", headers=bearer(token)), 429, "RATE_LIMITED")
+
+
+@pytest.mark.parametrize("mode,output", [("pages", "pages/1"), ("long", "long")])
+def test_stop_after_finish_keeps_downloads(client, token, store, jobdata, settings, six, mode, output):
+    url = submit(client, token, upload_file(client, token, six), mode=mode, pages="1", width=300)
+    assert process_one(store, jobdata, settings, "w", 0.1)
+    snapshot = client.get(url, headers=bearer(token)).json()
+    assert snapshot["status"] == "done"
+    for _ in range(2):
+        assert client.post(f"{url}/cancel", headers=bearer(token)).json() == snapshot
+    assert client.get(f"{url}/{output}", headers=bearer(token)).status_code == 200
+    assert client.get(f"{url}/{output}/thumbnail", headers=bearer(token)).status_code == 200
+    assert quota_used(client, token) == {"pdfJobs": 1, "pdfPages": 1}
+
+
+def test_worker_finishes_between_cancel_read_and_commit(client, token, store, jobdata, settings, six, monkeypatch):
+    url = submit(client, token, upload_file(client, token, six), pages="1")
+    end = store._end
+    worker_ran = False
+
+    def finish_during_stop(pipe, job, status, **fields):
+        nonlocal worker_ran
+        if status == "cancelled" and not worker_ran:
+            worker_ran = True
+            # Commit on another Redis connection after the stop transaction read the queued job.
+            assert process_one(store, jobdata, settings, "w", 0.1)
+        return end(pipe, job, status, **fields)
+
+    monkeypatch.setattr(store, "_end", finish_during_stop)
+    stopped = client.post(f"{url}/cancel", headers=bearer(token)).json()
+    assert worker_ran
+    assert stopped["status"] == "done"
+    assert stopped == client.get(url, headers=bearer(token)).json()
+    assert client.get(f"{url}/pages/1", headers=bearer(token)).status_code == 200
+    assert quota_used(client, token) == {"pdfJobs": 1, "pdfPages": 1}
+
+
+@pytest.mark.parametrize("stop_first", [True, False])
+def test_stop_and_purge_partially_converted_pages(client, token, store, jobdata, settings, six, monkeypatch, stop_first):
+    url = submit(client, token, upload_file(client, token, six), pages="1-3")
+    real_render = pdf_worker.render_page
+    snapshots = []
+
+    def render_then_stop(doc, page, dpi, fmt):
+        result = real_render(doc, page, dpi, fmt)
+        if page == 2:
+            if stop_first:
+                for _ in range(2):
+                    snapshots.append(client.post(f"{url}/cancel", headers=bearer(token)).json())
+            else:
+                assert client.delete(f"{url}?purge=true", headers=bearer(token)).status_code == 204
+        return result
+
+    monkeypatch.setattr(pdf_worker, "render_page", render_then_stop)
+    assert process_one(store, jobdata, settings, "w", 0.1)
+    status = client.get(url, headers=bearer(token)).json()
+    assert status["status"] == "cancelled"
+    if stop_first:
+        assert snapshots == [status, status]
+        assert status["done"] == 1
+        assert [p["page"] for p in status["pages"]] == [1]
+        assert client.get(f"{url}/pages/1", headers=bearer(token)).status_code == 200
+    else:
+        assert status["pages"] == []
+    assert client.delete(f"{url}?purge=true", headers=bearer(token)).status_code == 204
+    assert_error(client.get(f"{url}/pages/1", headers=bearer(token)), 404, "JOB_NOT_FOUND")
+    assert_error(client.get(f"{url}/pages/1/thumbnail", headers=bearer(token)), 404, "JOB_NOT_FOUND")
+    assert [path.suffix for path in (jobdata.root / "pdf").iterdir()] == [".pdf"]
+    assert quota_used(client, token) == {"pdfJobs": 1, "pdfPages": 1}
+
+
+def test_stop_queued_checks_owner_and_type(client, token, store, settings, six):
+    url = submit(client, token, upload_file(client, token, six), pages="1,2")
+    other = client.post("/v1/auth/login", json={"code": "other"}).json()["token"]
+    cutout = store.create("cutout", make_uid(_USER, settings.uid_pepper), None, [])
+    assert_error(client.post(f"{_JOBS}/{cutout.id}/cancel", headers=bearer(token)), 404, "JOB_NOT_FOUND")
+    assert_error(client.post(f"{url}/cancel", headers=bearer(other)), 404, "JOB_NOT_FOUND")
+    assert_error(client.delete(f"{url}?purge=true", headers=bearer(other)), 404, "JOB_NOT_FOUND")
+    for _ in range(2):
+        assert client.post(f"{url}/cancel", headers=bearer(token)).json() == {
+            "status": "cancelled", "done": 0, "total": 2, "pages": [],
+        }
+    assert store.claim("pdf", 0.01) is None
+    assert quota_used(client, token) == {"pdfJobs": 1, "pdfPages": 0}

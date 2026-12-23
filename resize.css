@@ -1,0 +1,16 @@
+#resizePanel .export-actions { grid-template-columns: minmax(0, 1fr); }
+#resizeStatus:empty { display: none; }
+#resizeInfo { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.resize-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 28px; }
+#resizeImage, #resizeOriginal {
+  max-width: 100%; max-height: 100%; min-width: 0; min-height: 0;
+  box-shadow: var(--print-shadow);
+  background: conic-gradient(var(--grid) 25%, white 0 50%, var(--grid) 0 75%, white 0) 0 0 / 16px 16px;
+}
+#resizeCaption { padding: 0 16px 25px; text-align: center; overflow-wrap: anywhere; }
+#resizeDrop .import-btn { flex-shrink: 0; }
+@media (max-width: 760px) {
+  #resizePanel .preview { height: clamp(280px, 45dvh, 480px); }
+  .resize-stage { padding: 18px; }
+  #resizeCaption { padding-bottom: 14px; }
+}

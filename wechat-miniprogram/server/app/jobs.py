@@ -1,6 +1,6 @@
 import json
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from time import monotonic
@@ -313,19 +313,26 @@ class JobStore:
         self._end(pipe, job, "failed", refunds=job.quota, error=_error_json(code, message), **fields)
         return _result_paths(job) if job.kind == "pdf" else []
 
-    def cancel(self, job_id: str, uid: str) -> None:
-        def mark_cancelled(pipe: Pipeline, record: dict[str, str]) -> list[Path]:
+    def cancel(self, job_id: str, uid: str, *, pdf_action: Literal["stop", "purge", "legacy"] | None = None) -> Job:
+        def mark_cancelled(pipe: Pipeline, record: dict[str, str]) -> tuple[Job, list[Path]]:
             job = _owned_job(record, uid)
+            if pdf_action and job.kind != "pdf":
+                raise ApiError(404, "JOB_NOT_FOUND")
             if job.kind == "pdf":
-                if job.status == "cancelled":
-                    return []
-                if job.status in _ACTIVE:
-                    done = job.extra.get("done", 0)
-                    refunds = [(kind, amount - done, day) for kind, amount, day in job.quota if kind == "pdf_pages"]
-                    self._end(pipe, job, "cancelled", refunds=refunds)
-                    return []
-                self._end(pipe, job, "cancelled", **_clear_pdf_outputs(record))
-                return _result_paths(job)
+                # Decide against the same watched version as the worker's finish/update.
+                # A stop that loses the race must leave the published downloads intact.
+                active = job.status in _ACTIVE
+                legacy_delete = pdf_action in {None, "legacy"} and not active and job.status != "cancelled"
+                purge = pdf_action == "purge" or legacy_delete
+                if not active and not purge:
+                    return job, []
+                done = job.extra.get("done", 0)
+                refunds = [(kind, amount - done, day) for kind, amount, day in job.quota
+                           if active and kind == "pdf_pages"]
+                fields = _clear_pdf_outputs(record) if purge else {}
+                self._end(pipe, job, "cancelled", refunds=refunds, **fields)
+                snapshot = _job({**record, **fields, "status": "cancelled"})
+                return snapshot, _result_paths(job) if purge else []
 
             if job.status != "cancelled":
                 pending_refund = job.status == "running"
@@ -333,12 +340,13 @@ class JobStore:
                     pipe, job, "cancelled", refunds=job.quota if job.status == "queued" else (),
                     cancel_refund_pending=int(pending_refund),
                 )
-            if job.status in {"done", "cancelled"}:
-                return _result_paths(job)
-            return []
+            paths = _result_paths(job) if job.status in {"done", "cancelled"} else []
+            return replace(job, status="cancelled"), paths
 
-        for path in self._modify(job_id, mark_cancelled):
+        job, paths = self._modify(job_id, mark_cancelled)
+        for path in paths:
             self._data.delete(path)
+        return job
 
     def refund_cancelled(self, job_id: str) -> None:
         def settle(pipe: Pipeline, record: dict[str, str]) -> None:

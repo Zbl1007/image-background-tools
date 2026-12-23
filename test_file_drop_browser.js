@@ -1,5 +1,5 @@
 async (page) => {
-  const root = '/Users/zbl/.codex/visualizations/2026/10/30/01a18cec-bb21-7f00-accf-21aaee91cb40/image-background-tool/';
+  const root = process.cwd() + '/';
   const paths = ['output/playwright/portrait-closeup.jpg', 'output/playwright/stitch-white.png', 'tmp/pdfs/整页测试.pdf', 'tmp/pdfs/locked.pdf', 'tmp/pdfs/many-pages.pdf'].map(path => root + path);
   const errors = [], uploads = [], assert = (ok, message) => { if (!ok) throw new Error(message); };
   page.on('pageerror', error => errors.push(error.message));
@@ -99,6 +99,24 @@ async (page) => {
     document.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));
   }); await portraitReady();
   assert((await page.locator('#fileInfo').textContent()).includes('stitch-white.png'), 'Paste regression');
+  await page.locator('#resizeTab').click();
+  await drop([0]);
+  await page.waitForFunction(() => document.querySelector('#resizeWidth').value === '852');
+  assert(await page.locator('#resizeHeight').inputValue() === '480', 'Resize drop changed the original dimensions');
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(window.dropFixtures[1]);
+    document.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+  });
+  await page.waitForFunction(() => document.querySelector('#resizeInfo').textContent === 'stitch-white.png');
+  await page.locator('#pdfTab').click();
+  await page.locator('#pdfComposeMode').click();
+  await drop([0, 1]);
+  await feedback('已接收 2 张图片');
+  await page.waitForFunction(() => document.querySelectorAll('#pdfBookList button').length === 2);
+  const names = await page.locator('#pdfBookList button').evaluateAll(buttons => buttons.map(button => button.title));
+  assert(names.join(',') === 'portrait-closeup.jpg,stitch-white.png', 'PDF image drop lost file order');
+  assert(await page.locator('#stitchCount').textContent() === '6 张', 'PDF image drop also appended to stitch');
   assert(!errors.length, errors.join(';')); assert(!uploads.length, 'Unexpected file upload: '+uploads.join(','));
   if (cdp) { assert((await page.evaluate(() => window.trustedDrags)).includes(true), 'Native drags were not trusted'); await cdp.detach(); }
   await page.screenshot({path:'output/playwright/file-drop-complete-'+browser+'.png',fullPage:true});

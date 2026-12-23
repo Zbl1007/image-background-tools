@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "图片压缩与改尺寸",
+  "usingComponents": {
+    "work-canvas": "/components/work-canvas/index"
+  }
+}

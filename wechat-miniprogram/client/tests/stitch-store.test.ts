@@ -18,6 +18,8 @@ function setup(size = 12_000) {
   let matrix = [1, 0, 0, 1, 0, 0]
   const draws: { path: string; corners: number[][] }[] = []
   const ctx = {
+    save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), rect: vi.fn(), clip: vi.fn(),
+    getImageData: vi.fn(),
     fillStyle: '',
     fillRect: vi.fn(),
     setTransform: vi.fn((...values: number[]) => { matrix = values }),
@@ -245,4 +247,110 @@ test('discards an encoding that returns after the image list changes', async () 
 
   expect(store.state.result).toBeNull()
   expect(unlink).toHaveBeenCalledWith(expect.objectContaining({ filePath: 'result-0.png' }))
+})
+
+test('crop, redaction and undo invalidate files, and reordering drops stale seams but keeps the masks', async () => {
+  const { store } = setup()
+  store.add([photo(1), photo(2), photo(3)])
+  const [first, second] = store.state.items
+  await store.generate()
+  store.setCrop(first.id, 'bottom', 72)
+  expect(store.state.result).toBeNull()
+  store.setCrop(second.id, 'top', 90)
+  expect(store.plan().height).toBe(1038)
+  await store.generate()
+  store.addMask(second.id, { x: 0.1, y: 0 }, { x: 0.4, y: 1 })
+  expect(store.state.result).toBeNull()
+  await store.generate()
+  store.moveUp(second.id)
+  expect(store.state.items[0]).toMatchObject({ id: second.id, top: 0, masks: [{ x: 60, y: 90, width: 180, height: 310 }] })
+  expect(store.state.items[1].bottom).toBe(0)
+  await store.generate()
+  store.undoMask(second.id)
+  expect(store.state.result).toBeNull()
+  expect(store.state.items[0].masks).toEqual([])
+  store.setCrop(second.id, 'bottom', 60)
+  store.remove(first.id)
+  expect(store.state.items[0].bottom).toBe(0)
+})
+
+test.each(['png', 'jpg'] as const)('clips after orientation and burns masks into the %s file at the correct strip offset', async (format) => {
+  const { store, ctx, draws } = setup()
+  store.add([photo(1, 100, 40), photo(2, 200, 100, 'right')])
+  const id = store.state.items[1].id
+  store.setTransparent(true)
+  store.setFormat(format)
+  store.setGap(5)
+  store.setCrop(id, 'top', 20)
+  store.setCrop(id, 'bottom', 30)
+  store.addMask(id, { x: 0.25, y: 0.25 }, { x: 0.625, y: 0.75 })
+  await store.generate()
+  expect(store.state.result).toMatchObject({ width: 100, height: 195 })
+  expect(ctx.rect).toHaveBeenCalledWith(0, 45, 100, 150)
+  expect(ctx.clip).toHaveBeenCalledTimes(1)
+  expect(draws[1].corners).toEqual([[100, 25], [100, 225], [0, 225], [0, 25]])
+  expect(ctx.fillRect).toHaveBeenLastCalledWith(25, 82, 38, 76)
+  expect(ctx.fillStyle).toBe('#25282D')
+  expect(ctx.setTransform).toHaveBeenLastCalledWith(1, 0, 0, 1, 0, 0)
+})
+
+test('exports each whole segment on demand with the same file settings and releases the previous result', async () => {
+  const { store, draws, unlink } = setup()
+  store.add(Array.from({ length: 10 }, (_, i) => photo(i, 1080, 2400)))
+  store.setLimit(20)
+  store.setFormat('jpg')
+  expect(store.layout().suggestedWidth).toBe(675)
+  expect(store.state.width).toBe(1080)
+  store.selectSegment(0)
+  expect(store.plan()).toEqual({ width: 1080, height: 12000, heights: Array(5).fill(2400) })
+  await store.generate()
+  expect(store.state.result).toMatchObject({ width: 1080, height: 12000, ok: true, format: 'jpg' })
+  expect(draws.map(({ path }) => path)).toEqual(store.state.items.slice(0, 5).map(({ path }) => path))
+  store.selectSegment(1)
+  expect(store.state.result).toBeNull()
+  expect(unlink).toHaveBeenCalledWith(expect.objectContaining({ filePath: 'result-0.jpeg' }))
+  await store.generate()
+  expect(draws.map(({ path }) => path)).toEqual(store.state.items.map(({ path }) => path))
+  expect(store.state.limitKB).toBe(20)
+  store.setGap(5)
+  expect(store.state.segment).toBeNull()
+  expect(store.state.result).toBeNull()
+})
+
+test('a stale screenshot analysis cannot change the new list and unreadable pixels keep manual editing available', async () => {
+  const { store, ctx } = setup()
+  store.add([photo(1), photo(2)])
+  const id = store.state.items[1].id
+  const pending = store.detect()
+  store.remove(id)
+  await pending
+  expect(store.state).toMatchObject({ scanning: false, items: [{ top: 0, bottom: 0 }] })
+  store.add([photo(3)])
+  ctx.getImageData.mockImplementation(() => { throw new Error('pixel read failed') })
+  await store.detect()
+  expect(store.state.notice).toContain('1 处需手调')
+  store.setCrop(store.state.items[0].id, 'bottom', 40)
+  expect(store.plan().height).toBe(760)
+  store.clearCrops()
+  expect(store.plan().height).toBe(800)
+})
+
+test('keeps the second segment and its masks after an encoding error or a denied album request', async () => {
+  const { store, ctx, encode, saveToAlbum } = setup()
+  store.add(Array.from({ length: 10 }, (_, i) => photo(i, 1080, 2400)))
+  const target = store.state.items[6]
+  store.addMask(target.id, { x: 0.25, y: 0.5 }, { x: 0.75, y: 1 })
+  store.selectSegment(1)
+  encode.mockImplementationOnce(({ fail }) => fail?.({ errMsg: 'encode failed' }))
+  await expect(store.generate()).rejects.toThrow('无法生成图片')
+  expect(store.state).toMatchObject({ segment: 1, result: null })
+  await store.generate()
+  expect(ctx.fillRect).toHaveBeenLastCalledWith(270, 3600, 540, 1200)
+  saveToAlbum.mockImplementationOnce(({ fail }) => fail?.({ errMsg: 'saveImageToPhotosAlbum:fail auth deny' }))
+  Object.assign(wx, { showModal: ({ fail }: WechatMiniprogram.ShowModalOption) => fail?.({ errMsg: 'cancel' }) })
+  await expect(store.save()).resolves.toBe('denied')
+  const result = store.state.result
+  expect(store.state.segment).toBe(1)
+  await expect(store.save()).resolves.toBe('saved')
+  expect(saveToAlbum).toHaveBeenLastCalledWith(expect.objectContaining({ filePath: result!.path }))
 })

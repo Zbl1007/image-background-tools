@@ -37,12 +37,15 @@ test('cutout download reads the error body written to a temporary file', async (
   const readFile = vi.fn(({ success }: WechatMiniprogram.ReadFileOption) => success?.({
     data: JSON.stringify({ error: { code: 'JOB_EXPIRED', message: '结果已过期，请重新处理。' } }), errMsg: 'readFile:ok',
   }))
-  Object.assign(wxMock, { getFileSystemManager: () => ({ readFile }) })
+  const unlink = vi.fn()
+  Object.assign(wxMock, { getFileSystemManager: () => ({ readFile, unlink }) })
 
   await expect(api.downloadMask('job1')).rejects.toMatchObject({
     code: 'JOB_EXPIRED', status: 410, message: '结果已过期，请重新处理。',
   })
   expect(readFile).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ filePath: 'error.json', encoding: 'utf8' }))
+  expect(unlink).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ filePath: 'error.json' }))
+  expect(readFile.mock.invocationCallOrder[0]).toBeLessThan(unlink.mock.invocationCallOrder[0])
 })
 
 test('cutout submission parses the job and deletion accepts an empty 204 response', async () => {

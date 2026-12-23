@@ -1,37 +1,58 @@
 <view class="privacy-page">
-  <view class="panel">
-    <view class="privacy-heading">哪些操作会上传文件</view>
-    <view class="note">点击「自动抠人像」时，照片会发到服务器。PDF 转换也需要把文件传到服务器。长图拼接、拼图、报名照导出和证件照换底色都在你的手机上完成。</view>
+  <view class="privacy-intro">
+    <view class="privacy-title">文件怎么处理</view>
+    <view>图片压缩与改尺寸、长图、拼图、证件照换底色和报名照导出都在手机上完成。自动抠人像和 PDF 转图片需要上传文件。</view>
   </view>
-
-  <view class="panel privacy-details">
+  <view class="privacy-group">
+    <view class="privacy-heading">本机处理与分享</view>
     <view class="privacy-item">
-      <view class="privacy-heading">抠图上传的照片</view>
-      <view class="note">照片暂存在服务器内存，抠图程序读取后就删除暂存副本。未读取的照片在 10 分钟后自动清理。</view>
+      <view class="privacy-row"><text>报名照要求</text><text class="privacy-time">本机识别</text></view>
+      <view>手机在本地识别你粘贴的要求。点击「分享规格」时，分享卡片使用固定示例图，只带宽高像素、图片格式、文件大小的 KB 上下限、构图方式和可选的底色。收件人自己选择照片。</view>
     </view>
     <view class="privacy-item">
-      <view class="privacy-heading">抠图蒙版</view>
-      <view class="note">服务器在内存中暂存抠图生成的蒙版。小程序下载后会请求删除，未删除的蒙版在 10 分钟后自动清理。</view>
+      <view class="privacy-row"><text>图片转 PDF</text><text class="privacy-time">本机组卷</text></view>
+      <view>从相册选择的图片在手机上排版、合成 PDF。点「转发 PDF」并在微信里选择收件人后，才会发出文件。</view>
+    </view>
+  </view>
+  <view class="privacy-group">
+    <view class="privacy-heading">自动抠人像</view>
+    <view class="privacy-item">
+      <view class="privacy-row"><text>抠图上传的照片</text><text class="privacy-time">读取后删除</text></view>
+      <view>点击「自动抠人像」才会上传。服务器将照片暂存在内存中，抠图程序读取后就删除暂存副本。未读取的照片在 10 分钟后自动清理。</view>
     </view>
     <view class="privacy-item">
-      <view class="privacy-heading">PDF 原文件</view>
-      <view class="note">PDF 暂存在服务器内存，上传后保留 30 分钟，解锁或转换会续期。最后一次转换完成后再保留 30 分钟。点「清除 PDF」可以提前删除。</view>
+      <view class="privacy-row"><text>抠图蒙版</text><text class="privacy-time">下载后请求删除</text></view>
+      <view>蒙版记录人像轮廓。小程序下载后会请求服务器删除蒙版，留在服务器内存中的蒙版会在 10 分钟后自动清理。</view>
+    </view>
+  </view>
+  <view class="privacy-group">
+    <view class="privacy-heading">PDF 转图片</view>
+    <view class="privacy-item">
+      <view class="privacy-row"><text>PDF 原文件</text><text class="privacy-time">可提前清除</text></view>
+      <view>从聊天记录选取后，PDF 会上传到服务器内存，保留 30 分钟。解锁或转换会续期，最后一次转换完成后再保留 30 分钟。点「清除 PDF」可提前删除。</view>
     </view>
     <view class="privacy-item">
-      <view class="privacy-heading">PDF 输出图片</view>
-      <view class="note">单页图片和长图在服务器内存中保留 30 分钟，到期自动清理。保存到相册的图片留在你的手机上。</view>
+      <view class="privacy-row"><text>看图选页</text><text class="privacy-time">按组获取预览</text></view>
+      <view>打开「看图选页」后，手机向服务器请求当前一组页面的小图。切换分组或退出选页时，小程序会清理这组临时预览图。</view>
     </view>
     <view class="privacy-item">
-      <view class="privacy-heading">PDF 密码</view>
-      <view class="note">密码只暂存在服务器内存中，用于打开加密 PDF，随原文件一起删除。</view>
+      <view class="privacy-row"><text>PDF 输出图片</text><text class="privacy-time">保留 30 分钟</text></view>
+      <view>单页图片、长图和缩略图在服务器内存中暂存，到期自动清理。保存到相册的图片留在你的手机上。</view>
     </view>
     <view class="privacy-item">
-      <view class="privacy-heading">使用额度</view>
-      <view class="note">服务器在内存里用一个根据微信身份生成的编号统计使用次数。额度每天北京时间 0 点重置，昨天的计数再保留 1 小时，用于退还跨天任务的额度。</view>
+      <view class="privacy-row"><text>PDF 密码</text><text class="privacy-time">随原文件删除</text></view>
+      <view>密码暂存在服务器内存中，用于打开加密 PDF。</view>
+    </view>
+  </view>
+  <view class="privacy-group">
+    <view class="privacy-heading">服务记录</view>
+    <view class="privacy-item">
+      <view class="privacy-row"><text>使用额度</text><text class="privacy-time">北京时间 0 点重置</text></view>
+      <view>服务器在内存里用一个根据微信身份生成的编号统计使用次数。前一天的计数再保留 1 小时，用于退还跨天任务的额度。</view>
     </view>
     <view class="privacy-item">
-      <view class="privacy-heading">访问日志</view>
-      <view class="note">服务默认关闭逐条访问日志，运行日志输出到服务容器。访问记录仅限请求方式、接口类型、处理状态、耗时和数据大小，省略用户编号、文件名和 IP 地址。</view>
+      <view class="privacy-row">访问日志</view>
+      <view>服务默认关闭逐条访问日志，运行日志输出到服务容器。访问记录仅限请求方式、接口类型、处理状态、耗时和数据大小，省略用户编号、文件名和 IP 地址。</view>
     </view>
   </view>
 </view>

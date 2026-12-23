@@ -1,22 +1,23 @@
 .privacy-mask {
   z-index: 20;
   box-sizing: border-box;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 40rpx;
 }
 
 .privacy-dialog {
   box-sizing: border-box;
   width: 100%;
-  max-width: 640rpx;
-  padding: 32rpx;
+  max-height: 94vh;
+  overflow-y: auto;
+  padding: 40rpx 36rpx calc(32rpx + env(safe-area-inset-bottom));
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 
 .privacy-title {
   margin-bottom: 16rpx;
-  font-size: 34rpx;
-  font-weight: 700;
+  font-size: 38rpx;
+  font-weight: 600;
 }
 
 .privacy-summary {
@@ -24,7 +25,16 @@
 }
 
 .privacy-retention {
-  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.privacy-kind {
+  margin: 22rpx 0 6rpx;
+  color: var(--ink);
+  font-size: 28rpx;
+  font-weight: 600;
 }
 
 .privacy-contract {

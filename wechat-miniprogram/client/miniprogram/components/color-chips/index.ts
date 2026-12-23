@@ -1,4 +1,10 @@
-import { parseHex, PRESET_COLORS } from '../../core/color'
+import { hexToRgb, parseHex, PRESET_COLORS } from '../../core/color'
+
+const presets = PRESET_COLORS.map((preset) => {
+  const [red, green, blue] = hexToRgb(preset.hex)
+  const light = 0.299 * red + 0.587 * green + 0.114 * blue > 160
+  return { ...preset, light }
+})
 
 Component({
   options: { styleIsolation: 'apply-shared' },
@@ -7,8 +13,9 @@ Component({
     showCustom: { type: Boolean, value: true },
   },
   data: {
-    presets: PRESET_COLORS,
+    presets,
     selectedHex: '#FFFFFF',
+    showInput: false,
     customInput: '',
     error: '',
   },
@@ -16,13 +23,16 @@ Component({
     value(value: string) {
       const hex = parseHex(value) ?? ''
       const isPreset = PRESET_COLORS.some((preset) => preset.hex === hex)
-      this.setData({ selectedHex: hex, customInput: isPreset ? '' : hex, error: '' })
+      this.setData({ selectedHex: hex, showInput: !isPreset, customInput: isPreset ? '' : hex, error: '' })
     },
   },
   methods: {
+    toggleInput() {
+      this.setData({ showInput: !this.data.showInput, error: '' })
+    },
     selectPreset(event: WechatMiniprogram.BaseEvent) {
       const hex: string = event.currentTarget.dataset.hex
-      this.setData({ customInput: '', error: '' })
+      this.setData({ showInput: false, customInput: '', error: '' })
       this.triggerEvent('change', { hex })
     },
     editCustom(event: WechatMiniprogram.Input) {

@@ -1,7 +1,12 @@
-import { SIZE_PRESETS } from '../../core/fit'
+import { describeSpec, type PhotoSpec } from '../../core/photo-spec'
 import { releaseTempFile } from '../../services/temp-files'
-import { cutoutStore } from '../cutout/store'
-import { exportStore, type ExportState } from './store'
+import { cutoutStore, type CutoutState } from '../cutout/store'
+import { batchChoices, printDetails, readRequirements, sizePresets } from './options'
+import { exportStore, type ExportDraft, type ExportState } from './store'
+
+type Photo = NonNullable<CutoutState['photo']>
+// Drafts are tied to this selection only. A reused temp path is not an identity.
+const drafts = new WeakMap<Photo, ExportDraft>()
 
 interface Preview {
   key: string
@@ -12,7 +17,9 @@ interface Preview {
 interface ExportPage {
   visible: boolean
   canvasReady: boolean
-  lastLimitKB: number
+  photo: Photo | null
+  pendingSpec?: Partial<PhotoSpec>
+  batchKey?: string
   preview?: Preview
   unsubscribe?: () => void
 }
@@ -20,13 +27,6 @@ interface ExportPage {
 const STAGE_RATIO = 8 / 5
 const PREVIEW_PERCENT = 92
 const KB_PRESETS = [20, 50, 100, 200]
-const presets = [
-  ...SIZE_PRESETS.map((preset) => ({
-    id: preset.id,
-    label: 'label' in preset ? preset.label : `${preset.w} × ${preset.h} px`,
-  })),
-  { id: 'custom', label: '自定义像素' },
-]
 const formats = [
   { value: 'jpg', label: 'JPG' },
   { value: 'png', label: 'PNG' },
@@ -46,15 +46,29 @@ function releasePreview(page: ExportPage): void {
 Page({
   data: {
     ...exportStore.state,
-    presets,
+    presets: sizePresets(null),
     formats,
     fits,
     kbPresets: KB_PRESETS,
     presetIndex: 0,
     hasSource: false,
+    hasMask: false,
     canGenerate: false,
-    showCrop: false,
-    limitEnabled: false,
+    canRetryJpg: false,
+    canShare: false,
+    showRequirements: false,
+    requirementSummary: '',
+    warnings: [] as string[],
+    extra: '',
+    sizes: [] as ReturnType<typeof batchChoices>['sizes'],
+    colors: [] as ReturnType<typeof batchChoices>['colors'],
+    savedCount: 0,
+    printSummary: '',
+    printError: '',
+    enlarged: false,
+    canPrint: false,
+    showFit: false,
+    cropAxis: '',
     compositionNote: '',
     sizeError: '',
     validationError: '',
@@ -69,11 +83,27 @@ Page({
   },
   exportPage: undefined as ExportPage | undefined,
 
-  onLoad() {
-    const page: ExportPage = { visible: false, canvasReady: false, lastLimitKB: 200 }
+  onLoad(options = {} as Record<string, string | undefined>) {
+    const specOnly = options.mode === 'spec'
+    const photo = specOnly ? null : cutoutStore.state.photo
+    const page: ExportPage = { visible: false, canvasReady: false, photo }
     this.exportPage = page
-    exportStore.setSource(cutoutStore.state.photo ? cutoutStore.exportSource() : null)
+    const spec = photo && cutoutStore.consumeSpec()
+    const draft = photo && !spec ? drafts.get(photo) : undefined
+    exportStore.setSource(photo ? cutoutStore.exportSource() : null, draft, specOnly)
+    if (spec) exportStore.applySpec(spec)
+    if (specOnly) wx.setNavigationBarTitle({ title: '制作报名照规格' })
+    this.setData({ presets: sizePresets(photo) })
     page.unsubscribe = exportStore.subscribe((state) => this.showState(state))
+  },
+
+  onShareAppMessage() {
+    const code = exportStore.specCode
+    return {
+      title: code ? describeSpec(exportStore.state) : '底色：证件照换底色、长图拼接、拼图、PDF 转图片',
+      path: code ? `/pages/cutout/index?spec=${code}` : '/pages/cutout/index',
+      imageUrl: '/assets/portrait.jpg',
+    }
   },
 
   onShow() {
@@ -90,12 +120,14 @@ Page({
     page.canvasReady = false
     if (!page.preview?.path) releasePreview(page)
     if (exportStore.state.generating) exportStore.clearResult()
+    exportStore.stopBatch()
   },
 
   onUnload() {
     const page = this.exportPage
     this.exportPage = undefined
     if (!page) return
+    if (page.photo) drafts.set(page.photo, exportStore.draft)
     page.unsubscribe?.()
     releasePreview(page)
     exportStore.setSource(null)
@@ -113,13 +145,21 @@ Page({
     if (!page?.visible) return
     const validationError = exportStore.validationError
     const sizeError = exportStore.sizeError
+    const canRender = page.canvasReady && exportStore.hasSource && !state.generating && !state.batching
+    const print = page.photo && this.data.extra === 'print' ? printDetails(state, page.photo) : undefined
     this.setData({
       ...state,
-      presetIndex: presets.findIndex(({ id }) => id === state.preset),
+      ...print,
+      presetIndex: Math.max(0, this.data.presets.findIndex(({ id }) => id === state.preset)),
       hasSource: exportStore.hasSource,
-      canGenerate: page.canvasReady && !validationError && !state.generating,
-      showCrop: state.fit === 'cover' && exportStore.hasRatioMismatch,
-      limitEnabled: state.limitKB !== null,
+      hasMask: exportStore.hasMask,
+      canGenerate: canRender && !validationError,
+      canPrint: canRender && Boolean(print?.printSummary),
+      canRetryJpg: exportStore.canRetryJpg,
+      canShare: Boolean(exportStore.specCode),
+      savedCount: state.batch.filter(item => item.status === '已保存').length,
+      showFit: state.specOnly || exportStore.hasRatioMismatch,
+      cropAxis: exportStore.cropAxis,
       compositionNote: exportStore.compositionNote,
       sizeError: sizeError ?? '',
       validationError: validationError ?? '',
@@ -127,9 +167,10 @@ Page({
       saved: false,
     })
     this.updatePreview(page, state)
+    if (this.data.extra === 'batch') this.prepareBatch(page)
   },
 
-  updatePreview(page: ExportPage, { width, height, fit, cropX, cropY }: ExportState) {
+  updatePreview(page: ExportPage, { width, height, fit, cropX, cropY, color }: ExportState) {
     if (!exportStore.hasSource || exportStore.sizeError) {
       releasePreview(page)
       this.setData({ previewPath: '', previewError: '' })
@@ -137,7 +178,7 @@ Page({
     }
     if (!page.canvasReady) return
 
-    const key = JSON.stringify([width, height, fit, cropX, cropY])
+    const key = JSON.stringify([width, height, fit, cropX, cropY, color])
     if (page.preview?.key === key) return
     releasePreview(page)
     const preview: Preview = { key }
@@ -178,7 +219,7 @@ Page({
   },
 
   changePreset(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
-    const preset = presets[Number(event.detail.value)]
+    const preset = this.data.presets[Number(event.detail.value)]
     if (preset) exportStore.setPreset(preset.id)
   },
 
@@ -212,36 +253,113 @@ Page({
     exportStore.setCrop(exportStore.state.cropX, event.detail.value / 100)
   },
 
-  toggleLimit(event: WechatMiniprogram.CustomEvent<{ value: boolean }>) {
-    const page = this.exportPage
-    if (!page) return
-    page.lastLimitKB = exportStore.state.limitKB ?? page.lastLimitKB
-    exportStore.setLimit(event.detail.value ? page.lastLimitKB : null)
+  changeMin(event: WechatMiniprogram.Input) {
+    exportStore.setMin(event.detail.value ? Number(event.detail.value) : null)
   },
 
   changeLimit(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
-    exportStore.setLimit(Number(event.detail.value))
+    exportStore.setLimit(event.detail.value ? Number(event.detail.value) : null)
   },
 
   chooseLimit(event: WechatMiniprogram.BaseEvent) {
     const limit = Number(event.currentTarget.dataset.kb)
-    if (KB_PRESETS.includes(limit)) exportStore.setLimit(limit)
+    if (KB_PRESETS.includes(limit)) exportStore.setLimit(exportStore.state.limitKB === limit ? null : limit)
+  },
+
+  toggleRequirements() {
+    if (this.exportPage) this.exportPage.pendingSpec = undefined
+    this.setData({ showRequirements: !this.data.showRequirements, requirementSummary: '', warnings: [] })
+  },
+
+  editRequirements(event: WechatMiniprogram.Input) {
+    if (!this.exportPage) return
+    const { values, summary, warnings, blocked } = readRequirements(event.detail.value)
+    this.exportPage.pendingSpec = !blocked && summary ? values : undefined
+    this.setData({ requirementSummary: blocked ? '' : summary, warnings })
+  },
+
+  applyRequirements() {
+    const spec = this.exportPage?.pendingSpec
+    if (!spec) return
+    if (spec.color && exportStore.hasSource) cutoutStore.setColor(spec.color)
+    exportStore.applySpec(spec)
+    this.toggleRequirements()
+  },
+
+  toggleColor(event: WechatMiniprogram.CustomEvent<{ value: boolean }>) {
+    if (this.data.specOnly) exportStore.applySpec({ color: event.detail.value ? '#FFFFFF' : null })
+  },
+
+  changeColor(event: WechatMiniprogram.CustomEvent<{ hex: string }>) {
+    const color = event.detail.hex
+    if (exportStore.hasMask) cutoutStore.setColor(color)
+    exportStore.applySpec({ color })
+  },
+
+  toggleExtra(event: WechatMiniprogram.BaseEvent) {
+    const page = this.exportPage
+    if (!page?.photo || this.data.batching) return
+    if (exportStore.state.generating) exportStore.clearResult()
+    const { value } = event.currentTarget.dataset
+    this.setData({ extra: value === this.data.extra ? '' : value })
+    this.showState(exportStore.state)
+  },
+
+  prepareBatch(page: ExportPage) {
+    const key = JSON.stringify(exportStore.draft)
+    if (key === page.batchKey) return
+    page.batchKey = key
+    this.setData(batchChoices(exportStore.draft, exportStore.hasMask, cutoutStore.state.color))
+    this.updateBatch()
+  },
+
+  toggleChoice(event: WechatMiniprogram.BaseEvent) {
+    if (this.data.batching) return
+    const { group, index } = event.currentTarget.dataset
+    if (group !== 'sizes' && group !== 'colors') return
+    const choices = group === 'sizes' ? this.data.sizes : this.data.colors
+    this.setData({ [group]: choices.map((item, i) => i === Number(index) ? { ...item, selected: !item.selected } : item) })
+    this.updateBatch()
+  },
+
+  updateBatch() {
+    const sizes = this.data.sizes.filter(item => item.selected)
+    const colors = this.data.colors.filter(item => item.selected).map(item => item.hex)
+    exportStore.setBatch(sizes, colors)
+  },
+
+  saveBatch() {
+    if (this.data.canGenerate && !this.data.saving) return exportStore.saveBatch()
+  },
+
+  stopBatch() {
+    exportStore.stopBatch()
+  },
+
+  generatePrint() {
+    return this.generate('print')
+  },
+
+  retryJpg() {
+    return this.generate('retry')
   },
 
   generatePhoto() {
-    return this.generate(false)
+    return this.generate('photo')
   },
 
   generateTransparent() {
-    return this.generate(true)
+    return this.generate('transparent')
   },
 
-  async generate(transparent: boolean) {
+  async generate(mode: 'photo' | 'transparent' | 'retry' | 'print') {
     const page = this.exportPage
-    if (!page?.visible || !this.data.canGenerate || this.data.saving) return
+    if (!page?.visible || this.data.saving || !(mode === 'print' ? this.data.canPrint : this.data.canGenerate)) return
     this.setData({ saveError: '' })
     try {
-      await exportStore.generate(transparent)
+      if (mode === 'print') await exportStore.generatePrint()
+      else if (mode === 'retry') await exportStore.retryJpg()
+      else await exportStore.generate(mode === 'transparent')
     } catch (error) {
       if (this.exportPage === page) {
         this.setData({ actionError: error instanceof Error ? error.message : '无法生成图片，请重试。' })

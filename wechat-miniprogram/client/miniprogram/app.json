@@ -5,6 +5,7 @@
     "pages/collage/index",
     "pages/pdf/index",
     "pages/export/index",
+    "pages/resize/index",
     "pages/privacy/index"
   ],
   "usingComponents": {

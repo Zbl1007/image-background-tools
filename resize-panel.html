@@ -1,0 +1,59 @@
+<section id="resizePanel" role="tabpanel" aria-labelledby="resizeTab" hidden>
+  <div class="workbench">
+    <div class="preview" id="resizeDrop">
+      <div class="toolbar">
+        <button class="import-btn" type="button" id="resizeChoose"><i data-icon="plus"></i><span>导入图片</span></button>
+        <span class="small-note" id="resizeInfo">可拖入或粘贴一张图片</span>
+      </div>
+      <div class="resize-stage">
+        <img id="resizeImage" alt="压缩前原图" src="{{sample}}">
+      </div>
+      <p id="resizeCaption" class="small-note">示例照片</p>
+    </div>
+    <aside class="settings" aria-label="压缩与改尺寸">
+      <div class="adjustments">
+        <section>
+          <div class="section-heading"><h2>输出尺寸</h2><button class="text-btn" type="button" data-resize-scale="100">恢复原尺寸</button></div>
+          <div class="export-fields">
+            <div class="dimension-inputs">
+              <label>宽<input id="resizeWidth" type="number" min="1" max="16384" aria-label="压缩宽度">px</label>
+              <label class="ratio-lock" title="锁定当前宽高比例"><input id="resizeLock" type="checkbox" checked aria-label="锁定当前宽高比例"><i data-icon="link-2"></i><i data-icon="unlink-2"></i></label>
+              <label>高<input id="resizeHeight" type="number" min="1" max="16384" aria-label="压缩高度">px</label>
+            </div>
+            <div class="size-bounds">
+              <button type="button" class="secondary" data-resize-scale="50">缩至 50%</button>
+              <button type="button" class="secondary" data-resize-scale="75">缩至 75%</button>
+            </div>
+            <p id="resizeWarning" class="small-note" hidden>宽高独立调整，图片可能变形。</p>
+          </div>
+        </section>
+        <section>
+          <div class="section-heading"><h2>格式与文件大小</h2></div>
+          <div class="export-fields">
+            <div class="format-options" role="group" aria-label="压缩格式">
+              <label><input type="radio" name="resizeFormat" value="jpeg" checked><span>JPG</span></label>
+              <label><input type="radio" name="resizeFormat" value="png"><span>PNG</span></label>
+            </div>
+            <p class="small-note" id="resizeNote"></p>
+            <div class="size-bounds">
+              <label class="kb-input">下限<input id="resizeMin" type="number" placeholder="选填" min="1" max="100000" aria-label="压缩大小下限 KB">KB</label>
+              <label class="kb-input">上限<input id="resizeMax" type="number" value="200" placeholder="选填" min="1" max="100000" aria-label="压缩大小上限 KB">KB</label>
+            </div>
+            <div class="kb-presets" aria-label="压缩大小上限快捷值">
+              <button type="button" data-resize-kb="20">20 KB</button><button type="button" data-resize-kb="50">50 KB</button>
+              <button type="button" data-resize-kb="100">100 KB</button><button type="button" data-resize-kb="200">200 KB</button>
+            </div>
+            <div class="section-heading"><span class="small-note">1 KB = 1000 字节</span><button type="button" class="text-btn" id="resizeUnlimited">取消大小限制</button></div>
+          </div>
+        </section>
+        <div class="resize-scene"><!-- scene:resize --></div>
+      </div>
+      <div class="export-actions">
+        <p class="field-error" id="resizeError" role="alert" hidden></p>
+        <p id="resizeStatus" class="small-note" role="status"></p>
+        <button type="button" id="resizeGenerate" class="primary" disabled><i data-icon="download"></i>生成并检查</button>
+      </div>
+    </aside>
+  </div>
+  <input id="resizeFile" type="file" accept="image/*" hidden>
+</section>

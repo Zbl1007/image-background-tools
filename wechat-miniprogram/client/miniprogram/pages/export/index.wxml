@@ -1,152 +1,178 @@
-<view class="export-page">
-  <stage empty="{{!hasSource}}" ratio="8/5">
-    <view class="stage-empty export-empty" slot="empty">
-      <text class="stage-empty-title">暂无照片</text>
-      <text>请返回证件照页选择照片。</text>
-      <navigator class="btn-secondary" url="/pages/cutout/index" open-type="switchTab">返回证件照</navigator>
-    </view>
-    <view class="export-stage-content">
-      <image
-        wx:if="{{previewPath}}"
-        class="export-preview"
-        style="width: {{previewWidth}}%; height: {{previewHeight}}%;"
-        src="{{previewPath}}"
-        mode="scaleToFill"
-        aria-label="导出构图预览"
-      />
-      <text wx:elif="{{sizeError}}">请填写有效的输出尺寸</text>
-      <text wx:elif="{{previewError}}">{{previewError}}</text>
-      <text wx:else>正在生成构图预览…</text>
-    </view>
-  </stage>
+<stage wx:if="{{!specOnly}}" empty="{{!hasSource}}" ratio="8/5">
+  <view class="stage-empty export-empty" slot="empty">
+    <text class="stage-empty-title">暂无照片</text>
+    <navigator class="btn-secondary" url="/pages/cutout/index" open-type="switchTab">返回证件照选照片</navigator>
+  </view>
+  <view class="export-stage-content">
+    <image wx:if="{{previewPath}}" class="export-preview" style="width: {{previewWidth}}%; height: {{previewHeight}}%;"
+      src="{{previewPath}}" mode="scaleToFill" aria-label="导出构图预览" />
+    <text wx:elif="{{sizeError}}">请填写有效的输出尺寸</text>
+    <text wx:elif="{{previewError}}" class="error-text">{{previewError}}</text>
+    <text wx:else>正在生成构图预览…</text>
+  </view>
+</stage>
 
-  <block wx:if="{{hasSource}}">
-    <view wx:if="{{compositionNote}}" class="export-preview-caption">
-      <text class="export-preview-size">{{width}} × {{height}} px</text>
-      <text class="note">{{compositionNote}}</text>
-    </view>
-
-    <view class="panel export-form">
-      <view class="export-field">
-        <text class="export-label">图片格式</text>
-        <view class="export-segments" aria-label="图片格式">
-          <button
-            wx:for="{{formats}}"
-            wx:key="value"
-            class="btn-secondary export-option {{format === item.value ? 'export-option-selected' : ''}}"
-            aria-pressed="{{format === item.value}}"
-            data-value="{{item.value}}"
-            bindtap="changeFormat"
-          >{{item.label}}</button>
-        </view>
+<block wx:if="{{hasSource || specOnly}}">
+  <view class="panel export-form">
+    <view class="export-field export-spec">
+      <view class="export-row">
+        <button class="btn-text" aria-expanded="{{showRequirements}}" bindtap="toggleRequirements">{{showRequirements ? '收起要求' : '粘贴报名要求或规格码'}}</button>
+        <button wx:if="{{hasSource}}" class="btn-text" open-type="share" disabled="{{!canShare}}">分享规格</button>
       </view>
-
-      <view class="export-field">
-        <view class="export-row">
-          <text class="export-label">输出尺寸</text>
-          <picker mode="selector" range="{{presets}}" range-key="label" value="{{presetIndex}}" bindchange="changePreset">
-            <view class="export-picker">{{presets[presetIndex].label}}</view>
-          </picker>
+      <block wx:if="{{showRequirements}}">
+        <textarea class="requirements-input" aria-label="报名要求或规格码" maxlength="2000" bindinput="editRequirements"
+          placeholder="例如：白底证件照，295 × 413，JPG，10–20 KB" />
+        <text wx:for="{{warnings}}" wx:key="*this" class="error-text">{{item}}</text>
+        <view wx:if="{{requirementSummary}}" class="export-row">
+          <text class="recognition">{{requirementSummary}}</text>
+          <button class="btn-secondary apply-spec" bindtap="applyRequirements">应用要求</button>
         </view>
-        <view class="export-dimensions">
-          <label class="export-dimension" for="export-width">
-            <text class="note">宽度（px）</text>
-            <input id="export-width" class="export-input" type="number" value="{{width || ''}}" bindinput="changeWidth" />
-          </label>
-          <label class="export-dimension" for="export-height">
-            <text class="note">高度（px）</text>
-            <input id="export-height" class="export-input" type="number" value="{{height || ''}}" bindinput="changeHeight" />
-          </label>
-        </view>
-        <label class="export-row" for="export-lock">
-          <text>锁定当前宽高比例</text>
-          <switch id="export-lock" checked="{{lockRatio}}" color="#245FB0" bindchange="changeLock" />
+        <text class="note">只在本机识别，未识别的项目保持当前设置。</text>
+      </block>
+    </view>
+    <view class="export-field">
+      <view class="export-row">
+        <text class="export-label">输出尺寸</text>
+        <picker mode="selector" range="{{presets}}" range-key="label" value="{{presetIndex}}" bindchange="changePreset">
+          <view class="export-picker">{{presets[presetIndex].label}}</view>
+        </picker>
+      </view>
+      <view class="export-row">
+        <label class="export-dimension" for="export-width">
+          <text class="note">宽</text>
+          <input id="export-width" class="export-input" type="number" value="{{width || ''}}" aria-label="宽度（像素）" bindinput="changeWidth" />
+          <text class="note">px</text>
+        </label>
+        <text class="note">×</text>
+        <label class="export-dimension" for="export-height">
+          <text class="note">高</text>
+          <input id="export-height" class="export-input" type="number" value="{{height || ''}}" aria-label="高度（像素）" bindinput="changeHeight" />
+          <text class="note">px</text>
         </label>
       </view>
+      <label class="export-row export-switch" for="export-lock">
+        <text>锁定当前宽高比例</text>
+        <switch id="export-lock" checked="{{lockRatio}}" color="#245FB0" bindchange="changeLock" />
+      </label>
+      <view wx:if="{{showFit}}" class="segments" aria-label="构图方式">
+        <button wx:for="{{fits}}" wx:key="value" class="segment {{fit === item.value ? 'is-selected' : ''}}"
+          aria-pressed="{{fit === item.value}}" data-value="{{item.value}}" bindtap="changeFit">{{item.label}}</button>
+      </view>
+      <view wx:if="{{cropAxis === 'x'}}" class="export-row export-crop">
+        <text>左右位置</text>
+        <slider min="0" max="100" step="1" value="{{cropX * 100}}" activeColor="#245FB0" backgroundColor="#DCE0E5"
+          block-size="20" aria-label="左右裁剪位置" bindchange="changeCropX" />
+      </view>
+      <view wx:elif="{{cropAxis === 'y'}}" class="export-row export-crop">
+        <text>上下位置</text>
+        <slider min="0" max="100" step="1" value="{{cropY * 100}}" activeColor="#245FB0" backgroundColor="#DCE0E5"
+          block-size="20" aria-label="上下裁剪位置" bindchange="changeCropY" />
+      </view>
+      <text wx:if="{{compositionNote}}" class="note">{{compositionNote}}</text>
+    </view>
 
-      <view class="export-field">
-        <text class="export-label">比例不一致时</text>
-        <view class="export-segments" aria-label="比例不一致时的构图方式">
-          <button
-            wx:for="{{fits}}"
-            wx:key="value"
-            class="btn-secondary export-option {{fit === item.value ? 'export-option-selected' : ''}}"
-            aria-pressed="{{fit === item.value}}"
-            data-value="{{item.value}}"
-            bindtap="changeFit"
-          >{{item.label}}</button>
+    <view class="export-row export-field">
+      <text class="export-label">图片格式</text>
+      <view class="segments export-formats" aria-label="图片格式">
+        <button wx:for="{{formats}}" wx:key="value" class="segment {{format === item.value ? 'is-selected' : ''}}"
+          aria-pressed="{{format === item.value}}" data-value="{{item.value}}" bindtap="changeFormat">{{item.label}}</button>
+      </view>
+    </view>
+
+    <view class="export-field">
+      <view class="export-row">
+        <text class="export-label">文件大小</text>
+        <text class="note">留空不限 · 1 KB = 1000 字节</text>
+      </view>
+      <view class="export-row">
+        <label class="export-dimension" for="export-min">
+          <text class="note">下限</text>
+          <input id="export-min" class="export-input" type="number" value="{{minKB === null ? '' : minKB}}" aria-label="文件大小下限 KB" bindinput="changeMin" />
+          <text class="note">KB</text>
+        </label>
+        <text class="note">至</text>
+        <label class="export-dimension" for="export-limit">
+          <text class="note">上限</text>
+          <input id="export-limit" class="export-input" type="number" value="{{limitKB === null ? '' : limitKB}}" aria-label="文件大小上限 KB" bindinput="changeLimit" />
+          <text class="note">KB</text>
+        </label>
+      </view>
+      <view class="segments" aria-label="文件上限快捷值">
+        <button wx:for="{{kbPresets}}" wx:key="*this" class="segment {{limitKB === item ? 'is-selected' : ''}}"
+          aria-pressed="{{limitKB === item}}" data-kb="{{item}}" bindtap="chooseLimit">≤ {{item}} KB</button>
+      </view>
+      <text wx:if="{{limitKB && hasSource}}" class="note">{{format === 'jpg' ? 'JPG 自动调整画质，保留指定像素。' : 'PNG 保持无损。超限时可改用 JPG 或减少像素。'}}</text>
+    </view>
+
+    <view wx:if="{{specOnly || hasMask || color}}" class="export-field">
+      <label wx:if="{{specOnly}}" class="export-row export-switch" for="spec-color">
+        <text class="export-label">指定底色</text>
+        <switch id="spec-color" checked="{{!!color}}" color="#245FB0" bindchange="toggleColor" />
+      </label>
+      <color-chips wx:if="{{hasMask || (specOnly && color)}}" value="{{color || '#FFFFFF'}}" bindchange="changeColor" />
+      <text wx:elif="{{color}}" class="note">要求底色 {{color}}。本次保留原照，若需换底，请返回证件照页先抠人像。</text>
+    </view>
+    <view wx:if="{{hasSource}}" class="export-field">
+      <view class="segments" aria-label="输出方式">
+        <button class="segment {{!extra ? 'is-selected' : ''}}" data-value="" bindtap="toggleExtra">单张</button>
+        <button class="segment {{extra === 'batch' ? 'is-selected' : ''}}" data-value="batch" bindtap="toggleExtra">多版本</button>
+        <button class="segment {{extra === 'print' ? 'is-selected' : ''}}" data-value="print" bindtap="toggleExtra">六寸排版</button>
+      </view>
+      <block wx:if="{{extra === 'batch'}}">
+        <text class="export-label">尺寸（可多选）</text>
+        <view class="batch-choices">
+          <button wx:for="{{sizes}}" wx:key="label" class="batch-choice {{item.selected ? 'chosen' : ''}}" disabled="{{batching}}"
+            data-group="sizes" data-index="{{index}}" aria-pressed="{{item.selected}}" bindtap="toggleChoice">{{item.label}}</button>
         </view>
-        <view wx:if="{{showCrop}}" class="export-crop">
-          <view class="export-row">
-            <text>左右位置</text>
-            <slider
-              min="0" max="100" step="1" value="{{cropX * 100}}"
-              activeColor="#245FB0" backgroundColor="#DCE0E5" block-size="20"
-              aria-label="左右裁剪位置" bindchange="changeCropX"
-            />
+        <block wx:if="{{hasMask}}">
+          <text class="export-label">底色（可多选）</text>
+          <view class="batch-choices">
+            <button wx:for="{{colors}}" wx:key="hex" class="batch-choice {{item.selected ? 'chosen' : ''}}" disabled="{{batching}}"
+              data-group="colors" data-index="{{index}}" aria-pressed="{{item.selected}}" bindtap="toggleChoice">
+              <view class="batch-swatch" style="background-color: {{item.hex}};" />{{item.label}}
+            </button>
           </view>
-          <view class="export-row">
-            <text>上下位置</text>
-            <slider
-              min="0" max="100" step="1" value="{{cropY * 100}}"
-              activeColor="#245FB0" backgroundColor="#DCE0E5" block-size="20"
-              aria-label="上下裁剪位置" bindchange="changeCropY"
-            />
-          </view>
+        </block>
+        <text wx:else class="note">当前使用原照，需更换底色时请先抠人像。</text>
+        <text wx:if="{{!batch.length}}" class="note">请选择尺寸和底色。</text>
+        <view wx:for="{{batch}}" wx:key="label" class="batch-item">
+          <view class="export-row"><text>{{item.label}}</text><text class="note">{{item.status}}</text></view>
+          <text wx:if="{{item.error}}" class="error-text">{{item.error}}</text>
         </view>
-      </view>
-
-      <view class="export-field">
-        <label class="export-row" for="export-limit-toggle">
-          <text class="export-label">限制文件大小</text>
-          <switch id="export-limit-toggle" checked="{{limitEnabled}}" color="#245FB0" bindchange="toggleLimit" />
-        </label>
-        <label wx:if="{{limitEnabled}}" class="export-limit-input" for="export-limit">
-          <input
-            id="export-limit"
-            class="export-input"
-            type="number"
-            value="{{limitKB || ''}}"
-            aria-label="文件大小上限 KB"
-            bindinput="changeLimit"
-          />
-          <text>KB 以内</text>
-        </label>
-        <view class="export-segments" aria-label="文件大小快捷值">
-          <button
-            wx:for="{{kbPresets}}"
-            wx:key="*this"
-            class="btn-secondary export-option export-kb-option {{limitKB === item ? 'export-option-selected' : ''}}"
-            aria-pressed="{{limitKB === item}}"
-            data-kb="{{item}}"
-            bindtap="chooseLimit"
-          >{{item}} KB</button>
-        </view>
-        <text class="note export-kb-note">{{format === 'jpg' ? 'JPG 自动调整画质，保留指定像素。' : 'PNG 保持无损；若超出上限，可改选 JPG 或减少像素。'}}1 KB = 1000 字节。</text>
-      </view>
+      </block>
+      <block wx:elif="{{extra === 'print'}}">
+        <text class="export-label">六寸相纸 · 1800 × 1200 px · JPG</text>
+        <text wx:if="{{printSummary}}">{{printSummary}}</text>
+        <text class="note">按 300 ppi 排版，独立于电子版的文件大小要求。按六寸满幅冲印，关闭自动裁切和缩放。</text>
+        <text wx:if="{{enlarged}}" class="note">当前照片需要放大，请查看大图检查清晰度。</text>
+        <text wx:if="{{printError}}" class="error-text">{{printError}}</text>
+      </block>
     </view>
+  </view>
 
-    <view class="export-actions">
-      <text wx:if="{{validationError || actionError}}" class="error-text">{{validationError || actionError}}</text>
-      <text wx:if="{{saved}}" class="note">已保存到相册。</text>
+  <view class="export-actions">
+    <text wx:if="{{(extra !== 'print' && validationError) || actionError}}" class="error-text">{{actionError || validationError}}</text>
+    <text wx:if="{{saved}}" class="note">已保存到相册。</text>
+    <block wx:if="{{specOnly}}">
+      <text class="note">只分享报名要求，收件人自行选择照片。</text>
+      <button class="btn-primary" open-type="share" disabled="{{!canShare}}">分享规格</button>
+    </block>
+    <view wx:elif="{{extra === 'batch'}}" class="export-row">
+      <text>已保存 {{savedCount}} / {{batch.length}}</text>
+      <button wx:if="{{batching}}" class="btn-secondary" bindtap="stopBatch">停止</button>
+      <button wx:else class="btn-primary" disabled="{{!canGenerate || saving || savedCount === batch.length}}" bindtap="saveBatch">{{savedCount ? '保存未完成项' : '检查并保存到相册'}}</button>
+    </view>
+    <button wx:elif="{{extra === 'print'}}" class="btn-primary" disabled="{{!canPrint || saving}}" bindtap="generatePrint">{{generating ? '正在排版…' : '生成并检查六寸排版'}}</button>
+    <view wx:else class="export-row">
+      <button wx:if="{{hasMask}}" class="btn-secondary" disabled="{{!canGenerate || saving}}" bindtap="generateTransparent">导出透明 PNG</button>
+      <text wx:else class="note transparency-hint">导出透明 PNG 需先抠人像</text>
       <button class="btn-primary" disabled="{{!canGenerate || saving}}" bindtap="generatePhoto">{{generating ? '正在生成…' : '生成并检查'}}</button>
-      <button class="btn-secondary" disabled="{{!canGenerate || saving}}" bindtap="generateTransparent">导出透明 PNG</button>
     </view>
-  </block>
-</view>
+  </view>
+</block>
 
-<check-sheet
-  wx:if="{{result}}"
-  show="{{true}}"
-  imagePath="{{result.path}}"
-  format="{{result.format}}"
-  width="{{result.width}}"
-  height="{{result.height}}"
-  bytes="{{result.size}}"
-  ok="{{result.ok && !saving}}"
-  reason="{{result.reason || saveError}}"
-  bind:back="backFromCheck"
-  bind:save="saveResult"
-/>
-<work-canvas bind:canvasready="onCanvasReady" />
+<check-sheet wx:if="{{result}}" show="{{true}}" imagePath="{{result.path}}" format="{{result.format}}"
+  width="{{result.width}}" height="{{result.height}}" bytes="{{result.size}}" ok="{{result.ok}}" saving="{{saving}}"
+  reason="{{result.reason || saveError}}" canRetryJpg="{{canRetryJpg}}" bind:retryjpg="retryJpg" bind:back="backFromCheck" bind:save="saveResult" />
+<work-canvas wx:if="{{hasSource}}" bind:canvasready="onCanvasReady" />
 <privacy-popup />

@@ -1,42 +1,55 @@
-import { lockedPair, SIZE_PRESETS, validateSize, type Fit } from '../../core/fit'
-import { encodeWithin, type EncodeResult } from '../../core/kb-search'
+import { colorName, parseHex } from '../../core/color'
+import { lockedPair, validateSize } from '../../core/fit'
+import { PHOTO_SPECS, encodeSpec, validateKB, type PhotoSpec } from '../../core/photo-spec'
 import { saveToAlbum } from '../../services/album'
 import { encodeCanvas } from '../../services/canvas'
-import { readImageInfo } from '../../services/media'
 import { releaseTempFile } from '../../services/temp-files'
 import { withComposedPhoto, type ExportSource } from './draw'
+import { renderOutput, type ExportResult, type OutputKind, type OutputOptions } from './output'
 
 export type { ExportSource } from './draw'
 
-type Format = 'jpg' | 'png'
-type ExportResult = EncodeResult & { width: number; height: number; format: Format }
+type Size = Pick<PhotoSpec, 'width' | 'height'>
+interface BatchItem extends Size {
+  color: string
+  label: string
+  status: '等待' | '处理中' | '已保存' | '失败'
+  error: string
+}
 
-export interface ExportState {
-  format: Format
+export interface ExportDraft extends OutputOptions {
   preset: string
-  width: number
-  height: number
   lockRatio: boolean
-  fit: Fit
-  cropX: number
-  cropY: number
-  limitKB: number | null
+}
+
+export interface ExportState extends ExportDraft {
   result: ExportResult | null
   generating: boolean
+  specOnly: boolean
+  batch: BatchItem[]
+  batching: boolean
 }
 
-function initialState(source: ExportSource | null): ExportState {
+function initialState(source: ExportSource | null, specOnly = false): ExportState {
+  const preset = PHOTO_SPECS[0]
   return {
-    format: 'png', preset: 'original', width: source?.width ?? 0, height: source?.height ?? 0,
-    lockRatio: true, fit: 'contain', cropX: 0.5, cropY: 0.5, limitKB: null, result: null, generating: false,
+    format: specOnly ? preset.format : 'png', preset: specOnly ? preset.id : 'original',
+    width: specOnly ? preset.width : source?.width ?? 0, height: specOnly ? preset.height : source?.height ?? 0,
+    color: source?.maskPath ? source.color : null, lockRatio: true, fit: specOnly ? preset.fit : 'contain',
+    cropX: 0.5, cropY: 0.5, minKB: null, limitKB: null, result: null, generating: false,
+    specOnly, batch: [], batching: false,
   }
 }
+
+const missingPhoto = '请返回证件照页选择照片。'
 
 export class ExportStore {
   state: ExportState
   private ratio: number
   private revision = 0
   private saving: ExportResult | null = null
+  private outputKind: OutputKind = 'photo'
+  private batchRun?: { stopped: boolean }
   private readonly listeners = new Set<(state: ExportState) => void>()
 
   constructor(private source: ExportSource | null = null) {
@@ -48,25 +61,42 @@ export class ExportStore {
     return this.source !== null
   }
 
+  get hasMask(): boolean {
+    return Boolean(this.source?.maskPath)
+  }
+
   get sizeError(): string | null {
     return validateSize(this.state.width, this.state.height)
   }
 
   get validationError(): string | null {
-    if (!this.source) return '请返回证件照页选择照片。'
-    const sizeError = this.sizeError
-    if (sizeError) return sizeError
-    const { limitKB } = this.state
-    if (limitKB !== null && (!Number.isInteger(limitKB) || limitKB < 1 || limitKB > 100000)) {
-      return '文件大小上限须为 1–100000 的整数 KB。'
-    }
-    return null
+    if (!this.source && !this.state.specOnly) return missingPhoto
+    return this.sizeError ?? validateKB(this.state.minKB, this.state.limitKB)
+  }
+
+  get specCode(): string {
+    return this.validationError ? '' : encodeSpec(this.state)
+  }
+
+  get draft(): ExportDraft {
+    const { format, width, height, preset, color, fit, cropX, cropY, lockRatio, minKB, limitKB } = this.state
+    return { format, width, height, preset, color, fit, cropX, cropY, lockRatio, minKB, limitKB }
+  }
+
+  get canRetryJpg(): boolean {
+    const { result, limitKB } = this.state
+    return this.outputKind === 'photo' && result?.format === 'png' && limitKB !== null && result.size > limitKB * 1000
   }
 
   get hasRatioMismatch(): boolean {
     const { width, height } = this.state
     if (!this.source || this.sizeError) return false
     return Math.abs(this.source.width / this.source.height - width / height) > 0.001
+  }
+
+  get cropAxis(): 'x' | 'y' | '' {
+    if (!this.source || !this.hasRatioMismatch || this.state.fit !== 'cover') return ''
+    return this.source.width / this.source.height > this.state.width / this.state.height ? 'x' : 'y'
   }
 
   get compositionNote(): string {
@@ -83,10 +113,27 @@ export class ExportStore {
     return () => { this.listeners.delete(fn) }
   }
 
-  setSource(source: ExportSource | null): void {
+  setSource(source: ExportSource | null, draft?: ExportDraft, specOnly = false): void {
     this.source = source
-    this.ratio = source ? source.width / source.height : 1
-    this.invalidate({ ...initialState(source), generating: this.state.generating })
+    const state = initialState(source, specOnly)
+    if (source && draft) {
+      Object.assign(state, draft)
+      if (source.maskPath) state.color = source.color
+    }
+    this.ratio = validateSize(state.width, state.height) ? 1 : state.width / state.height
+    this.invalidate(state)
+  }
+
+  applySpec(values: Partial<PhotoSpec>): void {
+    const { width, height, ...other } = values
+    const patch: Partial<ExportDraft> = { ...other }
+    if (values.color === null && this.hasMask) patch.color = this.state.color
+    if (width !== undefined && height !== undefined) {
+      const preset = PHOTO_SPECS.find((item) => item.width === width && item.height === height)
+      Object.assign(patch, { width, height, preset: preset?.id ?? 'custom' })
+      this.ratio = width / height
+    }
+    this.invalidate(patch)
   }
 
   setPreset(preset: string): void {
@@ -95,13 +142,14 @@ export class ExportStore {
       this.invalidate({ preset })
       return
     }
-
-    const size = SIZE_PRESETS.find(({ id }) => id === preset)
-    if (!size || !this.source) return
-    const width = 'w' in size ? size.w : this.source.width
-    const height = 'h' in size ? size.h : this.source.height
-    this.ratio = width / height
-    this.invalidate({ preset, width, height })
+    if (preset === 'original' && this.source) {
+      const { width, height } = this.source
+      this.ratio = width / height
+      this.invalidate({ width, height, preset })
+      return
+    }
+    const size = PHOTO_SPECS.find(({ id }) => id === preset)
+    if (size) this.applySpec({ width: size.width, height: size.height, fit: size.fit, format: size.format })
   }
 
   setWidth(width: number): void {
@@ -119,7 +167,7 @@ export class ExportStore {
     this.invalidate({ lockRatio })
   }
 
-  setFit(fit: Fit): void {
+  setFit(fit: PhotoSpec['fit']): void {
     this.invalidate({ fit })
   }
 
@@ -127,20 +175,30 @@ export class ExportStore {
     this.invalidate({ cropX: Math.min(1, Math.max(0, cropX)), cropY: Math.min(1, Math.max(0, cropY)) })
   }
 
+  setMin(minKB: number | null): void {
+    this.invalidate({ minKB })
+  }
+
   setLimit(limitKB: number | null): void {
     this.invalidate({ limitKB })
   }
 
-  setFormat(format: Format): void {
+  setFormat(format: PhotoSpec['format']): void {
     this.invalidate({ format })
   }
 
   clearResult(): void {
-    this.invalidate({})
+    this.invalidate({}, false)
+  }
+
+  private get compositionSource(): ExportSource | null {
+    const { color } = this.state
+    const source = this.source
+    return source?.maskPath && color ? { ...source, color } : source
   }
 
   async preview(isCurrent: () => boolean): Promise<string | undefined> {
-    const source = this.source
+    const source = this.compositionSource
     if (!source || this.sizeError) return
     const options = this.state
     const scale = Math.min(1, 440 / options.width, 280 / options.height)
@@ -151,42 +209,112 @@ export class ExportStore {
     return file?.path
   }
 
-  async generate(transparent: boolean): Promise<void> {
-    if (this.state.generating || this.saving) return
-    const source = this.source
-    const error = this.validationError
-    if (error || !source) throw new Error(error ?? '请返回证件照页选择照片。')
+  async retryJpg(): Promise<void> {
+    if (!this.canRetryJpg || this.state.generating || this.saving) return
+    this.setFormat('jpg')
+    await this.generate(false)
+  }
 
-    this.invalidate({ generating: true })
-    const options = this.state
-    const { width, height, limitKB } = options
-    const format = transparent ? 'png' : options.format
+  generate(transparent: boolean): Promise<void> {
+    return this.generateOutput(transparent ? 'transparent' : 'photo')
+  }
+
+  generatePrint(): Promise<void> {
+    return this.generateOutput('print')
+  }
+
+  private async generateOutput(kind: OutputKind): Promise<void> {
+    if (this.state.generating || this.saving || this.state.batching) return
+    const source = this.compositionSource
+    const error = kind === 'print' ? this.sizeError : this.validationError
+    if (error || !source) throw new Error(error ?? missingPhoto)
+    if (kind === 'transparent' && !source.maskPath) throw new Error('请先抠人像，再导出透明 PNG。')
+
+    this.outputKind = kind
+    this.invalidate({ generating: true }, false)
     const revision = this.revision
     const isCurrent = () => this.revision === revision
-    const attempts = new Set<string>()
-
     try {
-      const encoded = await withComposedPhoto(source, options, { width, height, transparent }, isCurrent,
-        (canvas) => encodeWithin(async (quality) => {
-          if (!isCurrent()) throw new Error('图片或设置已变化，请重新生成。')
-          const file = await encodeCanvas(canvas, format, quality)
-          attempts.add(file.path)
-          return file
-        }, format, limitKB === null ? null : limitKB * 1000))
-      if (!encoded || !isCurrent()) return
-
-      const actual = await readImageInfo(encoded.path)
-      if (!isCurrent()) return
-      if (actual.width !== width || actual.height !== height || actual.type !== (format === 'jpg' ? 'jpeg' : 'png')) {
-        throw new Error('生成文件的格式或尺寸与设置不符，请重新生成。')
-      }
-      attempts.delete(encoded.path)
-      this.update({ result: { ...encoded, width: actual.width, height: actual.height, format } })
+      const result = await renderOutput(source, this.state, kind, isCurrent)
+      if (!result) return
+      if (isCurrent()) this.update({ result })
+      else releaseTempFile(result.path)
     } catch (error) {
       if (isCurrent()) throw error
     } finally {
-      for (const path of attempts) releaseTempFile(path)
-      this.update({ generating: false })
+      if (isCurrent()) this.update({ generating: false })
+    }
+  }
+
+  setBatch(sizes: Size[], colors: string[]): void {
+    const source = this.compositionSource
+    if (!source || this.state.batching) return
+    const unique = new Map<string, BatchItem>()
+    // Without a mask the only version per size is the original photo, even
+    // when the imported requirements specify a different background.
+    const backgrounds = source.maskPath ? colors : [source.color]
+    for (const { width, height } of sizes) {
+      if (validateSize(width, height)) continue
+      for (const hex of backgrounds) {
+        const color = parseHex(hex)
+        if (!color) continue
+        const label = `${width} × ${height} · ${source.maskPath ? colorName(color) : '原照'}`
+        unique.set(label, { width, height, color, label, status: '等待', error: '' })
+      }
+    }
+    this.update({ batch: [...unique.values()] })
+  }
+
+  stopBatch(): void {
+    if (this.batchRun) this.batchRun.stopped = true
+  }
+
+  async saveBatch(): Promise<void> {
+    const source = this.compositionSource
+    const options = this.draft
+    const { batch, batching, generating } = this.state
+    if (!source || !batch.length || batching || generating || this.saving || this.validationError) return
+    const run = { stopped: false }
+    this.batchRun = run
+    const isCurrent = () => this.batchRun === run && !run.stopped
+    this.update({ batching: true })
+    try {
+      for (const item of batch) {
+        if (!isCurrent()) break
+        if (item.status === '已保存') continue
+        item.status = '处理中'
+        item.error = ''
+        this.update({ batch: [...batch] })
+        let result: ExportResult | undefined
+        try {
+          const { width, height, color } = item
+          result = await renderOutput({ ...source, color }, { ...options, width, height, color }, 'photo', isCurrent)
+          if (!isCurrent() || !result) break
+          if (!result.ok) throw new Error(result.reason)
+          const outcome = await saveToAlbum(result.path, isCurrent)
+          if (outcome === 'saved') item.status = '已保存'
+          else {
+            if (outcome === 'denied') {
+              item.status = '失败'
+              item.error = '请在设置中允许写入相册后重试。'
+            }
+            break
+          }
+        } catch (error) {
+          if (!isCurrent()) break
+          item.status = '失败'
+          item.error = error instanceof Error ? error.message : '无法生成图片，请重试。'
+        } finally {
+          if (result) releaseTempFile(result.path)
+          if (item.status === '处理中') item.status = '等待'
+          if (this.batchRun === run) this.update({ batch: [...batch] })
+        }
+      }
+    } finally {
+      if (this.batchRun === run) {
+        this.batchRun = undefined
+        this.update({ batching: false })
+      }
     }
   }
 
@@ -197,7 +325,7 @@ export class ExportStore {
 
     this.saving = result
     try {
-      return await saveToAlbum(result.path)
+      return await saveToAlbum(result.path, () => this.state.result === result)
     } finally {
       this.saving = null
       if (this.state.result !== result) releaseTempFile(result.path)
@@ -209,10 +337,13 @@ export class ExportStore {
     if (!this.sizeError) this.ratio = width / height
   }
 
-  private invalidate(patch: Partial<ExportState>): void {
+  private invalidate(patch: Partial<ExportState>, resetBatch = true): void {
+    const keys = Object.keys(patch) as (keyof ExportState)[]
+    if (resetBatch && keys.every(key => patch[key] === this.state[key])) return
     this.revision++
     const { result } = this.state
-    this.update({ ...patch, result: null })
+    if (resetBatch) this.batchRun = undefined
+    this.update({ generating: false, ...(resetBatch ? { batch: [], batching: false } : {}), ...patch, result: null })
     if (result && result !== this.saving) releaseTempFile(result.path)
   }
 

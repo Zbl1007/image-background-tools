@@ -31,16 +31,7 @@ export function observeThumbnails(
   return observer
 }
 
-export function previewImage(path: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    wx.previewImage({
-      urls: [path],
-      current: path,
-      success: () => resolve(),
-      fail: () => reject(new Error('无法预览图片，请重试。')),
-    })
-  })
-}
+export { previewImage } from './media'
 
 export function shareImageFile(path: string, name: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -50,7 +41,7 @@ export function shareImageFile(path: string, name: string): Promise<void> {
       success: () => resolve(),
       fail: ({ errMsg }) => {
         if (/\bcancel\b/i.test(errMsg)) resolve()
-        else reject(new Error('无法转发长图，请重试。'))
+        else reject(new Error('无法转发文件，请重试。'))
       },
     })
   })
