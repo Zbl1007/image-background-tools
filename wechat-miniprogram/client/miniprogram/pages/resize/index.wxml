@@ -1,14 +1,21 @@
-<stage empty="{{!path}}">
-  <view slot="empty" class="resize-example">
+<view class="page-body">
+<stage empty="{{!path}}" fill="{{!path}}">
+  <view slot="empty" class="stage-empty">
+  <view>
+    <text class="title stage-empty-title">图片改到合适大小</text>
+    <text class="note">压缩、改尺寸和转换格式都在手机上完成</text>
+  </view>
+  <view class="resize-example">
     <view class="example-source">
       <image class="example-original" src="/assets/coast.jpg" mode="aspectFit" aria-label="示例原图" />
       <text>原图 640 × 960</text>
     </view>
-    <view class="scale-arrow" />
     <view class="example-source">
       <image class="example-half" src="/assets/coast.jpg" mode="aspectFit" aria-label="示例缩小至一半" />
-      <text>50% · 320 × 480</text>
+      <text>缩到一半 320 × 480</text>
     </view>
+    <image class="example-ruler" src="/assets/scenes/ruler.svg" mode="scaleToFill" aria-hidden="true" />
+  </view>
   </view>
   <view class="resize-bed">
     <button class="resize-preview checkerboard" style="width: {{previewWidth}}rpx; height: {{previewHeight}}rpx;"
@@ -16,14 +23,13 @@
       <image wx:if="{{path}}" src="{{path}}" mode="aspectFit" />
     </button>
   </view>
-  <view class="resize-row source-info">
-    <text class="note">原图 {{original.width}} × {{original.height}} px{{sourceSize ? ' · ' + sourceSize : ''}}</text>
+  <view wx:if="{{path}}" slot="base" class="stage-caption source-info">
+    <text>原图 {{original.width}} × {{original.height}} px{{sourceSize ? '，' + sourceSize : ''}}</text>
     <button class="btn-text" bindtap="choose" disabled="{{choosing || generating || saving}}">更换图片</button>
   </view>
 </stage>
 
-<view wx:if="{{!path}}" class="panel resize-import">
-  <text class="note">上图为等比缩小示例。压缩、改尺寸和转换格式都在手机上完成。</text>
+<view wx:if="{{!path}}" class="panel import-panel resize-import">
   <text wx:if="{{error}}" class="error-text">{{error}}</text>
   <button class="btn-dark" bindtap="choose" disabled="{{choosing}}">{{choosing ? '正在读取…' : '从相册选择图片'}}</button>
 </view>
@@ -34,7 +40,7 @@
         <text class="resize-label">输出尺寸</text>
         <label class="ratio-lock" for="resize-lock">
           <text>锁定比例</text>
-          <switch id="resize-lock" checked="{{locked}}" color="#245FB0" bindchange="lock" />
+          <switch id="resize-lock" checked="{{locked}}" color="#D23A29" bindchange="lock" />
         </label>
       </view>
       <view class="resize-row">
@@ -70,7 +76,7 @@
     <view class="resize-field">
       <view class="resize-row">
         <text class="resize-label">文件大小</text>
-        <text class="note">留空不限 · 1 KB = 1000 字节</text>
+        <text class="note">留空不限，1 KB = 1000 字节</text>
       </view>
       <view class="segments" aria-label="文件大小上限（KB）">
         <button wx:for="{{limits}}" wx:key="*this" class="segment {{limitKB === item ? 'is-selected' : ''}}"
@@ -96,10 +102,11 @@
   </view>
 </block>
 <navigator class="privacy-link" url="/pages/privacy/index">文件怎么处理</navigator>
-<view wx:if="{{path}}" class="resize-actions">
+<view wx:if="{{path}}" class="stub resize-actions">
   <text wx:if="{{validationError || error}}" class="error-text">{{validationError || error}}</text>
-  <text wx:elif="{{saved}}" class="note">已保存到相册。</text>
+  <text wx:elif="{{saved}}" class="saved-text">已保存到相册。</text>
   <button class="btn-primary" bindtap="generate" disabled="{{!!validationError || !ready || choosing || generating || saving}}">{{generating ? '正在生成…' : '生成并检查'}}</button>
+</view>
 </view>
 
 <check-sheet wx:if="{{result}}" show="{{true}}" imagePath="{{result.path}}" format="{{result.format}}"

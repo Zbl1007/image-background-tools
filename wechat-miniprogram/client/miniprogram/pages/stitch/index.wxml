@@ -1,6 +1,11 @@
-<stage empty="{{!rows.length}}">
-  <view slot="empty" class="stitch-example">
-    <image src="/assets/coast.jpg" mode="widthFix" aria-label="海边风景三张照片纵向拼接示例" />
+<view class="page-body">
+<stage empty="{{!rows.length}}" fill="{{!rows.length}}">
+  <view slot="empty" class="stage-empty">
+    <view>
+      <text class="title stage-empty-title">照片接成长图</text>
+      <text class="note">按选择顺序从上到下拼接，最多 {{maxImages}} 张，可分次添加</text>
+    </view>
+    <scene name="stitch" />
   </view>
   <scroll-view wx:if="{{outputHeight}}" class="stitch-scroll" scroll-y="{{!masking}}" scroll-into-view="piece-{{selected}}"
     aria-label="长图预览，可上下滚动，点按图片调整顺序">
@@ -26,31 +31,29 @@
     <text class="error-text">{{validationError}}</text>
     <button class="btn-secondary" bindtap="switchTool" data-tool="layout">调整宽度和间距</button>
   </view>
-  <view wx:if="{{outputHeight}}" class="stitch-caption note">
-    <text wx:if="{{masking}}">拖动框选隐私区域，完成后退出遮挡</text>
-    <text wx:else>{{width}} × {{outputHeight}} px · {{format === 'png' ? 'PNG' : 'JPG'}}</text>
-    <text>{{rows.length}} / {{maxImages}} 张</text>
+  <view wx:if="{{rows.length}}" slot="base">
+    <view wx:if="{{outputHeight}}" class="stage-caption">
+      <text wx:if="{{masking}}">拖动框选隐私区域，完成后退出遮挡</text>
+      <text wx:else>{{width}} × {{outputHeight}} px，{{format === 'png' ? 'PNG' : 'JPG'}}</text>
+      <text>{{rows.length}} / {{maxImages}} 张</text>
+    </view>
+    <view class="tabs" aria-label="长图工具">
+      <button wx:for="{{tools}}" wx:key="value" class="tab {{activeTool === item.value ? 'is-selected' : ''}}"
+        data-tool="{{item.value}}" aria-pressed="{{activeTool === item.value}}" bindtap="switchTool">{{item.label}}</button>
+    </view>
   </view>
 </stage>
 
-<view class="panel stitch-controls">
-  <block wx:if="{{!rows.length}}">
-    <button class="btn-dark" bindtap="addImages" disabled="{{choosing}}"><view class="plus" />{{choosing ? '正在读取图片…' : '选择多张图片'}}</button>
-    <text class="note stitch-rule">按选择顺序从上到下拼接，最多 {{maxImages}} 张，可分次添加</text>
-  </block>
+<view class="panel {{rows.length ? 'stitch-controls' : 'import-panel'}}">
+  <button wx:if="{{!rows.length}}" class="btn-dark" bindtap="addImages" disabled="{{choosing}}"><view wx:if="{{!choosing}}" class="plus" />{{choosing ? '正在读取图片…' : '选择多张图片'}}</button>
   <block wx:else>
-    <view class="segments" aria-label="长图工具">
-      <button wx:for="{{tools}}" wx:key="value" class="segment {{activeTool === item.value ? 'is-selected' : ''}}"
-        data-tool="{{item.value}}" aria-pressed="{{activeTool === item.value}}" bindtap="switchTool">{{item.label}}</button>
-    </view>
-
     <view wx:if="{{activeTool === 'order' || activeTool === 'edit'}}" class="stitch-tool">
       <scroll-view scroll-x class="stitch-reel" scroll-into-view="thumb-{{selected}}" aria-label="选中图片调整顺序">
-        <view class="stitch-track">
+        <view class="film">
           <button wx:for="{{rows}}" wx:key="id" id="thumb-{{index}}" data-id="{{item.id}}" bindtap="selectImage"
-            class="stitch-item {{index === selected ? 'is-active' : ''}}" aria-pressed="{{selected === index}}"
+            class="frame {{index === selected ? 'is-active' : ''}}" aria-pressed="{{selected === index}}"
             aria-label="第 {{index + 1}} 张，{{item.width}} × {{item.height}} 像素">
-            <view class="stitch-thumb">
+            <view class="frame-shot">
               <view wx:if="{{item.src}}" class="stitch-slice" style="width: {{item.thumbWidth}}%; height: {{item.thumbHeight}}%;">
                 <image src="{{item.src}}" style="top: {{item.imageTop}}%; height: {{item.imageHeight}}%;" mode="scaleToFill" lazy-load />
                 <view wx:for="{{item.covers}}" wx:for-item="cover" wx:key="index" class="stitch-cover"
@@ -103,7 +106,7 @@
       </view>
       <label wx:if="{{format === 'png'}}" class="stitch-row" for="stitch-transparent">
         <text>保留透明背景</text>
-        <switch id="stitch-transparent" checked="{{transparentOutput}}" disabled="{{generating}}" color="#245FB0" bindchange="changeTransparent" />
+        <switch id="stitch-transparent" checked="{{transparentOutput}}" disabled="{{generating}}" color="#D23A29" bindchange="changeTransparent" />
       </label>
       <color-chips wx:if="{{!transparentOutput}}" value="{{color}}" bindchange="changeColor" />
     </view>
@@ -118,7 +121,7 @@
       </view>
       <label class="stitch-row" for="stitch-limit-toggle">
         <text>限制文件大小</text>
-        <switch id="stitch-limit-toggle" checked="{{limitEnabled}}" color="#245FB0" bindchange="toggleLimit" disabled="{{generating}}" />
+        <switch id="stitch-limit-toggle" checked="{{limitEnabled}}" color="#D23A29" bindchange="toggleLimit" disabled="{{generating}}" />
       </label>
       <block wx:if="{{limitEnabled}}">
         <label class="stitch-row" for="stitch-limit">
@@ -147,16 +150,17 @@
         </view>
       </scroll-view>
     </view>
-    <text wx:if="{{saved}}" class="note">已保存到相册。</text>
-    <view class="stitch-row stitch-actions">
-      <button wx:if="{{rows.length < maxImages}}" class="btn-secondary" bindtap="addImages" disabled="{{choosing || generating}}">
-        <view class="plus" />{{choosing ? '读取中…' : '添加图片'}}
-      </button>
-      <button class="btn-primary" bindtap="generate" disabled="{{!canGenerate || choosing || saving}}">{{generating ? '正在生成长图…' : segment === null ? '拼接并导出' : '导出第 ' + (segment + 1) + ' 段'}}</button>
-    </view>
+    <text wx:if="{{saved}}" class="saved-text">已保存到相册。</text>
   </block>
   <text wx:if="{{selectionError}}" class="error-text">{{selectionError}}</text>
-  <navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
+</view>
+<view wx:if="{{rows.length}}" class="stub stitch-row stitch-actions">
+  <button wx:if="{{rows.length < maxImages}}" class="btn-secondary" bindtap="addImages" disabled="{{choosing || generating}}">
+    <view class="plus" />{{choosing ? '读取中…' : '添加图片'}}
+  </button>
+  <button class="btn-primary" bindtap="generate" disabled="{{!canGenerate || choosing || saving}}">{{generating ? '正在生成长图…' : segment === null ? '拼接并导出' : '导出第 ' + (segment + 1) + ' 段'}}</button>
+</view>
+<navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
 </view>
 
 <check-sheet wx:if="{{result}}" show="{{true}}" imagePath="{{result.path}}" format="{{result.format}}"

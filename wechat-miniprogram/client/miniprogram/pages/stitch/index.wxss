@@ -1,4 +1,3 @@
-.stitch-example,
 .stitch-preview,
 .stitch-slice,
 .stitch-invalid {
@@ -7,27 +6,11 @@
   justify-content: center;
 }
 
-.stitch-example { padding: 42rpx 0; }
-.stitch-example image {
-  width: 450rpx;
-  max-width: 37vh;
-  height: auto;
-  aspect-ratio: 2 / 3;
-  border: 10rpx solid var(--surface);
-  box-shadow: var(--photo-shadow);
-}
-
-.stitch-rule {
-  display: block;
-  margin: 24rpx 0 6rpx;
-  text-align: center;
-}
-
-.stitch-scroll { height: min(524rpx, 42vh); }
+.stitch-scroll { height: min(540rpx, 42vh); }
 .stitch-preview {
   box-sizing: border-box;
-  min-height: min(524rpx, 42vh);
-  padding: 32rpx 0;
+  min-height: min(540rpx, 42vh);
+  padding: 36rpx 0 30rpx;
 }
 
 .stitch-strip {
@@ -63,7 +46,6 @@
   text-align: center;
 }
 
-.stitch-caption,
 .stitch-row {
   display: flex;
   align-items: center;
@@ -71,15 +53,7 @@
   gap: 16rpx;
 }
 
-.stitch-caption {
-  padding: 16rpx 32rpx;
-  background: rgba(238, 240, 244, .85);
-  font-variant-numeric: tabular-nums;
-}
-
-.stitch-controls { padding: 28rpx 32rpx 0; }
-.stitch-controls > .btn-dark { width: 100%; }
-.stitch-controls > .segments .segment { font-size: 25rpx; }
+.stitch-controls { padding: 4rpx 32rpx 28rpx; }
 .stitch-join button,
 .stitch-recovery button,
 .stitch-parts button { height: 68rpx; padding: 0 22rpx; font-size: 26rpx; }
@@ -91,59 +65,31 @@
 .stitch-tool {
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
-  margin: 26rpx 0;
+  gap: 22rpx;
+  margin-top: 26rpx;
 }
 
-.stitch-reel { width: 100%; }
+.stitch-reel { width: auto; margin: 0 -32rpx; }
 .stitch-track {
   display: inline-flex;
   gap: 12rpx;
   vertical-align: top;
 }
 
-.stitch-item {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 8rpx;
-  color: var(--muted);
-  font-size: 22rpx;
-  font-variant-numeric: tabular-nums;
-}
-
-.stitch-thumb {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 120rpx;
-  height: 120rpx;
-  padding: 4rpx;
-  border: 4rpx solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--control);
-  background-clip: content-box;
-}
-
-.stitch-item.is-active { color: var(--accent); }
-.is-active .stitch-thumb { border-color: var(--accent); }
-.stitch-thumb image { border-radius: 9rpx; }
 .stitch-number {
   position: absolute;
-  bottom: 4rpx;
-  left: 4rpx;
-  min-width: 32rpx;
-  padding: 1rpx 4rpx;
-  border-radius: 0 8rpx 0 8rpx;
-  background: rgba(17, 27, 40, .68);
+  bottom: 0;
+  left: 0;
+  min-width: 34rpx;
+  padding: 0 4rpx;
+  border-radius: 0 6rpx 0 0;
+  background: rgba(38, 20, 43, .78);
   color: #FFFFFF;
   font-size: 22rpx;
-  line-height: 32rpx;
+  line-height: 34rpx;
+  text-align: center;
 }
-.is-active .stitch-number { background: var(--accent); }
+.is-active .stitch-number { background: var(--amber); color: var(--ink); }
 
 .stitch-order button { height: 72rpx; padding: 0 14rpx; font-size: 26rpx; }
 .stitch-order .btn-secondary { flex: 1; }
@@ -172,17 +118,14 @@
   min-width: 0;
   height: 76rpx;
   padding: 0 20rpx;
-  border: 1rpx solid var(--line);
-  border-radius: var(--radius-sm);
+  border: 2rpx solid var(--line);
+  border-radius: 10rpx;
   background: var(--control);
   font-size: 29rpx;
 }
 .stitch-formats { width: 356rpx; }
-.stitch-actions { margin-top: 24rpx; }
 .stitch-actions .btn-primary { flex: 1.6; }
 .stitch-actions .btn-secondary { flex: 1; }
-.plus,
-.plus::before { width: 30rpx; height: 3rpx; background: currentColor; }
-.plus { margin-right: 14rpx; }
-.plus::before { display: block; content: ''; transform: rotate(90deg); }
-.stitch-controls .error-text { display: block; margin-top: 14rpx; }
+.stitch-controls .error-text,
+.stitch-controls .saved-text,
+.stitch-controls > .note { display: block; margin-top: 16rpx; }

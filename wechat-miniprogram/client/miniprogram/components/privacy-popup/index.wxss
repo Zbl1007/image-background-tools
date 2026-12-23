@@ -15,9 +15,8 @@
 }
 
 .privacy-title {
-  margin-bottom: 16rpx;
-  font-size: 38rpx;
-  font-weight: 600;
+  margin-bottom: 14rpx;
+  font-size: 46rpx;
 }
 
 .privacy-summary {
@@ -30,8 +29,15 @@
   color: var(--muted);
 }
 
+.privacy-slip {
+  margin-top: 20rpx;
+  padding: 18rpx 24rpx 20rpx;
+  border-radius: 10rpx;
+  background: var(--page);
+}
+
 .privacy-kind {
-  margin: 22rpx 0 6rpx;
+  margin-bottom: 4rpx;
   color: var(--ink);
   font-size: 28rpx;
   font-weight: 600;

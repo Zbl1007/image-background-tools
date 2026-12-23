@@ -15,6 +15,12 @@ npm run lint:mp
 
 `npm run e2e` 待补 AppID。届时需要登录微信开发者工具并在「设置 → 安全」开启服务端口。四个工具页和隐私说明页的五张截图保存到 `.e2e/`。重新生成页签图标可运行 `uv run --with pillow python scripts/make-icons.py`。
 
+带 `title` 类的大标题使用内嵌字体子集，只包含现有标题里的字。改了标题文字后，下载[站酷小薇体](https://github.com/googlefonts/zcool-xiaowei)并重新生成，否则 `tests/studio-ui.test.ts` 会报缺字。
+
+```sh
+uv run --with fonttools --with brotli python scripts/make-title-font.py ZCOOLXiaoWei-Regular.ttf
+```
+
 上线前，将 `project.config.json` 内的 `touristappid` 换成正式 AppID，并将 `miniprogram/config/env.ts` 内的 `https://api.example.com` 换成已登记的正式 HTTPS 域名。体验版和正式版共用此域名。
 
 ## 工作画布

@@ -1,12 +1,16 @@
 <view wx:if="{{visible}}" class="modal-mask privacy-mask" catchtouchmove="stopScroll">
   <view class="panel privacy-dialog">
-    <view class="privacy-title">隐私授权</view>
+    <view class="title privacy-title">隐私授权</view>
     <view class="privacy-summary">长图、拼图、换底色和报名照导出都在手机上完成。以下两项需要上传文件。</view>
     <view class="privacy-retention">
-      <view class="privacy-kind">自动抠人像</view>
-      <view>点击后上传照片，服务器读取后就删除照片。抠图蒙版下载后请求删除，10 分钟后自动清理。</view>
-      <view class="privacy-kind">PDF 转图片</view>
-      <view>选取后上传 PDF。原文件在最后一次转换完成后保留 30 分钟，输出图片保留 30 分钟。</view>
+      <view class="privacy-slip">
+        <view class="privacy-kind">自动抠人像</view>
+        <view>点击后上传照片，服务器读取后就删除照片。抠图蒙版下载后请求删除，10 分钟后自动清理。</view>
+      </view>
+      <view class="privacy-slip">
+        <view class="privacy-kind">PDF 转图片</view>
+        <view>选取后上传 PDF。原文件在最后一次转换完成后保留 30 分钟，输出图片保留 30 分钟。</view>
+      </view>
     </view>
     <button class="btn-text privacy-contract" bindtap="viewContract">查看完整隐私保护指引</button>
     <view class="privacy-actions">

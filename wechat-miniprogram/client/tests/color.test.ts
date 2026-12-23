@@ -1,4 +1,4 @@
-import { colorName, hexToRgb, parseHex, PRESET_COLORS } from '../miniprogram/core/color'
+import { colorName, hexToRgb, paperTint, parseHex, PRESET_COLORS } from '../miniprogram/core/color'
 
 test('keeps the desktop palette in order', () => {
   expect(PRESET_COLORS).toEqual([
@@ -29,4 +29,8 @@ test('decodes RGB channels and looks up only presets', () => {
   expect(hexToRgb('abc')).toEqual([170, 187, 204])
   expect(colorName('438edb')).toBe('证件蓝')
   expect(colorName('#123abc')).toBe('#123abc')
+})
+
+test('tints the backdrop paper lightly enough to keep the photo in front', () => {
+  expect(PRESET_COLORS.map(({ hex }) => paperTint(hex)).slice(0, 5)).toEqual(['#FCFBFA', '#F8F5F0', '#F3F4F4', '#BABBB9', '#C3D9EF'])
 })

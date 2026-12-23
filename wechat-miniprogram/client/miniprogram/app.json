@@ -11,19 +11,20 @@
   "usingComponents": {
     "color-chips": "/components/color-chips/index",
     "stage": "/components/stage/index",
+    "scene": "/components/scene/index",
     "job-progress": "/components/job-progress/index",
     "check-sheet": "/components/check-sheet/index",
     "privacy-popup": "/components/privacy-popup/index"
   },
   "window": {
     "navigationBarTitleText": "底色",
-    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarBackgroundColor": "#FFD9CD",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#E9EBEE"
+    "backgroundColor": "#FFD9CD"
   },
   "tabBar": {
-    "color": "#5E6772",
-    "selectedColor": "#245FB0",
+    "color": "#6F6373",
+    "selectedColor": "#D23A29",
     "backgroundColor": "#FFFFFF",
     "list": [
       {

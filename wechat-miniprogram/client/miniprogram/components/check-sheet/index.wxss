@@ -1,36 +1,34 @@
-.check-sheet-mask {
-  align-items: flex-end;
-}
+.check-sheet-mask { align-items: flex-end; }
 
 .check-sheet {
   box-sizing: border-box;
   width: 100%;
-  max-height: 85vh;
-  padding: 12rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  max-height: 88vh;
   overflow-y: auto;
   border-radius: var(--radius) var(--radius) 0 0;
   background: var(--surface);
+  animation: sheet-up .26s ease-out;
 }
 
 .check-sheet-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 96rpx;
-  font-size: 34rpx;
-  font-weight: 600;
+  min-height: 108rpx;
+  padding: 0 32rpx;
 }
 
+.check-sheet-title { font-size: 42rpx; }
 .check-sheet-top .btn-text { padding: 0; font-size: 26rpx; }
 
+/* 成片立在墙裙前面，从相纸里慢慢显影。 */
 .check-sheet-preview {
   display: flex;
   align-items: center;
   justify-content: center;
   height: 38vh;
   padding: 0 24rpx;
-  border-radius: var(--radius-sm);
-  background: var(--stage);
+  background: linear-gradient(180deg, var(--stage) 66%, var(--paint-line) 66%, var(--paint-line) calc(66% + 5rpx), var(--paint) calc(66% + 5rpx));
 }
 
 .check-sheet-print {
@@ -39,6 +37,7 @@
   min-width: 1px;
   min-height: 1px;
   max-height: 34vh;
+  background-color: #FFFFFF;
   box-shadow: var(--photo-shadow);
 }
 
@@ -48,44 +47,37 @@
   left: 0;
   width: 100%;
   height: 100%;
+  animation: develop 1s ease-out;
 }
+
+.check-sheet-stub { padding-bottom: calc(32rpx + env(safe-area-inset-bottom)); }
 
 .check-sheet-metrics {
   display: grid;
   grid-template-columns: .65fr 1.35fr 1fr;
   gap: 12rpx;
-  padding: 28rpx 0;
-  border-bottom: 1rpx solid var(--line);
 }
 
 .check-sheet-metric {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6rpx;
-  font-size: 26rpx;
+  gap: 4rpx;
+  font-size: 30rpx;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
 .check-sheet-metric:last-child { text-align: right; }
-
-.check-sheet-metric .note {
-  font-weight: 400;
-}
-
-.check-sheet-format {
-  text-transform: uppercase;
-}
-
-.check-sheet-reason {
-  margin-top: 16rpx;
-}
+.check-sheet-metric .note { font-weight: 400; }
+.check-sheet-metric.is-off { color: var(--error); }
+.check-sheet-format { text-transform: uppercase; }
+.check-sheet-reason { margin-top: 16rpx; }
 
 .check-sheet-actions {
   display: flex;
   gap: 16rpx;
-  margin-top: 24rpx;
+  margin-top: 26rpx;
 }
 
 .check-sheet-action {
@@ -93,4 +85,18 @@
   min-width: 0;
   margin: 0;
   padding: 0 12rpx;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(12%); opacity: 0; }
+}
+
+@keyframes develop {
+  from { opacity: .06; filter: sepia(.8) brightness(1.6) contrast(.4); }
+  55% { opacity: 1; }
+  to { opacity: 1; filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check-sheet, .check-sheet-image { animation: none; }
 }

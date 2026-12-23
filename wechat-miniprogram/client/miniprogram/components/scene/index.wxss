@@ -1,0 +1,40 @@
+/* 画布 280 × 200。宽度同时受屏幕高度限制，矮屏上不挤掉按钮。 */
+.scene {
+  position: relative;
+  width: 690rpx;
+  max-width: 52vh;
+  margin: 0 auto;
+  aspect-ratio: 280 / 200;
+}
+
+.scene-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.drop { animation: scene-drop .56s cubic-bezier(.25, 1.1, .4, 1) backwards; }
+.feed { animation: scene-feed .7s cubic-bezier(.4, 0, .3, 1) backwards; }
+.eject { animation: scene-eject .6s cubic-bezier(.3, .8, .4, 1) backwards; }
+.order-1 { animation-delay: .1s; }
+.order-2 { animation-delay: .2s; }
+.order-3 { animation-delay: .3s; }
+.order-4 { animation-delay: .46s; }
+
+@keyframes scene-drop {
+  from { opacity: 0; transform: translateY(-13%) rotate(-4deg); }
+}
+
+@keyframes scene-feed {
+  from { transform: translateY(-9%); }
+}
+
+@keyframes scene-eject {
+  from { opacity: 0; transform: translateY(-26%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop, .feed, .eject { animation: none; }
+}

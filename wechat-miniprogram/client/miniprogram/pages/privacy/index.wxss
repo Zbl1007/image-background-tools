@@ -4,8 +4,13 @@
   line-height: 1.75;
   color: var(--muted);
 }
-.privacy-intro { background: var(--control); padding: 42rpx 36rpx; }
-.privacy-title { margin-bottom: 12rpx; font-size: 44rpx; font-weight: 600; color: var(--ink); }
+.privacy-intro {
+  padding: 56rpx 36rpx 48rpx;
+  border-bottom: 5rpx solid var(--paint-line);
+  background: var(--bar);
+  color: var(--ink);
+}
+.privacy-title { margin-bottom: 14rpx; font-size: 62rpx; }
 .privacy-group { margin: 0 36rpx; padding: 36rpx 0; }
 .privacy-group + .privacy-group { border-top: 1rpx solid var(--line); }
 .privacy-heading { font-size: 34rpx; font-weight: 600; color: var(--ink); }
@@ -19,4 +24,13 @@
   font-weight: 600;
   color: var(--ink);
 }
-.privacy-time { font-size: 24rpx; font-weight: 500; color: var(--accent); }
+.privacy-time {
+  flex: none;
+  margin-left: 20rpx;
+  padding: 2rpx 12rpx;
+  border: 2rpx solid currentColor;
+  border-radius: 6rpx;
+  color: var(--accent);
+  font-size: 23rpx;
+  line-height: 1.5;
+}

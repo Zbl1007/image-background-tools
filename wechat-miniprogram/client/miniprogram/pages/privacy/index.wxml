@@ -1,6 +1,6 @@
 <view class="privacy-page">
   <view class="privacy-intro">
-    <view class="privacy-title">文件怎么处理</view>
+    <view class="title privacy-title">文件怎么处理</view>
     <view>图片压缩与改尺寸、长图、拼图、证件照换底色和报名照导出都在手机上完成。自动抠人像和 PDF 转图片需要上传文件。</view>
   </view>
   <view class="privacy-group">

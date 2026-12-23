@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   min-height: 396rpx;
-  padding: 34rpx 0 26rpx;
+  padding: 40rpx 0 30rpx;
 }
 
 .collage-paper {
@@ -21,7 +21,6 @@
 }
 
 .collage-touch { z-index: 1; }
-.collage-status,
 .collage-row,
 .collage-filters,
 .collage-count {
@@ -30,22 +29,12 @@
   justify-content: space-between;
 }
 
-.collage-status {
-  padding: 14rpx 32rpx;
-  background: rgba(238, 240, 244, .85);
-  font-variant-numeric: tabular-nums;
-}
-
-.collage-controls { padding: 24rpx 32rpx 0; }
+.collage-controls { padding: 0 32rpx 28rpx; }
+.collage-start { padding-top: 0; padding-bottom: 0; }
 .collage-row { gap: 16rpx; }
 .collage-main button { flex: 1; }
 .collage-main .btn-primary { flex: 1.6; }
-.plus,
-.plus::before { width: 30rpx; height: 3rpx; background: currentColor; }
-.plus { margin-right: 14rpx; }
-.plus::before { display: block; content: ''; transform: rotate(90deg); }
 .collage-notice { display: block; margin-top: 16rpx; }
-.collage-tools { margin-top: 24rpx; }
 
 .collage-filter,
 .collage-count {
@@ -65,8 +54,8 @@
   bottom: 12rpx;
   left: 50%;
   width: 32rpx;
-  height: 4rpx;
-  background: currentColor;
+  height: 6rpx;
+  background: var(--bar-mark);
   transform: translateX(-50%);
 }
 
@@ -84,15 +73,18 @@
   transform: rotate(45deg);
 }
 
-.collage-scroll { width: 100%; }
+button.collage-filter[disabled],
+button.collage-template[disabled] { background: transparent; color: var(--muted); }
+.collage-scroll { width: auto; margin-right: -32rpx; }
+.collage-reel { width: auto; margin: 0 -32rpx; }
+.collage-reel image { width: 100%; height: 100%; }
 .collage-track {
   display: inline-flex;
   gap: 14rpx;
-  padding: 4rpx 0;
+  padding: 4rpx 32rpx 4rpx 0;
   vertical-align: top;
 }
-.collage-template,
-.collage-photo {
+.collage-template {
   display: flex;
   flex: none;
   flex-direction: column;
@@ -103,21 +95,22 @@
   font-size: 24rpx;
 }
 
-.collage-figure,
-.collage-thumb {
+.collage-figure {
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
   width: 100%;
   height: 112rpx;
-  border: 3rpx solid transparent;
-  border-radius: var(--radius-sm);
+  border: 4rpx solid transparent;
+  border-radius: 10rpx;
   background: var(--control);
 }
 
 .collage-miniature { position: relative; }
-.collage-cell { position: absolute; background: #98A4B1; }
+.collage-cell { position: absolute; background: #B7A2B9; }
+.collage-cell:nth-child(3n + 2) { background: #CBB9CC; }
+.collage-cell:nth-child(3n) { background: #9F87A3; }
 .collage-template-name {
   max-width: 100%;
   overflow: hidden;
@@ -126,17 +119,14 @@
 }
 
 .is-current { color: var(--accent); font-weight: 600; }
-.is-current .collage-cell { background: var(--accent); }
+.is-current .collage-cell { background: #E2473A; }
+.is-current .collage-cell:nth-child(3n + 2) { background: #F07A66; }
+.is-current .collage-cell:nth-child(3n) { background: #B93025; }
 .is-current .collage-figure,
-.is-current .collage-thumb,
 .collage-looks .is-current {
-  border-color: var(--accent);
-  background: var(--tint);
+  border-color: var(--action);
+  background: var(--soft);
 }
-
-.collage-photo { width: 120rpx; }
-.collage-thumb { height: 120rpx; padding: 4rpx; }
-.collage-thumb image { width: 100%; height: 100%; border-radius: 10rpx; }
 
 .collage-tool {
   display: flex;
@@ -172,8 +162,8 @@
   width: 100%;
   height: 76rpx;
   padding: 0 20rpx;
-  border: 1rpx solid var(--line);
-  border-radius: var(--radius-sm);
+  border: 2rpx solid var(--line);
+  border-radius: 10rpx;
   background: var(--control);
   font-size: 28rpx;
 }
@@ -181,7 +171,5 @@
 
 @media (max-height: 610px) {
   .collage-bed { min-height: 320rpx; padding: 22rpx 0; }
-  .collage-controls { padding-top: 18rpx; }
-  .collage-tools { margin-top: 18rpx; }
   .collage-filter { height: 74rpx; line-height: 74rpx; }
 }

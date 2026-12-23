@@ -1,0 +1,3 @@
+<view class="scene" aria-hidden="true">
+  <image wx:for="{{layers}}" wx:key="src" class="scene-layer {{item.motion}} order-{{item.order}}" src="{{item.src}}" mode="aspectFit" />
+</view>

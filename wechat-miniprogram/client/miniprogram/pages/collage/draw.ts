@@ -14,6 +14,10 @@ export const PAPER_LOOKS = [
   { value: 'film', name: '黑胶片', paper: '#252725' },
 ] as const
 
+// 空格用深浅不同的相纸色区分，选中框和交点沿用界面的正红。
+const BLANKS = ['#F0EBEE', '#E3DAE0', '#EAE3E8', '#DCCFD8']
+const MARK = '#D23A29'
+
 export type PaperLook = (typeof PAPER_LOOKS)[number]['value']
 
 function captionInk(paper: string): string {
@@ -130,14 +134,14 @@ export function drawPreview(
       drawCell(ctx, cell, frame, { width: frame.w, height: frame.h, orientation: 'up' }, image)
     } else {
       traceCell(ctx, cell)
-      ctx.fillStyle = '#E9EBEE'
+      ctx.fillStyle = BLANKS[i % BLANKS.length]
       ctx.fill()
       const { points } = cell
       // 三角格的包围盒中心可能落在照片外，题标使用顶点均值。
       const [x, y] = points
         ? points.reduce(([cx, cy], [px, py]) => [cx + px / points.length, cy + py / points.length], [0, 0])
         : [cell.x + cell.w / 2, cell.y + cell.h / 2]
-      ctx.fillStyle = '#5E6772'
+      ctx.fillStyle = '#6F6373'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.font = `${sheet.unit * 0.055}px sans-serif`
@@ -145,7 +149,7 @@ export function drawPreview(
     }
     if (i === state.selected) {
       traceCell(ctx, cell)
-      ctx.strokeStyle = '#245FB0'
+      ctx.strokeStyle = MARK
       ctx.lineWidth = sheet.unit * 0.008
       ctx.stroke()
     }
@@ -153,7 +157,7 @@ export function drawPreview(
   if (sheet.cross) {
     ctx.beginPath()
     ctx.arc(sheet.cross.x, sheet.cross.y, sheet.unit * 0.012, 0, 2 * Math.PI)
-    ctx.fillStyle = '#245FB0'
+    ctx.fillStyle = MARK
     ctx.fill()
     ctx.strokeStyle = '#FFFFFF'
     ctx.lineWidth = sheet.unit * 0.004

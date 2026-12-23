@@ -1,4 +1,3 @@
-.resize-example,
 .example-source,
 .resize-bed,
 .resize-row,
@@ -9,15 +8,20 @@
   gap: 16rpx;
 }
 
+/* 原图和缩小后的照片站在同一把尺子上。 */
 .resize-example {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
   justify-content: center;
-  gap: 44rpx;
-  padding: 64rpx 0 48rpx;
+  gap: 52rpx;
+  padding-bottom: 50rpx;
 }
+.example-ruler { position: absolute; bottom: 0; left: 0; width: 100%; height: 50rpx; }
 
 .example-source {
-  flex-direction: column;
-  color: var(--muted);
+  flex-direction: column-reverse;
+  gap: 10rpx;
   font-size: 24rpx;
   font-variant-numeric: tabular-nums;
 }
@@ -29,40 +33,19 @@
   border-radius: 0;
 }
 
-.example-original { width: 264rpx; height: 396rpx; }
-.example-half { width: 132rpx; height: 198rpx; }
-.scale-arrow {
-  position: relative;
-  width: 64rpx;
-  height: 3rpx;
-  margin: 0 0 52rpx;
-  background: var(--muted);
-}
-.scale-arrow::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: -10rpx;
-  width: 20rpx;
-  height: 20rpx;
-  border-top: 3rpx solid var(--muted);
-  border-right: 3rpx solid var(--muted);
-  transform: rotate(45deg);
-}
+.example-original,
+.example-half { box-sizing: border-box; border: 8rpx solid var(--surface); }
+.example-original { width: 330rpx; max-width: 25vh; height: auto; aspect-ratio: 2 / 3; }
+.example-half { width: 165rpx; max-width: 12.5vh; height: auto; aspect-ratio: 2 / 3; }
 
-.resize-import {
-  display: flex;
-  flex-direction: column;
-  gap: 24rpx;
-  text-align: center;
-}
+.resize-import { gap: 20rpx; }
 
-.resize-bed { justify-content: center; padding: 32rpx 0 16rpx; }
+.resize-bed { justify-content: center; padding: 44rpx 0 34rpx; }
 .resize-preview { min-width: 1px; min-height: 1px; }
 .resize-preview image { display: block; width: 100%; height: 100%; }
 .resize-row { justify-content: space-between; }
-.source-info { padding: 0 32rpx 10rpx; font-variant-numeric: tabular-nums; }
-.source-info .btn-text { flex-shrink: 0; height: 72rpx; padding: 0 6rpx; font-size: 26rpx; }
+.source-info { padding-top: 0; padding-bottom: 4rpx; }
+.source-info .btn-text { flex-shrink: 0; height: 72rpx; padding: 0 6rpx; color: #86243A; font-size: 26rpx; }
 
 .resize-form { padding: 0 32rpx; }
 .resize-field {
@@ -80,7 +63,7 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 0 20rpx;
-  border-radius: 12rpx;
+  border-radius: 10rpx;
   background: var(--control);
 }
 .resize-input input {
@@ -97,10 +80,10 @@
 
 .resize-actions {
   position: sticky;
+  z-index: 4;
   bottom: 0;
-  padding: 20rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid var(--line);
-  background: var(--surface);
+  margin-top: auto;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
 }
 .resize-actions > text { display: block; margin-bottom: 12rpx; }
 .resize-actions .btn-primary { width: 100%; }

@@ -21,11 +21,12 @@ async function smoke() {
     miniProgram.on('exception', (error) => errors.push(error))
 
     await mkdir(outputDir, { recursive: true })
-    for (const tab of ['cutout', 'stitch', 'collage', 'pdf']) {
+    const landmarks = { cutout: '.portrait-sheet', stitch: '.stage-empty', collage: '.collage-paper', pdf: '.stage-empty' }
+    for (const [tab, landmark] of Object.entries(landmarks)) {
       const path = `pages/${tab}/index`
       const page = await miniProgram.switchTab(`/${path}`)
       assert.equal(page?.path?.replace(/^\//, ''), path, `未进入 ${path}`)
-      await page.waitFor('.stage-empty')
+      await page.waitFor(landmark)
 
       await miniProgram.screenshot({ path: join(outputDir, `${tab}.png`) })
       console.log(`ok ${tab}`)
@@ -34,7 +35,7 @@ async function smoke() {
     const privacyPath = 'pages/privacy/index'
     const privacy = await miniProgram.navigateTo(`/${privacyPath}`)
     assert.equal(privacy?.path?.replace(/^\//, ''), privacyPath, `未进入 ${privacyPath}`)
-    await privacy.waitFor('.privacy-details')
+    await privacy.waitFor('.privacy-page')
     await miniProgram.screenshot({ path: join(outputDir, 'privacy.png') })
     console.log('ok privacy')
 

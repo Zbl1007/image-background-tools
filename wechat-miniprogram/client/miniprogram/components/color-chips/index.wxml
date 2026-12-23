@@ -9,8 +9,10 @@
   <button wx:for="{{presets}}" wx:key="hex" data-hex="{{item.hex}}" bindtap="selectPreset"
     aria-label="{{item.name}} {{item.hex}}" aria-pressed="{{item.hex === selectedHex}}"
     class="chip {{item.hex === selectedHex ? 'selected' : ''}}">
-    <view class="swatch" style="background-color: {{item.hex}};">
-      <view wx:if="{{item.hex === selectedHex}}" class="color-check {{item.light ? 'on-light' : ''}}" />
+    <view class="chip-hook">
+      <view class="swatch" style="background-color: {{item.hex}};">
+        <view wx:if="{{item.hex === selectedHex}}" class="color-check {{item.light ? 'on-light' : ''}}" />
+      </view>
     </view>
     <text>{{item.name}}</text>
   </button>
