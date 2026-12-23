@@ -1,28 +1,33 @@
-<view class="pdf-page">
-  <view class="panel pdf-direction">
-    <view class="segments" aria-label="转换方向">
-      <button class="segment {{!composing ? 'is-selected' : ''}}" bindtap="setDirection" data-value="extract"
+<view class="page-body pdf-page">
+  <view class="pdf-direction">
+    <view class="tabs" aria-label="转换方向">
+      <button class="tab {{!composing ? 'is-selected' : ''}}" bindtap="setDirection" data-value="extract"
         aria-pressed="{{!composing}}" disabled="{{busy || book.busy || picker}}">PDF 转图片</button>
-      <button class="segment {{composing ? 'is-selected' : ''}}" bindtap="setDirection" data-value="compose"
+      <button class="tab {{composing ? 'is-selected' : ''}}" bindtap="setDirection" data-value="compose"
         aria-pressed="{{composing}}" disabled="{{busy || book.busy || picker}}">图片转 PDF</button>
     </view>
   </view>
   <block wx:if="{{composing}}">
-    <stage>
+    <stage empty="{{!book.items.length}}" fill="{{!book.items.length}}">
+      <view slot="empty" class="stage-empty">
+        <view>
+          <text class="title stage-empty-title">图片装订成 PDF</text>
+          <text class="note">在手机上合成，每张图片一页，最多 20 张</text>
+        </view>
+        <scene name="book" />
+      </view>
       <view class="book-stage">
         <view wx:if="{{book.preview}}" class="book-sheet" style="width: {{book.preview.paperWidth}}rpx; height: {{book.preview.paperHeight}}rpx;">
           <image src="{{book.preview.path}}" mode="scaleToFill" aria-label="第 {{book.active + 1}} 页纸张预览"
             style="width: {{book.preview.width}}rpx; height: {{book.preview.height}}rpx; transform: rotate({{book.preview.rotation}}deg);" />
         </view>
-        <view wx:else class="book-sheet book-sample"><image src="/assets/coast.jpg" mode="aspectFit" aria-label="A4 竖向示例" /></view>
       </view>
     </stage>
-    <view wx:if="{{!book.items.length}}" class="panel pdf-import">
+    <view wx:if="{{!book.items.length}}" class="panel import-panel pdf-import">
       <button class="btn-dark" bindtap="addPhotos" disabled="{{book.busy}}" loading="{{book.busy}}">
-        <view wx:if="{{!book.busy}}" class="pdf-plus" />{{book.progress || '从相册选择图片'}}
+        <view wx:if="{{!book.busy}}" class="plus" />{{book.progress || '从相册选择图片'}}
       </button>
       <text wx:if="{{book.error}}" class="error-text">{{book.error}}</text>
-      <text class="note">图片在手机上合成 PDF，每张一页，最多 20 张。</text>
     </view>
     <view wx:else class="panel pdf-options">
       <view class="pdf-row">
@@ -31,11 +36,13 @@
         <button class="btn-text pdf-link pdf-clear" bindtap="clearPhotos" disabled="{{book.busy}}">清空</button>
       </view>
       <scroll-view class="book-strip" scroll-x scroll-into-view="book-{{book.active}}" scroll-with-animation>
+        <view class="film">
         <button wx:for="{{book.items}}" wx:key="thumbnail" id="book-{{index}}" bindtap="selectPhoto" data-index="{{index}}"
-          class="book-thumb {{index === book.active ? 'selected' : ''}}" aria-pressed="{{index === book.active}}" disabled="{{book.busy}}">
-          <image mode="aspectFit" src="{{item.thumbnail}}" style="transform: rotate({{item.rotation}}deg);" />
+          class="frame {{index === book.active ? 'is-active' : ''}}" aria-pressed="{{index === book.active}}" disabled="{{book.busy}}">
+          <view class="frame-shot"><image mode="aspectFit" src="{{item.thumbnail}}" style="transform: rotate({{item.rotation}}deg);" /></view>
           <text>第 {{index + 1}} 页</text>
         </button>
+        </view>
       </scroll-view>
       <view class="pdf-row book-tools">
         <button class="btn-secondary" bindtap="movePhoto" data-step="-1" disabled="{{book.busy || book.active === 0}}">前移</button>
@@ -49,8 +56,10 @@
       </view>
       <text class="note">{{book.paper === 'image' ? '按图片比例铺满纸张，长边 297 mm。' : '四周至少保留 10 mm 白边。'}}</text>
       <text wx:if="{{book.error}}" class="error-text">{{book.error}}</text>
+    </view>
+    <view wx:if="{{book.items.length}}" class="stub pdf-stub">
       <block wx:if="{{book.result}}">
-        <text class="note">图片合并.pdf · {{book.items.length}} 页 · {{bookSize}}</text>
+        <text class="pdf-receipt">图片合并.pdf，{{book.items.length}} 页，{{bookSize}}</text>
         <view class="pdf-row">
           <button class="btn-secondary" bindtap="openBook" disabled="{{book.busy}}">打开 PDF</button>
           <button class="btn-primary" bindtap="shareBook" disabled="{{book.busy}}">转发 PDF</button>
@@ -61,44 +70,27 @@
   </block>
   <block wx:else>
     <block wx:if="{{!file}}">
-      <stage empty="{{true}}">
-        <view slot="empty">
-          <scroll-view class="pdf-samples" scroll-y="{{mode === 'long'}}" aria-label="{{mode === 'long' ? '合并长图示例，可上下滑动' : '每页一图示例'}}">
-            <view class="pdf-spread {{mode === 'long' ? 'pdf-strip' : ''}}" aria-hidden="true">
-              <view class="pdf-paper pdf-cover">
-                <view class="pdf-masthead"><text>海岸旅行志</text><text>夏季刊</text></view>
-                <view class="pdf-cover-title">Coast</view>
-                <view class="pdf-print pdf-bay"><image src="/assets/coast.jpg" mode="scaleToFill" /></view>
-              </view>
-              <view class="pdf-paper pdf-road-page">
-                <view class="pdf-article-title">沿海公路</view>
-                <view class="pdf-byline">On the road</view>
-                <view class="pdf-print pdf-road"><image src="/assets/coast.jpg" mode="scaleToFill" /></view>
-                <view class="pdf-article-text">沿着公路向南，海水从深蓝变成浅绿。开过最后一个弯，远处的红屋顶出现在车窗里。</view>
-              </view>
-              <view class="pdf-paper pdf-beach-page">
-                <view class="pdf-print pdf-beach"><image src="/assets/coast.jpg" mode="scaleToFill" /></view>
-                <view class="pdf-article-title">午后沙滩</view>
-                <view class="pdf-byline">By the sea</view>
-                <view class="pdf-article-text">把凉鞋留在伞下，赤脚走到水边。浪花退去，沙滩上只剩一层薄薄的光。</view>
-              </view>
-            </view>
-          </scroll-view>
-          <view class="segments pdf-example-modes" aria-label="转换方式预览">
+      <stage empty="{{true}}" fill="{{true}}">
+        <view slot="empty" class="stage-empty">
+          <view>
+            <text class="title stage-empty-title">{{mode === 'long' ? 'PDF 接成长图' : 'PDF 拆成图片'}}</text>
+            <text class="note">单个 PDF 最大 50 MB，每次最多转换 100 页</text>
+          </view>
+          <scene name="{{mode === 'long' ? 'pdf-long' : 'pdf-pages'}}" />
+        </view>
+        <view slot="base" class="pdf-modes">
+          <view class="segments" aria-label="转换方式预览">
             <button wx:for="{{modes}}" wx:key="value" class="segment {{mode === item.value ? 'is-selected' : ''}}"
               data-value="{{item.value}}" aria-pressed="{{mode === item.value}}" bindtap="changeMode" disabled="{{busy}}">{{item.label}}</button>
           </view>
         </view>
       </stage>
-      <view class="panel pdf-import">
+      <view class="panel import-panel pdf-import">
         <button class="btn-dark" bindtap="choosePdf" loading="{{choosing}}" disabled="{{choosing}}">
-          <view wx:if="{{!choosing}}" class="pdf-plus" />{{choosing ? '正在读取 PDF…' : '从聊天记录选择 PDF'}}
+          <view wx:if="{{!choosing}}" class="plus" />{{choosing ? '正在读取 PDF…' : '从聊天记录选择 PDF'}}
         </button>
         <text wx:if="{{error}}" class="error-text">{{error}}</text>
-        <view class="note pdf-rules">
-          <view>单个 PDF 最大 50 MB，每次最多转换 100 页。</view>
-          <view>文件上传至服务器，转换完成 30 分钟后自动清理。</view>
-        </view>
+        <text class="note">文件上传至服务器，转换完成 30 分钟后自动清理。</text>
       </view>
     </block>
 
@@ -117,18 +109,18 @@
         <job-progress wx:if="{{!cancelling}}" kind="pdf" status="{{job.status}}" position="{{job.position || 1}}"
           done="{{job.done}}" total="{{job.total}}" bind:cancel="cancel" />
         <view wx:else>正在取消转换…</view>
-        <text class="note">{{mode === 'long' ? '合并长图 · 宽 ' + width + ' px' : '每页一图 · ' + dpi + ' DPI'}} · {{formatLabel}}</text>
+        <text class="note">{{mode === 'long' ? '合并长图，宽 ' + width + ' px' : '每页一图，' + dpi + ' DPI'}}，{{formatLabel}}</text>
         <text wx:if="{{error}}" class="error-text">{{error}}</text>
       </view>
 
       <block wx:elif="{{showResults}}">
-        <view class="panel pdf-output">
+        <view class="stub pdf-output">
           <view class="pdf-row">
             <view class="pdf-file-info">
               <view class="pdf-heading" wx:if="{{long}}">{{job.total}} 页合成长图</view>
               <view class="pdf-heading" wx:elif="{{job.status === 'cancelled'}}">已取消，保留 {{results.length}} 页</view>
               <view class="pdf-heading" wx:else>已生成 {{results.length}} 页</view>
-              <text class="note">{{formatLabel}} · {{long ? long.width + ' × ' + long.height + ' px' : dpi + ' DPI'}} · 共 {{totalSize}}</text>
+              <text class="note">{{formatLabel}}，{{long ? long.width + ' × ' + long.height + ' px' : dpi + ' DPI'}}，共 {{totalSize}}</text>
             </view>
             <button class="btn-text pdf-link" bindtap="toggleSettings" disabled="{{busy}}">调整设置</button>
           </view>
@@ -140,7 +132,7 @@
             <button class="btn-secondary" bindtap="shareLong" disabled="{{busy}}" loading="{{imageAction === 'share'}}">转发长图</button>
           </view>
           <view wx:if="{{saving && !batchComplete}}" class="pdf-row">
-            <progress class="pdf-save-progress" percent="{{100 * saving.done / saving.total}}" activeColor="#245FB0" stroke-width="4" />
+            <progress class="pdf-save-progress" percent="{{100 * saving.done / saving.total}}" activeColor="#D23A29" backgroundColor="#F5CFC9" stroke-width="4" />
             <text class="note">已保存 {{saving.done}} / {{saving.total}} 页</text>
           </view>
           <text wx:if="{{error}}" class="error-text">{{error}}</text>
@@ -185,7 +177,8 @@
             data-page="{{item.page}}" aria-label="第 {{item.page}} 页" aria-pressed="{{item.selected}}">
             <image wx:if="{{item.localPath}}" src="{{item.localPath}}" mode="aspectFit" />
             <view wx:else class="note">{{item.failed ? '暂无预览' : '正在读取…'}}</view>
-            <text>{{item.selected ? '✓ ' : ''}}第 {{item.page}} 页</text>
+            <text>第 {{item.page}} 页</text>
+            <view wx:if="{{item.selected}}" class="pdf-pick-mark" aria-hidden="true" />
           </button>
         </view>
         <view class="pdf-row pdf-pick-nav">
@@ -253,7 +246,9 @@
         <text wx:if="{{error}}" class="error-text">{{error}}</text>
         <button wx:if="{{suggestedMaxWidth}}" class="btn-secondary" bindtap="applySuggestedWidth">改为 {{suggestedMaxWidth}} px</button>
         <text wx:if="{{job.status === 'cancelled' && !hasResults}}" class="note">已取消转换。</text>
-        <button wx:if="{{!hasResults || job.status !== 'done'}}" class="btn-primary" bindtap="start" disabled="{{busy}}" loading="{{starting}}">
+      </view>
+      <view wx:if="{{!converting && !cancelling && !showResults && !picker && (!hasResults || job.status !== 'done')}}" class="stub">
+        <button class="btn-primary" bindtap="start" disabled="{{busy}}" loading="{{starting}}">
           {{starting ? '正在提交…' : hasResults ? '重新转换' : '开始转换'}}
         </button>
       </view>
@@ -268,7 +263,7 @@
 
 <view wx:if="{{needsPassword && !choosing}}" class="modal-mask pdf-password-mask" catchtouchmove="stopScroll">
   <view class="panel pdf-password-panel">
-    <view class="pdf-heading">输入 PDF 密码</view>
+    <view class="title pdf-password-title">输入 PDF 密码</view>
     <view class="note pdf-file-name">{{file.name}}</view>
     <form wx:if="{{!unlocking}}" bindsubmit="unlockPdf">
       <input class="pdf-input" name="password" password focus placeholder="PDF 密码" aria-label="PDF 密码" />

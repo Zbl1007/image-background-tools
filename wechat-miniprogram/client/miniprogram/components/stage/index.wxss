@@ -1,12 +1,150 @@
+/* 影棚：白墙、刷到半高的墙裙、可以挂一卷背景纸。 */
 .work-stage {
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  flex: none;
   width: 100%;
   overflow: hidden;
-  background-color: var(--stage);
-  background-image: radial-gradient(circle, #CFD5DE 1.4rpx, transparent 1.8rpx);
-  background-size: 32rpx 32rpx;
-  box-shadow: inset 0 1rpx var(--line), inset 0 -1rpx var(--line);
+  background: var(--stage);
   color: var(--ink);
+}
+
+.is-fill { flex: 1 0 auto; }
+
+.stage-wall {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.stage-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* 墙裙向上刷到照片背后，页签和说明文字直接放在漆面上。 */
+.stage-base {
+  position: relative;
+  flex: none;
+  background: var(--paint);
+}
+
+.stage-base::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  box-sizing: border-box;
+  height: 96rpx;
+  border-top: 5rpx solid var(--paint-line);
+  background: var(--paint);
+}
+
+.is-fill .stage-base::before { height: 330rpx; }
+
+.stage-backdrop {
+  position: absolute;
+  top: 18rpx;
+  right: 44rpx;
+  bottom: 0;
+  left: 44rpx;
+}
+
+.stage-roll {
+  position: absolute;
+  top: 0;
+  right: -22rpx;
+  left: -22rpx;
+  height: 22rpx;
+  border-radius: 6rpx;
+  background:
+    linear-gradient(90deg, var(--brass) 18rpx, transparent 18rpx, transparent calc(100% - 18rpx), var(--brass) calc(100% - 18rpx)),
+    linear-gradient(180deg, #5A4161, #35203B 60%);
+  box-shadow: 0 5rpx 8rpx rgba(53, 32, 59, .2);
+}
+
+.stage-window {
+  position: absolute;
+  top: 12rpx;
+  right: 0;
+  bottom: 16rpx;
+  left: 0;
+  overflow: hidden;
+  border-radius: 0 0 6rpx 6rpx;
+  box-shadow: 0 8rpx 20rpx rgba(53, 32, 59, .16);
+}
+
+.stage-paper {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-image: linear-gradient(180deg, rgba(53, 32, 59, .16), rgba(53, 32, 59, 0) 34rpx);
+}
+
+.stage-paper.is-next {
+  box-shadow: 0 4rpx 14rpx rgba(53, 32, 59, .28);
+  animation: unroll .62s cubic-bezier(.3, .75, .3, 1);
+}
+
+@keyframes unroll {
+  from { transform: translateY(-101%); }
+}
+
+/* 六片叶片各占一个半平面，同时向外退开就是六边形光圈。 */
+.stage-shutter {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.shutter-blade {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.shutter-metal {
+  position: absolute;
+  top: -900rpx;
+  left: 0;
+  width: 900rpx;
+  height: 1800rpx;
+  border-left: 3rpx solid #6B5072;
+  background: #35203B;
+  transform-origin: 0 50%;
+  transform: rotate(0deg) translateX(700rpx);
+  animation: shutter-open .68s cubic-bezier(.6, 0, .3, 1);
+}
+
+.blade-1 .shutter-metal, .blade-3 .shutter-metal, .blade-5 .shutter-metal { background: #442C4B; }
+.blade-1 { transform: rotate(60deg); }
+.blade-2 { transform: rotate(120deg); }
+.blade-3 { transform: rotate(180deg); }
+.blade-4 { transform: rotate(240deg); }
+.blade-5 { transform: rotate(300deg); }
+
+@keyframes shutter-open {
+  from { transform: rotate(24deg) translateX(0); }
+  18% { transform: rotate(24deg) translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-paper.is-next { animation: none; }
+  .stage-shutter { display: none; }
 }

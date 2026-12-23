@@ -1,6 +1,7 @@
+<view class="page-body">
 <view wx:if="{{offeredSpec || specError || acceptedSpec}}" class="spec-offer">
   <block wx:if="{{offeredSpec}}">
-    <text class="spec-heading">收到报名照要求</text>
+    <text class="title spec-heading">收到报名照要求</text>
     <text>{{offeredSpec}}</text>
     <view class="spec-choices">
       <button class="btn-text" bindtap="dismissSpec">放弃</button>
@@ -16,7 +17,7 @@
     <text wx:if="{{spec.color && !maskPath}}" class="note">先抠人像即可换底，也可直接使用底色已符合要求的原照。</text>
   </block>
 </view>
-<stage>
+<stage paper="{{color}}" shutter="{{shutter}}">
   <view class="portrait-bed">
     <view class="portrait-sheet {{view === 'transparent' ? 'checkerboard' : ''}}"
       style="width: {{previewWidth}}rpx; max-width: {{maxPreviewWidth}}vh; aspect-ratio: {{source.width}} / {{source.height}}; background-color: {{view === 'transparent' ? '#FFFFFF' : color}};">
@@ -33,19 +34,22 @@
         <slider class="compare-slider" value="{{split}}" min="0" max="100" block-size="24"
           aria-label="拖动对比原图和换底效果" bindchanging="changeSplit" bindchange="changeSplit" />
       </block>
+      <view wx:if="{{busy && !error}}" class="portrait-scan" aria-hidden="true"><view class="portrait-beam" /></view>
     </view>
   </view>
+  <view slot="base" class="portrait-base">
   <view wx:if="{{!photo || maskPath}}" class="segments portrait-modes" aria-label="预览模式">
     <button wx:for="{{modes}}" wx:key="value" class="segment {{item.value === view ? 'is-selected' : ''}}"
       data-view="{{item.value}}" aria-pressed="{{item.value === view}}" bindtap="changeView">{{item.label}}</button>
   </view>
   <view wx:if="{{photo}}" class="photo-tools">
-    <view class="note photo-pixels">
+    <view class="photo-pixels">
       <text wx:if="{{photo.original}}">原图 {{photo.original.width}} × {{photo.original.height}} px</text>
       <text>工作图 {{photo.width}} × {{photo.height}} px</text>
     </view>
     <button class="btn-text" bindtap="choosePhoto" disabled="{{choosing}}">更换照片</button>
     <button class="btn-text" bindtap="takePhoto" disabled="{{choosing}}">拍一张</button>
+  </view>
   </view>
 </stage>
 
@@ -68,7 +72,7 @@
     <color-chips value="{{color}}" bindchange="changeColor" />
     <view wx:if="{{photo}}" class="portrait-feather">
       <text>边缘柔化</text>
-      <slider min="0" max="3" step="1" value="{{feather}}" activeColor="#245FB0" backgroundColor="#DCE0E5"
+      <slider min="0" max="3" step="1" value="{{feather}}" activeColor="#D23A29" backgroundColor="#ECE6EA"
         block-size="20" aria-label="边缘柔化" bindchange="changeFeather" />
       <text class="note">{{feather}} px</text>
     </view>
@@ -86,17 +90,26 @@
       <text class="note">{{maskDetails || '已完成人像抠图'}}</text>
       <button class="btn-text" bindtap="submitCutout">重新抠图</button>
     </view>
-    <navigator class="{{maskPath ? 'btn-primary' : 'btn-secondary'}} portrait-export" url="/pages/export/index"
-      open-type="navigate">下一步：导出报名照</navigator>
   </block>
+</view>
+<view wx:if="{{photo && !busy && !choosing}}" class="stub">
+  <navigator class="{{maskPath ? 'btn-primary' : 'btn-secondary'}}" url="/pages/export/index"
+    open-type="navigate">下一步：导出报名照</navigator>
+</view>
+<view class="panel portrait-more">
   <view wx:if="{{!busy}}" class="portrait-links">
-    <navigator class="btn-text" url="/pages/resize/index">图片压缩与改尺寸</navigator>
-    <navigator class="btn-text" url="/pages/export/index?mode=spec">制作规格</navigator>
+    <navigator class="portrait-link" url="/pages/resize/index">
+      <image src="/assets/icons/resize.svg" mode="aspectFit" aria-hidden="true" /><text>图片压缩与改尺寸</text>
+    </navigator>
+    <navigator class="portrait-link is-short" url="/pages/export/index?mode=spec">
+      <image src="/assets/icons/spec.svg" mode="aspectFit" aria-hidden="true" /><text>制作规格</text>
+    </navigator>
   </view>
   <view class="portrait-footer">
     <button class="btn-text" bindtap="refreshQuota" disabled="{{checkingQuota}}">{{checkingQuota ? '正在查询…' : quotaText || '查看今日抠图额度'}}</button>
     <navigator class="privacy-link" url="/pages/privacy/index" open-type="navigate">文件怎么处理</navigator>
   </view>
+</view>
 </view>
 <work-canvas bind:canvasready="onCanvasReady" />
 <privacy-popup />

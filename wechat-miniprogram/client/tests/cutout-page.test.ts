@@ -3,14 +3,16 @@ import { onTestFinished } from 'vitest'
 import { registerWorkCanvas, unregisterWorkCanvas } from '../miniprogram/services/canvas'
 import { cutoutStore } from '../miniprogram/pages/cutout/store'
 import { encodeSpec, describeSpec } from '../miniprogram/core/photo-spec'
-import { submitCutout, getCutout, deleteCutout } from '../miniprogram/services/cutout-api'
+import { submitCutout, getCutout, downloadMask, deleteCutout } from '../miniprogram/services/cutout-api'
 import { getQuota } from '../miniprogram/services/quota'
 
-vi.mock('../miniprogram/services/cutout-api', () => ({ submitCutout: vi.fn(), getCutout: vi.fn(), deleteCutout: vi.fn() }))
+vi.mock('../miniprogram/services/cutout-api', () => ({
+  submitCutout: vi.fn(), getCutout: vi.fn(), downloadMask: vi.fn(), deleteCutout: vi.fn(),
+}))
 vi.mock('../miniprogram/services/quota', () => ({ getQuota: vi.fn() }))
 
 interface PortraitPage {
-  data: { previewPath: string; split: number; view: string; color: string; offeredSpec: string; specError: string;
+  data: { previewPath: string; split: number; view: string; color: string; shutter: number; busy: boolean; offeredSpec: string; specError: string;
     quotaText: string; photo: { original: { width: number; height: number } } }
   onLoad(options?: { spec: string }): void
   acceptSpec(): void
@@ -213,4 +215,24 @@ test('ignores a late foreground after leaving the page and reverting the feather
   expect(page.data.previewPath).toBe('preview.png')
   expect(encode).toHaveBeenCalledTimes(2)
   expect(unlink).toHaveBeenCalledTimes(1)
+})
+
+test('the shutter opens once when a cutout arrives, and stays shut for a failed one or a feather edit', async () => {
+  const { page } = await openPortrait()
+  vi.mocked(deleteCutout).mockResolvedValue(undefined)
+  await cutoutStore.setPhoto({ path: 'shot.jpg', width: 640, height: 800 })
+  vi.mocked(submitCutout).mockResolvedValueOnce({ jobId: 'broken', position: 1 })
+  vi.mocked(getCutout).mockResolvedValueOnce({ status: 'failed' })
+  await cutoutStore.submit()
+  await vi.waitFor(() => expect(page.data.busy).toBe(false))
+  expect(page.data.shutter).toBe(0)
+
+  vi.mocked(submitCutout).mockResolvedValueOnce({ jobId: 'ready', position: 1 })
+  vi.mocked(getCutout).mockResolvedValueOnce({ status: 'done', mask: { width: 640, height: 800, bytes: 200, elapsedMs: 900 } })
+  vi.mocked(downloadMask).mockResolvedValueOnce('mask.png')
+  await cutoutStore.submit()
+  await vi.waitFor(() => expect(page.data.shutter).toBe(1))
+  cutoutStore.setFeather(2)
+  cutoutStore.setColor('#D94646')
+  expect(page.data.shutter).toBe(1)
 })

@@ -31,6 +31,13 @@ export function hexToRgb(hex: string): [number, number, number] {
   ]
 }
 
+// 影棚里挂的背景纸只取三成颜色，避免和前面的照片抢眼。
+export function paperTint(hex: string): string {
+  const blank = [250, 249, 248]
+  const mixed = hexToRgb(hex).map((channel, index) => Math.round(channel * 0.3 + blank[index] * 0.7))
+  return `#${mixed.map((channel) => channel.toString(16).padStart(2, '0')).join('').toUpperCase()}`
+}
+
 export function colorName(hex: string): string {
   const color = parseHex(hex)
   return PRESET_COLORS.find((preset) => preset.hex === color)?.name ?? hex

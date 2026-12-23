@@ -89,6 +89,7 @@ Page({
     specError: '',
     quotaText: '',
     checkingQuota: false,
+    shutter: 0,
     modes,
   },
   cutoutPage: undefined as CutoutPage | undefined,
@@ -175,6 +176,8 @@ Page({
     const info = state.maskInfo
     const maskDetails = info ? `蒙版 ${(info.bytes / 1000).toFixed(1)} KB · ${(info.elapsedMs / 1000).toFixed(1)} 秒` : ''
     const busy = cutoutStore.busy
+    const finished = this.data.busy && !busy && !!state.maskPath && state.maskPath !== this.data.maskPath
+    if (finished) this.setData({ shutter: this.data.shutter + 1 })
     this.setData({ ...state, busy, maskDetails, acceptedSpec: state.spec ? describeSpec(state.spec) : '' })
     if (page.quotaRevision !== state.quotaRevision) {
       page.quotaRevision = state.quotaRevision

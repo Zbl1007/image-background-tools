@@ -4,50 +4,64 @@ from PIL import Image, ImageDraw
 
 
 SIZE = 81
-SCALE = 4
-STROKE = 5 * SCALE
+SCALE = 8
 OUTPUT = Path(__file__).resolve().parents[1] / "miniprogram" / "assets" / "tabbar"
+LINE = "#6F6373"
+FILL = "#D23A29"
+WHITE = "#FFFFFF"
 
 
 def scaled(*coordinates):
-    return tuple(coordinate * SCALE for coordinate in coordinates)
+    return tuple(round(coordinate * SCALE) for coordinate in coordinates)
 
 
-def portrait(draw, color):
-    draw.rounded_rectangle(scaled(17, 12, 64, 69), radius=7 * SCALE, outline=color, width=STROKE)
-    draw.ellipse(scaled(32, 21, 49, 38), outline=color, width=STROKE)
-    draw.arc(scaled(26, 43, 55, 68), start=180, end=360, fill=color, width=STROKE)
+def frame(draw, box, selected, radius=5):
+    """A print: outlined when idle, solid red when selected."""
+    draw.rounded_rectangle(scaled(*box), radius=radius * SCALE, fill=FILL if selected else None,
+                           outline=FILL if selected else LINE, width=5 * SCALE)
 
 
-def stitch(draw, color):
-    draw.rounded_rectangle(scaled(23, 12, 58, 69), radius=6 * SCALE, outline=color, width=STROKE)
-    draw.line(scaled(26, 31, 55, 31), fill=color, width=STROKE)
-    draw.line(scaled(26, 50, 55, 50), fill=color, width=STROKE)
+def portrait(draw, selected):
+    frame(draw, (15, 11, 66, 70), selected)
+    mark = WHITE if selected else LINE
+    draw.ellipse(scaled(32, 21, 49, 39), fill=mark)
+    draw.pieslice(scaled(24, 43, 57, 81), start=180, end=360, fill=mark)
+    if not selected:
+        draw.rectangle(scaled(18, 62, 63, 65), fill=(0, 0, 0, 0))
+        draw.line(scaled(17, 67.5, 64, 67.5), fill=LINE, width=5 * SCALE)
+    else:
+        draw.rectangle(scaled(20, 62, 61, 70), fill=FILL)
 
 
-def collage(draw, color):
-    draw.rounded_rectangle(scaled(15, 15, 66, 66), radius=6 * SCALE, outline=color, width=STROKE)
-    draw.line(scaled(40, 18, 40, 63), fill=color, width=STROKE)
-    draw.line(scaled(18, 40, 63, 40), fill=color, width=STROKE)
+def stitch(draw, selected):
+    for top in (10, 31, 52):
+        frame(draw, (19, top, 62, top + 18), selected, radius=4)
 
 
-def pdf(draw, color):
-    draw.line(scaled(21, 13, 48, 13, 61, 26, 61, 68, 21, 68, 21, 13, 24, 13),
-              fill=color, width=STROKE, joint="curve")
-    draw.line(scaled(47, 14, 47, 27, 60, 27), fill=color, width=STROKE, joint="curve")
-    draw.line(scaled(31, 42, 51, 42), fill=color, width=STROKE)
-    draw.line(scaled(31, 53, 46, 53), fill=color, width=STROKE)
+def collage(draw, selected):
+    for box in ((12, 12, 38, 69), (43, 12, 69, 36), (43, 41, 69, 69)):
+        frame(draw, box, selected, radius=4)
+
+
+def pdf(draw, selected):
+    outline = scaled(18, 11, 48, 11, 63, 26, 63, 70, 18, 70)
+    mark = WHITE if selected else LINE
+    if selected:
+        draw.polygon(outline, fill=FILL)
+    draw.line(outline + outline[:4], fill=FILL if selected else LINE, width=5 * SCALE, joint="curve")
+    draw.line(scaled(47, 12, 47, 27, 62, 27), fill=mark, width=4 * SCALE, joint="curve")
+    draw.line(scaled(29, 42, 52, 42), fill=mark, width=5 * SCALE)
+    draw.line(scaled(29, 54, 45, 54), fill=mark, width=5 * SCALE)
 
 
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     icons = {"cutout": portrait, "stitch": stitch, "collage": collage, "pdf": pdf}
     for name, draw_icon in icons.items():
-        for suffix, color in [("", "#5E6772"), ("-selected", "#245FB0")]:
+        for suffix, selected in [("", False), ("-selected", True)]:
             image = Image.new("RGBA", (SIZE * SCALE, SIZE * SCALE))
-            draw_icon(ImageDraw.Draw(image), color)
-            icon = image.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
-            icon.save(OUTPUT / f"{name}{suffix}.png")
+            draw_icon(ImageDraw.Draw(image), selected)
+            image.resize((SIZE, SIZE), Image.Resampling.LANCZOS).save(OUTPUT / f"{name}{suffix}.png", optimize=True)
 
 
 if __name__ == "__main__":

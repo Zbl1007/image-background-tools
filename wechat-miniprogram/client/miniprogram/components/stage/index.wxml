@@ -1,4 +1,18 @@
-<view class="work-stage" style="aspect-ratio: {{ratio}};">
-  <slot wx:if="{{empty}}" name="empty" />
-  <slot wx:else />
+<view class="work-stage {{fill ? 'is-fill' : ''}}">
+  <view class="stage-wall">
+    <view wx:if="{{papers.length}}" class="stage-backdrop" aria-hidden="true">
+      <view class="stage-window">
+        <view wx:for="{{papers}}" wx:key="id" class="stage-paper {{index ? 'is-next' : ''}}" style="background-color: {{item.tint}};" />
+      </view>
+      <view class="stage-roll" />
+    </view>
+    <view class="stage-body">
+      <slot wx:if="{{empty}}" name="empty" />
+      <slot wx:else />
+    </view>
+  </view>
+  <view class="stage-base"><slot name="base" /></view>
+  <view wx:for="{{shutters}}" wx:key="*this" class="stage-shutter" aria-hidden="true">
+    <view wx:for="{{blades}}" wx:for-item="blade" wx:key="*this" class="shutter-blade blade-{{blade}}"><view class="shutter-metal" bindanimationend="shutterOpened" /></view>
+  </view>
 </view>

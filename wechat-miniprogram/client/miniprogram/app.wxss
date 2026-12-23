@@ -1,18 +1,32 @@
-page {
-  --page: #E9EBEE;
-  --surface: #FFFFFF;
-  --ink: #1F252B;
-  --muted: #5E6772;
-  --line: #DCE0E5;
-  --accent: #245FB0;
-  --error: #C23B3B;
-  --stage: #EEF0F4;
-  --radius: 24rpx;
-  --radius-sm: 16rpx;
-  --control: #F0F2F5;
-  --tint: #EDF4FF;
-  --photo-shadow: 0 8rpx 28rpx rgba(26, 38, 55, .12), 0 2rpx 5rpx rgba(26, 38, 55, .09);
+@import "styles/title-font.wxss";
 
+page {
+  --page: #F8F5F6;
+  --surface: #FFFFFF;
+  --ink: #35203B;
+  --muted: #6F6373;
+  --line: #ECE6EA;
+  --line-strong: #D9D0D7;
+  --control: #F4EFF2;
+  --accent: #A8324A;
+  --action: #D23A29;
+  --soft: #FDE8E6;
+  --error: #B3261E;
+  --ok: #1F7A4D;
+  --off: #EAE5E9;
+  --off-ink: #756A78;
+  --bar: #FFD9CD;
+  --bar-mark: #E2473A;
+  --stage: #F6F3F4;
+  --paint: #F9C6B8;
+  --paint-line: #EC8A72;
+  --brass: #D79A3C;
+  --amber: #FFBE48;
+  --radius: 28rpx;
+  --radius-sm: 14rpx;
+  --photo-shadow: 0 10rpx 26rpx rgba(53, 32, 59, .2), 0 2rpx 5rpx rgba(53, 32, 59, .16);
+
+  height: 100%;
   background: var(--surface);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
@@ -29,12 +43,21 @@ button {
   line-height: 1.35;
 }
 
-button::after {
-  border: 0;
+button::after { border: 0; }
+.button-hover { filter: brightness(.94); }
+
+/* 小薇体笔画细，只用于大标题。 */
+.title {
+  font-family: "Studio Title", -apple-system, "PingFang SC", sans-serif;
+  font-weight: 400;
+  line-height: 1.28;
 }
 
-.button-hover {
-  filter: brightness(.94);
+.page-body {
+  display: flex;
+  box-sizing: border-box;
+  min-height: 100%;
+  flex-direction: column;
 }
 
 .btn-primary,
@@ -47,48 +70,83 @@ button::after {
   justify-content: center;
   height: 88rpx;
   padding: 0 24rpx;
-  border: 1rpx solid transparent;
+  border: 2rpx solid transparent;
   border-radius: var(--radius-sm);
   font-size: 29rpx;
   font-weight: 600;
   line-height: 1.25;
 }
 
-.btn-dark {
-  background: var(--ink);
-  color: var(--surface);
-}
+.btn-dark { background: var(--ink); color: #FFFFFF; }
+.btn-primary { background: var(--action); color: #FFFFFF; }
+.btn-secondary { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
+.btn-text { background: transparent; color: var(--accent); }
 
-.btn-primary {
-  background: var(--accent);
-  color: var(--surface);
-}
-
-.btn-secondary {
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.btn-text {
-  background: transparent;
-  color: var(--accent);
-}
-
-.btn-primary[disabled],
-.btn-dark[disabled],
-.btn-secondary[disabled],
-.btn-text[disabled] {
+/* 基础库给禁用按钮设了灰底，标签名要写上才能盖过它。 */
+button.btn-primary[disabled],
+button.btn-dark[disabled],
+button.btn-secondary[disabled] {
   border-color: transparent;
-  background: #D7DCE2;
-  color: #848C96;
+  background: var(--off);
+  color: var(--off-ink);
 }
+
+button.btn-text[disabled],
+button.tab[disabled],
+button.segment[disabled],
+button.frame[disabled] { background: transparent; }
+button.btn-text[disabled] { color: var(--off-ink); }
+button.tab[disabled] { color: #5D4462; }
+button.segment[disabled] { color: var(--muted); }
+button.frame[disabled] { color: #D8CADB; }
+button.tab.is-selected[disabled],
+button.segment.is-selected[disabled] { background: var(--surface); color: var(--ink); }
 
 .panel {
   box-sizing: border-box;
   width: 100%;
   padding: 32rpx;
   background: var(--surface);
+}
+
+/* 页签像贴在墙上的白相纸，选中的一张连着下方白色面板。 */
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  padding: 6rpx 24rpx 0;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 84rpx;
+  padding: 0 4rpx;
+  border-radius: 10rpx 10rpx 0 0;
+  color: #5D4462;
+  font-size: 27rpx;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tab.is-selected {
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab.is-selected::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 7rpx;
+  background: var(--bar-mark);
 }
 
 .segments {
@@ -106,9 +164,9 @@ button::after {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  height: 64rpx;
+  height: 66rpx;
   padding: 0 6rpx;
-  border-radius: 12rpx;
+  border-radius: 10rpx;
   color: var(--muted);
   font-size: 26rpx;
   font-weight: 500;
@@ -116,15 +174,70 @@ button::after {
 
 .segment.is-selected {
   background: var(--surface);
-  box-shadow: 0 1rpx 6rpx rgba(29, 44, 70, .12);
+  box-shadow: 0 2rpx 6rpx rgba(53, 32, 59, .16);
   color: var(--accent);
   font-weight: 600;
 }
 
+/* 取件联：所有生成、保存成片的按钮都放在带齿边的这一联上。 */
+.stub {
+  padding: 40rpx 32rpx 32rpx;
+  background-color: var(--soft);
+  background-image: radial-gradient(circle at 14rpx 0, var(--surface) 8rpx, rgba(255, 255, 255, 0) 9rpx);
+  background-repeat: repeat-x;
+  background-size: 28rpx 12rpx;
+}
+
+/* 胶片条：上下两排齿孔，格号印在画面下方。 */
+.film {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-width: 100%;
+  gap: 10rpx;
+  padding: 30rpx 14rpx 28rpx;
+  background-color: var(--ink);
+  background-image:
+    linear-gradient(90deg, var(--surface) 15rpx, rgba(255, 255, 255, 0) 15rpx),
+    linear-gradient(90deg, var(--surface) 15rpx, rgba(255, 255, 255, 0) 15rpx);
+  background-position: 6rpx 9rpx, 6rpx calc(100% - 9rpx);
+  background-repeat: repeat-x;
+  background-size: 28rpx 10rpx;
+  vertical-align: top;
+}
+
+.frame {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  color: #D8CADB;
+  font-size: 21rpx;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.frame-shot {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  width: 124rpx;
+  height: 124rpx;
+  overflow: hidden;
+  border: 5rpx solid #4E3655;
+  border-radius: 6rpx;
+  background: #4E3655;
+}
+
+.frame.is-active { color: var(--amber); font-weight: 600; }
+.frame.is-active .frame-shot { border-color: var(--amber); }
+
 .checkerboard {
   background-color: #FFFFFF;
-  background-image: linear-gradient(45deg, #DCE0E5 25%, transparent 25%, transparent 75%, #DCE0E5 75%),
-    linear-gradient(45deg, #DCE0E5 25%, transparent 25%, transparent 75%, #DCE0E5 75%);
+  background-image: linear-gradient(45deg, #E9E5E8 25%, transparent 25%, transparent 75%, #E9E5E8 75%),
+    linear-gradient(45deg, #E9E5E8 25%, transparent 25%, transparent 75%, #E9E5E8 75%);
   background-position: 0 0, 14rpx 14rpx;
   background-size: 28rpx 28rpx;
 }
@@ -135,9 +248,26 @@ button::after {
   white-space: pre-line;
 }
 
-.note {
-  font-size: 24rpx;
-  color: var(--muted);
+.saved-text { font-size: 26rpx; font-weight: 600; color: var(--ok); }
+.note { font-size: 24rpx; color: var(--muted); }
+
+.plus {
+  position: relative;
+  width: 28rpx;
+  height: 4rpx;
+  margin-right: 16rpx;
+  background: currentColor;
+}
+
+.plus::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  transform: rotate(90deg);
 }
 
 .privacy-link {
@@ -167,22 +297,42 @@ button::after {
   bottom: 0;
   left: 0;
   display: flex;
-  background: rgba(19, 27, 40, .5);
+  background: rgba(38, 20, 43, .58);
 }
 
+/* 照片下方的说明写在墙裙上。 */
+.stage-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 12rpx 32rpx 14rpx;
+  font-size: 24rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 空页面是一张海报：标题写在白墙上，插画立在墙裙前。 */
 .stage-empty {
   box-sizing: border-box;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 40rpx;
   width: 100%;
-  min-height: 360rpx;
-  padding: 32rpx;
-  text-align: center;
+  padding: 64rpx 30rpx 36rpx;
 }
 
 .stage-empty-title {
-  font-size: 34rpx;
-  font-weight: 600;
+  display: block;
+  margin: 0 14rpx 12rpx;
+  font-size: 74rpx;
+}
+
+.stage-empty .note { display: block; margin: 0 14rpx; font-size: 27rpx; }
+.import-panel { display: flex; flex-direction: column; padding-top: 36rpx; padding-bottom: 0; }
+
+@media (max-height: 610px) {
+  .stage-empty { gap: 20rpx; padding: 32rpx 30rpx 24rpx; }
+  .stage-empty-title { margin-bottom: 4rpx; font-size: 58rpx; }
 }

@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   min-height: 400rpx;
-  padding: 36rpx 0 30rpx;
+  padding: 56rpx 0 30rpx;
 }
 
 .spec-offer {
@@ -11,10 +11,10 @@
   flex-direction: column;
   gap: 8rpx;
   padding: 24rpx 32rpx;
-  background: var(--tint);
+  background: var(--soft);
   font-size: 26rpx;
 }
-.spec-heading { font-weight: 600; font-size: 30rpx; }
+.spec-heading { font-size: 40rpx; }
 .spec-choices, .portrait-retry, .portrait-links, .portrait-footer {
   display: flex;
   align-items: center;
@@ -26,9 +26,25 @@
 .spec-choices .error-text { flex: 1; }
 .portrait-retry .btn-primary { flex: 2; }
 .portrait-retry .btn-secondary { flex: 1; }
-.photo-pixels { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
-.portrait-links { margin-top: 16rpx; border-bottom: 1rpx solid var(--line); }
-.portrait-links .btn-text { font-size: 26rpx; }
+.photo-pixels { display: flex; flex: 1; flex-direction: column; font-size: 24rpx; font-variant-numeric: tabular-nums; }
+.portrait-more { padding: 20rpx 32rpx 0; }
+.portrait-links { gap: 16rpx; }
+.portrait-link {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1.5;
+  align-items: center;
+  height: 92rpx;
+  gap: 14rpx;
+  padding: 0 18rpx;
+  border-radius: var(--radius-sm);
+  background: var(--page);
+  font-size: 26rpx;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.portrait-link.is-short { flex: 1; }
+.portrait-link image { flex: none; width: 52rpx; height: 52rpx; }
 .portrait-footer .btn-text { padding: 0; color: var(--muted); font-weight: 400; font-size: 24rpx; }
 
 .portrait-sheet {
@@ -50,8 +66,8 @@
   position: absolute;
   top: 16rpx;
   padding: 6rpx 12rpx;
-  border-radius: 8rpx;
-  background: rgba(18, 25, 34, .6);
+  border-radius: 6rpx;
+  background: rgba(38, 20, 43, .68);
   color: #FFFFFF;
   font-size: 22rpx;
   line-height: 1.4;
@@ -67,7 +83,7 @@
   width: 4rpx;
   margin-left: -2rpx;
   background: #FFFFFF;
-  box-shadow: 0 0 6rpx rgba(21, 31, 43, .23);
+  box-shadow: 0 0 6rpx rgba(53, 32, 59, .3);
 }
 
 .compare-grip {
@@ -82,15 +98,15 @@
   width: 66rpx;
   height: 66rpx;
   border-radius: 50%;
-  box-shadow: 0 2rpx 14rpx rgba(22, 32, 46, .22);
+  box-shadow: 0 2rpx 14rpx rgba(53, 32, 59, .28);
   background: #FFFFFF;
 }
 
 .chevron {
   width: 11rpx;
   height: 11rpx;
-  border-top: 3rpx solid var(--ink);
-  border-right: 3rpx solid var(--ink);
+  border-top: 4rpx solid var(--action);
+  border-right: 4rpx solid var(--action);
   transform: rotate(45deg);
 }
 
@@ -108,18 +124,42 @@
   opacity: 0;
 }
 
-.portrait-modes {
-  align-self: center;
-  width: 526rpx;
-  margin: 0 auto 30rpx;
-  background: var(--surface);
-  box-shadow: 0 2rpx 12rpx rgba(22, 32, 46, .08);
+/* 抠图要等十几秒，一道光在照片上来回扫。 */
+.portrait-scan {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  background: rgba(53, 32, 59, .16);
+  pointer-events: none;
 }
 
-.portrait-modes .is-selected {
-  background: var(--tint);
-  box-shadow: none;
+.portrait-beam {
+  height: 34%;
+  border-bottom: 4rpx solid #FFFFFF;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5));
+  animation: portrait-scan 2.4s ease-in-out infinite;
 }
+
+@keyframes portrait-scan {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(300%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-beam { display: none; }
+}
+
+.portrait-base { padding: 0 0 14rpx; }
+.portrait-modes {
+  width: 552rpx;
+  margin: 0 auto;
+  background: #FDE3DB;
+}
+.portrait-modes .segment { color: #5D4462; }
+.portrait-modes .is-selected { color: var(--accent); }
 
 .portrait-import,
 .photo-tools,
@@ -132,17 +172,15 @@
 }
 
 .photo-tools {
-  padding: 0 32rpx 10rpx;
-  margin-top: -14rpx;
+  padding: 10rpx 32rpx 0;
 }
 
-.photo-tools .note,
 .mask-details .note,
 .portrait-pending text {
   flex: 1;
 }
 
-.photo-tools button,
+.photo-tools button { height: 68rpx; padding: 0 6rpx; color: #86243A; font-size: 26rpx; }
 .mask-details button,
 .portrait-pending button {
   padding: 0 6rpx;
@@ -150,31 +188,27 @@
   font-size: 26rpx;
 }
 
-.portrait-controls { padding: 20rpx 32rpx 0; }
+.portrait-controls { padding: 12rpx 32rpx 0; }
 .portrait-controls .btn-primary { width: 100%; }
+.portrait-controls > .btn-primary { margin-bottom: 24rpx; }
 .portrait-notice { display: block; margin: 12rpx 0 24rpx; }
-.portrait-feather { margin-top: 22rpx; padding-top: 18rpx; border-top: 1rpx solid var(--line); }
+.portrait-feather { margin-top: 14rpx; padding-top: 10rpx; border-top: 1rpx solid var(--line); }
 .portrait-feather slider { flex: 1; margin: 8rpx 12rpx; }
 .portrait-feather .note { min-width: 62rpx; text-align: right; }
-.example-note { margin: 26rpx 0; text-align: center; }
-.portrait-export { margin-top: 18rpx; }
+.example-note { margin: 20rpx 0 24rpx; text-align: center; }
 .portrait-import .btn-dark { flex: 1.7; }
 .portrait-import .btn-secondary { flex: 1; }
 
-.plus, .camera { position: relative; margin-right: 16rpx; }
-.plus, .plus::before { width: 30rpx; height: 3rpx; background: currentColor; }
-.plus::before { content: ''; display: block; transform: rotate(90deg); }
-.camera { width: 32rpx; height: 23rpx; border: 3rpx solid currentColor; border-radius: 6rpx; }
+.camera { position: relative; margin-right: 16rpx; width: 32rpx; height: 23rpx; border: 3rpx solid currentColor; border-radius: 6rpx; }
 .camera::before, .camera::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); }
 .camera::before { top: -8rpx; width: 16rpx; height: 5rpx; background: currentColor; border-radius: 4rpx 4rpx 0 0; }
 .camera::after { top: 4rpx; width: 10rpx; height: 10rpx; border-radius: 50%; border: 3rpx solid currentColor; }
 
 @media (max-height: 610px) {
-  .portrait-bed { min-height: 290rpx; padding: 16rpx 0 14rpx; }
-  .portrait-modes { margin-bottom: 12rpx; }
+  .portrait-bed { min-height: 290rpx; padding: 52rpx 0 22rpx; }
+  .portrait-base { padding-bottom: 12rpx; }
   .photo-tools button, .mask-details button { height: 62rpx; }
   .portrait-feather { margin-top: 8rpx; padding-top: 8rpx; }
   .portrait-feather slider { margin: 0 12rpx; }
-  .portrait-export { margin-top: 8rpx; }
-  .example-note { margin: 16rpx 0; }
+  .example-note { margin: 6rpx 0 14rpx; }
 }
